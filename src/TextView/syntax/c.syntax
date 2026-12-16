@@ -14,8 +14,16 @@ list keywords  try catch throw static_cast dynamic_cast const_cast reinterpret_c
 list types     void char short int long float double signed unsigned bool auto
 list types     struct union enum size_t wchar_t char16_t char32_t
 list types     int8_t int16_t int32_t int64_t uint8_t uint16_t uint32_t uint64_t
+list types     ptrdiff_t intptr_t uintptr_t ssize_t va_list FILE
 
-list constants true false NULL nullptr
+# Win32's own types, so a cast such as (DWORD) is coloured too
+list types     BOOL BYTE WORD DWORD QWORD INT UINT LONG ULONG SHORT USHORT CHAR UCHAR WCHAR TCHAR
+list types     INT_PTR UINT_PTR LONG_PTR ULONG_PTR DWORD_PTR SIZE_T LONGLONG ULONGLONG
+list types     LPSTR LPCSTR LPWSTR LPCWSTR LPTSTR LPCTSTR LPVOID LPCVOID PVOID
+list types     HANDLE HWND HDC HINSTANCE HMODULE HMENU HFONT HBRUSH HPEN HBITMAP HICON HCURSOR HKEY
+list types     HRESULT LRESULT WPARAM LPARAM COLORREF RECT POINT SIZE MSG
+
+list constants true false NULL nullptr TRUE FALSE
 
 context main
     "//"               comment       enter line-comment
@@ -27,6 +35,9 @@ context main
     word in keywords   keyword
     word in types      type
     word in constants  constant
+    word before "("    function      # a call or a definition: foo(x), int main (void)
+    word before word   type          # a declaration's type: BOOL fChecked, TextView *view
+    punctuation        punctuation
 
 context line-comment  comment  end-of-line
 

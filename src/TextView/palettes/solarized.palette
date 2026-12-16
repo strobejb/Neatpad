@@ -50,6 +50,7 @@ strong=caret bold
 emphasis=caret italic
 code=#2aa198
 link=#6c71c4
+function=#268bd2
 
 [light-syntax]
 comment=#93a1a1 italic

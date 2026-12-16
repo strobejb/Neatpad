@@ -67,8 +67,11 @@ that enters or leaves a context.
 | `timestamp` | A date or a time, as a log's lines start with: `2026-11-20`, `20/11/2026`, `12:34:56.789`, `2026-11-20T12:34:56Z`. Put it before `number`, which would match its first digits. |
 | `word` | A word: a letter, `_` or any character beyond ASCII, then any of those or digits. |
 | `word in NAME` | A word in the list `NAME`, matching case. |
+| `word before word` | A word with another word after it on the line, as a declaration's type has its name: the `BOOL` of `BOOL fChecked`. Only the first word is matched. A `*` or `&` can be between them, against one word and spaced from the other (`TextView *view`, `Foo& foo`), so `a * b` and `a*b` aren't matched. Put it after the keyword lists, so `return x` stays a keyword. |
 | `space` | Spaces and tabs. |
 | `escape` | A backslash and the character after it. |
+| `word before "text"` | A word with that text after it, perhaps past spaces, as a function's name has its `(`: the `foo` of `foo(x)` and `foo (x)`. Only the word is matched. Put it after the keyword lists, so `if (` stays a keyword. |
+| `punctuation` | One ASCII punctuation character, such as `;`, `{` or `+`: anything printable but a letter, digit, space or `_`. Put it after the rules for comments, strings and numbers, so they match first. |
 
 ## Kinds
 
@@ -76,7 +79,7 @@ What a rule's text is, so the palette can give it a colour:
 
 `plain` `comment` `keyword` `type` `constant` `string` `escape` `number`
 `preprocessor` `error` `warning` `info` `debug` `heading` `strong` `emphasis`
-`code` `link`
+`code` `link` `punctuation` `function`
 
 The palette gives each kind its colour, and bold or italic: a definition says
 only what text is.

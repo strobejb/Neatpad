@@ -19,10 +19,12 @@ const char *const KIND_NAMES[] =
 {
     "plain", "comment", "keyword", "type", "constant", "string", "escape",
     "number", "preprocessor", "error", "warning", "info", "debug",
-    "heading", "strong", "emphasis", "code", "link",
+    "heading", "strong", "emphasis", "code", "link", "punctuation",
+    "function",
 };
 
-// The patterns that are a name: "word in" and quoted text are the others
+// The patterns that are a name: "word in", "word before" and quoted text are
+// the others
 struct NamedPattern
 {
     const char   *name;
@@ -31,11 +33,12 @@ struct NamedPattern
 
 const NamedPattern PATTERNS[] =
 {
-    { "number",    SyntaxPattern::Number    },
-    { "timestamp", SyntaxPattern::Timestamp },
-    { "word",      SyntaxPattern::Word      },
-    { "space",     SyntaxPattern::Space     },
-    { "escape",    SyntaxPattern::Escape    },
+    { "number",      SyntaxPattern::Number      },
+    { "timestamp",   SyntaxPattern::Timestamp   },
+    { "word",        SyntaxPattern::Word        },
+    { "space",       SyntaxPattern::Space       },
+    { "escape",      SyntaxPattern::Escape      },
+    { "punctuation", SyntaxPattern::Punctuation },
 };
 
 // A word of a line, and whether it was in quotes
@@ -296,6 +299,13 @@ bool Parser::Rule(const Words &words)
     {
         rule.pattern = SyntaxPattern::WordIn;
         rule.text    = words[i + 2].text;
+        i += 3;
+    }
+    else if (words[i].text == "word" && i + 2 < words.size() && words[i + 1].text == "before" &&
+             (words[i + 2].quoted || words[i + 2].text == "word"))
+    {
+        rule.pattern = words[i + 2].quoted ? SyntaxPattern::WordBeforeText : SyntaxPattern::WordBeforeWord;
+        rule.text    = words[i + 2].quoted ? words[i + 2].text : "";
         i += 3;
     }
     else

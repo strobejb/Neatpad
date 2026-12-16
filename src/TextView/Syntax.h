@@ -38,10 +38,12 @@ enum class SyntaxKind
     Emphasis,
     Code,
     Link,
+    Punctuation,
+    Function,
 };
 
 // How many kinds there are
-const int SYNTAX_KINDS = (int)SyntaxKind::Link + 1;
+const int SYNTAX_KINDS = (int)SyntaxKind::Function + 1;
 
 // How a kind of text is drawn: its colour (0x00BBGGRR), and bold or italic
 struct SyntaxStyle
@@ -54,13 +56,16 @@ struct SyntaxStyle
 // What a rule matches
 enum class SyntaxPattern
 {
-    Text,      // the rule's text, exactly
-    Number,    // a number, and the letters and digits after it
-    Timestamp, // a date or a time: 2026-11-20, 12:34:56.789
-    Word,      // any word
-    WordIn,    // a word in the list the rule's text names
-    Space,     // spaces and tabs
-    Escape,    // a backslash and the character after it
+    Text,           // the rule's text, exactly
+    Number,         // a number, and the letters and digits after it
+    Timestamp,      // a date or a time: 2026-11-20, 12:34:56.789
+    Word,           // any word
+    WordIn,         // a word in the list the rule's text names
+    WordBeforeWord, // a word with another after it, as a declaration's type
+    WordBeforeText, // a word with the rule's text after it, as a function's (
+    Space,          // spaces and tabs
+    Escape,         // a backslash and the character after it
+    Punctuation,    // one ASCII punctuation character
 };
 
 // What a rule does after colouring what it matched

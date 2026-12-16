@@ -68,7 +68,7 @@ much of it over the background (`accent 30%`):
 A key for each kind of text a syntax definition names (`src/TextView/syntax`):
 `comment`, `keyword`, `type`, `constant`, `string`, `escape`, `number`,
 `preprocessor`, `error`, `warning`, `info`, `debug`, `heading`, `strong`,
-`emphasis`, `code` and `link`.
+`emphasis`, `code`, `link`, `punctuation` and `function`.
 
 A style is a colour, then `bold` or `italic` if it's either: `keyword=#9141ac
 bold`. A style that's only `bold` or `italic` keeps the colour beneath it.

@@ -145,9 +145,10 @@ static BOOL SetPaletteResources(TextView *view, const TEXTVIEWPALETTE *settings)
         for (int i = 0; i < TXC_MAX_COLOURS; ++i)
             palette.colours[i] = settings->legacyColours[i];
 
-        // Classic's emphasis uses the document's foreground, including a custom one.
+        // Classic's emphasis and punctuation use the document's foreground, including a custom one.
         palette.syntax[(int)SyntaxKind::Strong].colour = palette.colours[TXC_FOREGROUND];
         palette.syntax[(int)SyntaxKind::Emphasis].colour = palette.colours[TXC_FOREGROUND];
+        palette.syntax[(int)SyntaxKind::Punctuation].colour = palette.colours[TXC_FOREGROUND];
     }
 
     view->SetPalette(palette);

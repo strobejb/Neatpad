@@ -51,13 +51,14 @@ const char *const C_RULES = "language C\n"
                             "    '\"'               string    leave\n";
 
 // The letter for each kind, in SyntaxKind's order
-const char KIND_LETTERS[] = ".cktCsenpEWIDhSiol";
+const char KIND_LETTERS[] = ".cktCsenpEWIDhSiolPF";
 
 //
 //	Lines coloured one after another, each from the state the line before
 //	ended in. colour() gives a line's kinds as a letter a unit: . plain,
 //	c comment, k keyword, t type, s string, e escape, n number, p preprocessor,
-//	h heading, S strong, i emphasis, o code, l link.
+//	h heading, S strong, i emphasis, o code, l link, P punctuation,
+//	F function.
 //
 struct Colourer
 {
@@ -349,6 +350,54 @@ void lexer_colours_dates_and_times()
     CHECK(c.colour(U"42 1.2.3 10-20 x.c:123:4") == "nn.nnnnn.nn.nn.....nnn.n");
 }
 
+void lexer_colours_a_word_before_a_word()
+{
+    Colourer c(definition("language C\n"
+                          "list keywords  return\n"
+                          "context main\n"
+                          "    word in keywords  keyword\n"
+                          "    word before word  type\n"));
+
+    CHECK(c.colour(U"BOOL fChecked;") == "tttt..........");
+    CHECK(c.colour(U"static\tHWND hwnd") == "tttttt.tttt.....");
+    CHECK(c.colour(U"TextView *view, Foo& foo") == "tttttttt........ttt.....");
+    CHECK(c.colour(U"Foo **pp") == "ttt.....");
+
+    // keywords first; sums, calls and a word at the end aren't types
+    CHECK(c.colour(U"return x") == "kkkkkk..");
+    CHECK(c.colour(U"a * b") == ".....");
+    CHECK(c.colour(U"a*b") == "...");
+    CHECK(c.colour(U"f(x) y") == "......");
+    CHECK(c.colour(U"x") == ".");
+}
+
+void lexer_colours_a_word_before_text()
+{
+    Colourer c(definition("language C\n"
+                          "list keywords  if\n"
+                          "context main\n"
+                          "    word in keywords  keyword\n"
+                          "    word before \"(\"  function\n"));
+
+    CHECK(c.colour(U"foo(x)") == "FFF...");
+    CHECK(c.colour(U"a.b (x)") == "..F....");
+    CHECK(c.colour(U"if (x)") == "kk....");
+    CHECK(c.colour(U"(T)x") == "....");
+}
+
+void lexer_colours_punctuation()
+{
+    Colourer c(definition("language C\n"
+                          "context main\n"
+                          "    \"//\"         comment      enter line-comment\n"
+                          "    number       number\n"
+                          "    punctuation  punctuation\n"
+                          "context line-comment  comment  end-of-line\n"));
+
+    CHECK(c.colour(U"f(a_b, .5);") == ".P...P.nnPP");
+    CHECK(c.colour(U"x = y // z;") == "..P..." "ccccc");
+}
+
 void lexer_reads_the_definitions_neatpad_has()
 {
 #ifdef NEATPAD_SYNTAX_DIR
@@ -360,7 +409,10 @@ void lexer_reads_the_definitions_neatpad_has()
     Colourer c(text.str());
 
     CHECK(c.colour(U"#include <x.h> // c") == "ppppppppppppppp" "cccc");
-    CHECK(c.colour(U"if (p == NULL) return 0;") == "kk.......CCCC..kkkkkk.n.");
+    CHECK(c.colour(U"if (p == NULL) return 0;") == "kk.P..PP.CCCCP.kkkkkk.nP");
+    CHECK(c.colour(U"BOOL fChecked = (DWORD)x;") == "tttt" "." "........" "." "P" "." "P" "ttttt" "P" "." "P");
+    CHECK(c.colour(U"LRESULT CALLBACK WndProc(") == "ttttttt" "." "tttttttt" "." "FFFFFFF" "P");
+    CHECK(c.colour(U"x = max (a, b);") == "..P." "FFF" "." "P.P..PP");
     CHECK(c.state == SyntaxLexer::START);
 #endif
 }
@@ -378,6 +430,9 @@ const test_case tests[] =
     { "lexer_matches_at_line_start", lexer_matches_at_line_start },
     { "lexer_colours_markdown", lexer_colours_markdown },
     { "lexer_colours_dates_and_times", lexer_colours_dates_and_times },
+    { "lexer_colours_a_word_before_a_word", lexer_colours_a_word_before_a_word },
+    { "lexer_colours_a_word_before_text", lexer_colours_a_word_before_text },
+    { "lexer_colours_punctuation", lexer_colours_punctuation },
     { "lexer_reads_the_definitions_neatpad_has", lexer_reads_the_definitions_neatpad_has },
 };
 }

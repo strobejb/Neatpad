@@ -59,6 +59,54 @@ int WordLength(const tchar_t *text, int at, int length)
     return end - at;
 }
 
+// How many spaces and tabs there are from end on, moving end past them
+int Spaces(const tchar_t *text, int *end, int length)
+{
+    int from = *end;
+
+    while (*end < length && (text[*end] == ' ' || text[*end] == '\t'))
+        (*end)++;
+
+    return *end - from;
+}
+
+// Whether a word ending at end has another word after it, as a declaration's
+// type has its name: "BOOL fChecked", "TextView *view", "Foo& foo". A * or &
+// between them must be against one word and spaced from the other, so "a * b"
+// and "a*b" are left as sums.
+bool WordFollows(const tchar_t *text, int end, int length)
+{
+    int before = Spaces(text, &end, length);
+    int marks  = 0;
+    int after  = 0;
+
+    while (end < length && (text[end] == '*' || text[end] == '&'))
+    {
+        end++;
+        marks++;
+    }
+
+    if (marks > 0)
+    {
+        after = Spaces(text, &end, length);
+
+        if ((before > 0) == (after > 0))
+            return false;
+    }
+    else if (before == 0)
+    {
+        return false;
+    }
+
+    return end < length && IsWordStart(Unit(text[end]));
+}
+
+// ASCII punctuation: what's printable but not a letter, digit, space or _
+bool IsPunctuation(uint32_t ch)
+{
+    return ch > ' ' && ch < 0x7F && !IsWord(ch);
+}
+
 // How many digits there are from end on, moving end past them
 int Digits(const tchar_t *text, int *end, int length)
 {
@@ -148,6 +196,8 @@ bool CanStart(SyntaxPattern pattern, uint32_t first, uint32_t ch)
 
     case SyntaxPattern::Word:
     case SyntaxPattern::WordIn:
+    case SyntaxPattern::WordBeforeWord:
+    case SyntaxPattern::WordBeforeText:
         return IsWordStart(ch);
 
     case SyntaxPattern::Space:
@@ -155,6 +205,9 @@ bool CanStart(SyntaxPattern pattern, uint32_t first, uint32_t ch)
 
     case SyntaxPattern::Escape:
         return ch == '\\';
+
+    case SyntaxPattern::Punctuation:
+        return IsPunctuation(ch);
     }
 
     return false;
@@ -334,11 +387,30 @@ int SyntaxLexer::Match(const Rule &rule, const tchar_t *text, int at, int length
 
         return m_lists[rule.list].count(m_word) ? end - at : 0;
 
-    case SyntaxPattern::Space:
-        while (end < length && (text[end] == ' ' || text[end] == '\t'))
-            end++;
+    case SyntaxPattern::WordBeforeWord:
+        if (!IsWordStart(ch))
+            return 0;
 
-        return end - at;
+        end = at + WordLength(text, at, length);
+
+        return WordFollows(text, end, length) ? end - at : 0;
+
+    case SyntaxPattern::WordBeforeText:
+        if (!IsWordStart(ch))
+            return 0;
+
+        end  = at + WordLength(text, at, length);
+        left = end;
+        Spaces(text, &left, length);
+
+        if ((int)rule.text.size() <= length - left &&
+            rule.text.compare(0, rule.text.size(), text + left, rule.text.size()) == 0)
+            return end - at;
+
+        return 0;
+
+    case SyntaxPattern::Space:
+        return Spaces(text, &end, length);
 
     case SyntaxPattern::Escape:
         if (ch != '\\' || left < 2)
@@ -351,6 +423,9 @@ int SyntaxLexer::Match(const Rule &rule, const tchar_t *text, int at, int length
             end++;
 
         return end - at;
+
+    case SyntaxPattern::Punctuation:
+        return IsPunctuation(ch) ? 1 : 0;
     }
 
     return 0;

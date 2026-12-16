@@ -99,6 +99,8 @@ TextView::TextView(TextViewHost *host)
         {SYSCOL(TVSC_WINDOWTEXT), false, true},  // emphasis
         {TV_RGB(163, 21, 21), false, false},     // code
         {TV_RGB(0, 102, 204), false, false},     // link
+        {SYSCOL(TVSC_WINDOWTEXT), true, false},  // punctuation
+        {TV_RGB(116, 83, 31), false, false},     // function
     };
 
     for (int i = 0; i < SYNTAX_KINDS; i++)

@@ -42,6 +42,7 @@ changed-line=#62a0ea
 [syntax]
 strong=text bold
 emphasis=text italic
+punctuation=text bold
 
 [light-syntax]
 comment=#77767b
@@ -59,6 +60,7 @@ debug=#77767b
 heading=#1a5fb4 bold
 code=#26a269
 link=#1c71d8
+function=#2190a4
 
 [dark-syntax]
 comment=#9a9996
@@ -76,3 +78,4 @@ debug=#9a9996
 heading=#62a0ea bold
 code=#8ff0a4
 link=#99c1f1
+function=#7bd8e8
