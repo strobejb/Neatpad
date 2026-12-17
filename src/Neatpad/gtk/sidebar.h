@@ -1,0 +1,42 @@
+// Copyright (c) 2004-2026 James Brown, Catch22 Solutions
+// SPDX-License-Identifier: MIT
+
+//
+//	MODULE:		sidebar.h
+//
+//	PURPOSE:	A folder's files, as a tree in a panel beside the text: a click
+//				opens a file, and a folder opens or closes
+//
+#ifndef NEATPAD_SIDEBAR_INCLUDED
+#define NEATPAD_SIDEBAR_INCLUDED
+
+#include <adwaita.h>
+
+G_BEGIN_DECLS
+
+typedef struct Sidebar Sidebar;
+
+// What the panel asks of its window
+typedef struct
+{
+    void (*open)(GFile *file, gboolean new_window, gpointer data); // a file clicked: Ctrl+click for a new window
+    void (*close)(gpointer data);                                  // Close Folder
+    gpointer data;
+} SidebarClient;
+
+Sidebar *sidebar_new(const SidebarClient *client);
+void     sidebar_free(Sidebar *sidebar);
+
+// The panel, for the window to hold: a row naming the folder, above the tree
+GtkWidget *sidebar_widget(Sidebar *sidebar);
+
+// The folder shown, or NULL for none
+void   sidebar_set_folder(Sidebar *sidebar, GFile *folder);
+GFile *sidebar_get_folder(Sidebar *sidebar);
+
+// The window's file, highlighted where the tree shows it
+void sidebar_show_file(Sidebar *sidebar, GFile *file);
+
+G_END_DECLS
+
+#endif

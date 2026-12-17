@@ -6,8 +6,9 @@
 //
 //	PURPOSE:	Neatpad for GNOME: a window per document, with a NeatpadTextView,
 //				open (and recent files) and save, find and replace, go to line,
-//				a status bar, the light or dark style, preferences, and
-//				unsaved changes kept safe (recovery.c)
+//				a status bar, the light or dark style, preferences, unsaved
+//				changes kept safe (recovery.c), and a folder's files beside the
+//				text (sidebar.c)
 //
 #include <adwaita.h>
 
@@ -15,6 +16,7 @@
 #include "palette.h"
 #include "preferences.h"
 #include "recovery.h"
+#include "sidebar.h"
 
 #define APP_ID      "net.catch22.Neatpad"
 #define RECENT_MAX  10
@@ -62,6 +64,10 @@ typedef struct
     gboolean         following; // read-only, taking in what's appended
     Recovery        *recovery;
     gboolean         closing;
+    GtkWidget       *split;         // the folder panel beside the text: a GtkPaned
+    Sidebar         *sidebar;
+    GtkWidget       *folder_button; // shows and hides it, once there's a folder
+    guint            width_idle;    // saves the panel's width, once it's dragged
 } Editor;
 
 // What the banner below the header bar says, as Win32 Neatpad's notification bar
@@ -105,6 +111,7 @@ static void apply_style(void)
 
 static GtkWindow *editor_window_new(GtkApplication *app, GFile *file);
 static void       present_file(GtkApplication *app, GFile *file);
+static GtkWindow *window_of(GtkApplication *app, GFile *file);
 
 static Editor *editor_of(gpointer window)
 {
@@ -118,6 +125,9 @@ static void editor_free(gpointer data)
     if (editor->recovery)
         recovery_free(editor->recovery);
 
+    if (editor->sidebar)
+        sidebar_free(editor->sidebar);
+
     if (editor->monitor)
     {
         g_signal_handlers_disconnect_by_data(editor->monitor, editor);
@@ -126,6 +136,7 @@ static void editor_free(gpointer data)
     }
 
     g_clear_handle_id(&editor->index_idle, g_source_remove);
+    g_clear_handle_id(&editor->width_idle, g_source_remove);
     g_clear_object(&editor->file);
     g_free(editor->recent_uri);
     g_free(editor->recent_store);
@@ -256,6 +267,37 @@ static void apply_settings_everywhere(void)
     }
 }
 
+// The folder panel in the text's colours: its background a shade towards the
+// text's colour, so darker in a light palette and lighter in a dark one. The
+// palette is every window's, so one style serves them all.
+static void style_folder_panel(Editor *editor)
+{
+    static GtkCssProvider *css;
+    GdkRGBA                background;
+    GdkRGBA                foreground;
+    char                  *back;
+    char                  *fore;
+    char                  *rules;
+
+    if (!css)
+    {
+        css = gtk_css_provider_new();
+        gtk_style_context_add_provider_for_display(gdk_display_get_default(), GTK_STYLE_PROVIDER(css),
+                                                   GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+    }
+
+    neatpad_text_view_get_colours(editor->view, &background, &foreground);
+    back  = gdk_rgba_to_string(&background);
+    fore  = gdk_rgba_to_string(&foreground);
+    rules = g_strdup_printf(".neatpad-folder { background-color: mix(%s, %s, 0.05); color: %s; }", back, fore, fore);
+
+    gtk_css_provider_load_from_string(css, rules);
+
+    g_free(rules);
+    g_free(fore);
+    g_free(back);
+}
+
 // The text's colours are the palette's, which follow the style: light or dark,
 // and the accent colour where libadwaita has one (1.6)
 static void apply_scheme(Editor *editor)
@@ -268,6 +310,7 @@ static void apply_scheme(Editor *editor)
 #endif
 
     palette_apply(settings.palette, editor->view, adw_style_manager_get_dark(manager), accent);
+    style_folder_panel(editor);
 
     if (accent)
         gdk_rgba_free(accent);
@@ -323,6 +366,9 @@ static void update_title(Editor *editor)
     adw_window_title_set_title(editor->title, title);
     adw_window_title_set_subtitle(editor->title, folder);
     gtk_window_set_title(editor->window, title);
+
+    if (editor->sidebar)
+        sidebar_show_file(editor->sidebar, editor->file);
 
     g_free(folder);
     g_free(title);
@@ -611,6 +657,13 @@ static void on_recent_activated(GtkListBox *list, GtkListBoxRow *row, gpointer d
 
     (void)list;
 
+    if (g_object_get_data(G_OBJECT(row), "open-folder"))
+    {
+        gtk_popover_popdown(GTK_POPOVER(editor->recent_popover));
+        gtk_widget_activate_action(GTK_WIDGET(editor->window), "win.open-folder", 0);
+        return;
+    }
+
     if (g_object_get_data(G_OBJECT(row), "clear"))
     {
         gtk_popover_popdown(GTK_POPOVER(editor->recent_popover));
@@ -733,6 +786,23 @@ static GtkWidget *store_row(Editor *editor, RecoveryStore *store)
     return row;
 }
 
+// Open Folder, at the top of the recent files
+static GtkWidget *open_folder_row(void)
+{
+    GtkWidget *row   = gtk_list_box_row_new();
+    GtkWidget *box   = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+    GtkWidget *label = gtk_label_new("Open Folder\xe2\x80\xa6");
+
+    gtk_label_set_xalign(GTK_LABEL(label), 0);
+    gtk_box_append(GTK_BOX(box), gtk_image_new_from_icon_name("folder-open-symbolic"));
+    gtk_box_append(GTK_BOX(box), label);
+    gtk_widget_set_margin_top(box, 4);
+    gtk_widget_set_margin_bottom(box, 4);
+    gtk_list_box_row_set_child(GTK_LIST_BOX_ROW(row), box);
+    g_object_set_data(G_OBJECT(row), "open-folder", GINT_TO_POINTER(1));
+    return row;
+}
+
 static void update_recent(Editor *editor)
 {
     GList     *items  = recent_files();
@@ -740,6 +810,7 @@ static void update_recent(Editor *editor)
     int        count  = 0;
 
     gtk_list_box_remove_all(editor->recent_list);
+    gtk_list_box_append(editor->recent_list, open_folder_row());
 
     // unsaved documents first, those the files below don't bring back
     for (guint i = 0; i < stores->len; i++)
@@ -2233,6 +2304,153 @@ static void action_zoom_reset(GSimpleAction *action, GVariant *parameter, gpoint
     set_zoom(data, 100);
 }
 
+//
+//	A folder's files, in a panel beside the text: none until Open Folder,
+//	then shown and hidden with F9. Settings remember the last folder, to come
+//	back as Neatpad starts.
+//
+static GSimpleAction *window_action(Editor *editor, const char *name)
+{
+    return G_SIMPLE_ACTION(g_action_map_lookup_action(G_ACTION_MAP(editor->window), name));
+}
+
+static void set_folder(Editor *editor, GFile *folder, gboolean shown)
+{
+    sidebar_set_folder(editor->sidebar, folder);
+    gtk_widget_set_visible(editor->folder_button, folder != 0);
+    g_simple_action_set_enabled(window_action(editor, "show-folder"), folder != 0);
+    gtk_widget_set_visible(sidebar_widget(editor->sidebar), folder && shown);
+}
+
+static void remember_folder(GFile *folder)
+{
+    char *path = folder ? g_file_get_path(folder) : 0;
+
+    g_free(settings.folder);
+    settings.folder = g_strdup(path ? path : "");
+    save_settings();
+    g_free(path);
+}
+
+// The panel shown or hidden, by F9 or its button, as the next start shows it
+static void on_folder_shown(GObject *panel, GParamSpec *spec, gpointer data)
+{
+    Editor  *editor = data;
+    gboolean shown  = gtk_widget_get_visible(GTK_WIDGET(panel));
+
+    (void)spec;
+
+    g_simple_action_set_state(window_action(editor, "show-folder"), g_variant_new_boolean(shown));
+
+    if (sidebar_get_folder(editor->sidebar) && settings.show_folder != shown)
+    {
+        settings.show_folder = shown;
+        save_settings();
+    }
+}
+
+static void action_show_folder(GSimpleAction *action, GVariant *state, gpointer data)
+{
+    Editor *editor = data;
+
+    g_simple_action_set_state(action, state);
+    gtk_widget_set_visible(sidebar_widget(editor->sidebar), g_variant_get_boolean(state));
+}
+
+static gboolean save_folder_width(gpointer data)
+{
+    Editor *editor = data;
+
+    editor->width_idle = 0;
+    save_settings();
+    return G_SOURCE_REMOVE;
+}
+
+// The panel's width, as its splitter is dragged: saved once the dragging stops
+static void on_folder_width(GObject *paned, GParamSpec *spec, gpointer data)
+{
+    Editor *editor = data;
+    int     width  = gtk_paned_get_position(GTK_PANED(paned));
+
+    (void)spec;
+
+    if (!gtk_widget_get_visible(sidebar_widget(editor->sidebar)) || width <= 0 || width == settings.folder_width)
+        return;
+
+    settings.folder_width = width;
+    g_clear_handle_id(&editor->width_idle, g_source_remove);
+    editor->width_idle = g_timeout_add(500, save_folder_width, editor);
+}
+
+static void on_folder_chosen(GObject *source, GAsyncResult *result, gpointer data)
+{
+    Pending *pending = data;
+    GFile   *folder  = gtk_file_dialog_select_folder_finish(GTK_FILE_DIALOG(source), result, 0);
+
+    if (folder)
+    {
+        set_folder(editor_of(pending->window), folder, TRUE);
+        remember_folder(folder);
+        g_object_unref(folder);
+    }
+
+    pending_free(pending);
+}
+
+static void action_open_folder(GSimpleAction *action, GVariant *parameter, gpointer data)
+{
+    Editor        *editor = data;
+    GtkFileDialog *dialog = gtk_file_dialog_new();
+    GFile         *folder = sidebar_get_folder(editor->sidebar);
+    GFile         *parent = !folder && editor->file ? g_file_get_parent(editor->file) : 0;
+
+    (void)action;
+    (void)parameter;
+
+    // where the folder shown is, or this window's file
+    if (folder || parent)
+        gtk_file_dialog_set_initial_folder(dialog, folder ? folder : parent);
+
+    gtk_file_dialog_select_folder(dialog, editor->window, 0, on_folder_chosen, pending_new(editor, 0));
+    g_clear_object(&parent);
+    g_object_unref(dialog);
+}
+
+// A file clicked in the panel: here, once this document's changes are dealt
+// with, or (Ctrl) in a window of its own, which shows the same folder
+static void on_sidebar_open(GFile *file, gboolean new_window, gpointer data)
+{
+    Editor *editor = data;
+
+    if (new_window)
+    {
+        GtkApplication *app    = gtk_window_get_application(editor->window);
+        GtkWindow      *window = window_of(app, file);
+
+        if (!window)
+        {
+            window = editor_window_new(app, file);
+            set_folder(editor_of(window), sidebar_get_folder(editor->sidebar), TRUE);
+        }
+
+        gtk_window_present(window);
+        return;
+    }
+
+    if (!editor->file || !g_file_equal(file, editor->file))
+    {
+        g_free(editor->recent_uri);
+        editor->recent_uri = g_file_get_uri(file);
+        unless_unsaved(editor, open_recent_now);
+    }
+}
+
+static void on_sidebar_close(gpointer data)
+{
+    set_folder(data, 0, FALSE);
+    remember_folder(0);
+}
+
 static const GActionEntry window_actions[] = {
     {"new-window", action_new_window, 0, 0, 0, {0}},
     {"open", action_open, 0, 0, 0, {0}},
@@ -2251,6 +2469,8 @@ static const GActionEntry window_actions[] = {
     {"zoom-in", action_zoom_in, 0, 0, 0, {0}},
     {"zoom-out", action_zoom_out, 0, 0, 0, {0}},
     {"zoom-reset", action_zoom_reset, 0, 0, 0, {0}},
+    {"open-folder", action_open_folder, 0, 0, 0, {0}},
+    {"show-folder", 0, 0, "false", action_show_folder, {0}},
 };
 
 //
@@ -2345,8 +2565,17 @@ static const char app_css[] = ".style-switcher { margin: 6px 0; }"
                                 // is open above it, in libadwaita's border colour: the toolbar
                                 // view draws its own above the first of its bottom bars
                                 ".neatpad-text { border-top: 1px solid alpha(currentColor, 0.15); }"
+                                // the folder panel's: a hairline above it too, and its name in a
+                                // slim row
+                                ".neatpad-folder { border-top: 1px solid alpha(currentColor, 0.15); }"
+                                ".neatpad-folder-header { padding: 2px 4px 2px 12px; }"
+                                ".neatpad-folder listview { background: none; color: inherit; }"
                                 ".neatpad-status.below-bar { border-top: 1px solid alpha(currentColor, 0.15); }"
                                 ".neatpad-status { padding: 7px 12px; }"
+                                // the folder panel's button, as small as the text beside it, so
+                                // the bar is no taller with it
+                                ".neatpad-status .folder-toggle { min-height: 0; min-width: 0; padding: 2px 4px;"
+                                "  margin: -3px -6px -3px -6px; }"
                                 // the find and go-to bars as Text Editor's: roomier, with taller
                                 // entries
                                 // 3px less above, as the toolbar view pads its bottom bars
@@ -2634,6 +2863,17 @@ static GtkWidget *status_bar(Editor *editor)
 
     gtk_widget_add_css_class(box, "neatpad-status");
 
+    // the folder panel's button, first, below the panel; hidden until there's
+    // a folder
+    editor->folder_button = gtk_toggle_button_new();
+    gtk_button_set_icon_name(GTK_BUTTON(editor->folder_button), "sidebar-show-symbolic");
+    gtk_actionable_set_action_name(GTK_ACTIONABLE(editor->folder_button), "win.show-folder");
+    gtk_widget_set_tooltip_text(editor->folder_button, "Show Folder (F9)");
+    gtk_widget_add_css_class(editor->folder_button, "flat");
+    gtk_widget_add_css_class(editor->folder_button, "folder-toggle");
+    gtk_widget_set_visible(editor->folder_button, FALSE);
+    gtk_box_append(GTK_BOX(box), editor->folder_button);
+
     editor->position  = pane(box);
     editor->doc_stats = pane(box);
     gtk_widget_set_hexpand(GTK_WIDGET(editor->doc_stats), TRUE);
@@ -2684,6 +2924,7 @@ static gboolean on_drop(GtkDropTarget *target, const GValue *value, double x, do
 
 static GtkWindow *editor_window_new(GtkApplication *app, GFile *file)
 {
+    SidebarClient       folder     = {on_sidebar_open, on_sidebar_close, 0};
     Editor             *editor     = g_new0(Editor, 1);
     GtkEventController *zoom_wheel = gtk_event_controller_scroll_new(GTK_EVENT_CONTROLLER_SCROLL_VERTICAL);
     GtkWidget     *window  = adw_application_window_new(app);
@@ -2706,6 +2947,7 @@ static GtkWindow *editor_window_new(GtkApplication *app, GFile *file)
     editor->recovery = recovery_new(&client);
 
     g_action_map_add_action_entries(G_ACTION_MAP(window), window_actions, G_N_ELEMENTS(window_actions), editor);
+    g_simple_action_set_enabled(window_action(editor, "show-folder"), FALSE);
 
     // GNOME's scrollbars: overlaid, unless Accessibility says always show them.
     // Ctrl and the wheel zoom, before the view scrolls.
@@ -2736,7 +2978,23 @@ static GtkWindow *editor_window_new(GtkApplication *app, GFile *file)
     adw_toolbar_view_add_bottom_bar(ADW_TOOLBAR_VIEW(toolbar), editor->status_bar);
     g_signal_connect(editor->search_bar, "notify::visible", G_CALLBACK(on_bar_visible), editor);
     g_signal_connect(editor->goto_bar, "notify::visible", G_CALLBACK(on_bar_visible), editor);
-    adw_toolbar_view_set_content(ADW_TOOLBAR_VIEW(toolbar), GTK_WIDGET(editor->toasts));
+
+    // the folder panel beside the text, below the header bar and above the
+    // bars at the bottom, hidden until there's a folder; a splitter sizes it,
+    // and the text takes what the window gains or loses
+    folder.data     = editor;
+    editor->sidebar = sidebar_new(&folder);
+    editor->split   = gtk_paned_new(GTK_ORIENTATION_HORIZONTAL);
+    gtk_widget_set_visible(sidebar_widget(editor->sidebar), FALSE);
+    gtk_paned_set_start_child(GTK_PANED(editor->split), sidebar_widget(editor->sidebar));
+    gtk_paned_set_end_child(GTK_PANED(editor->split), GTK_WIDGET(editor->toasts));
+    gtk_paned_set_resize_start_child(GTK_PANED(editor->split), FALSE);
+    gtk_paned_set_shrink_start_child(GTK_PANED(editor->split), FALSE);
+    gtk_paned_set_shrink_end_child(GTK_PANED(editor->split), FALSE);
+    gtk_paned_set_position(GTK_PANED(editor->split), settings.folder_width);
+    g_signal_connect(sidebar_widget(editor->sidebar), "notify::visible", G_CALLBACK(on_folder_shown), editor);
+    g_signal_connect(editor->split, "notify::position", G_CALLBACK(on_folder_width), editor);
+    adw_toolbar_view_set_content(ADW_TOOLBAR_VIEW(toolbar), editor->split);
     adw_application_window_set_content(ADW_APPLICATION_WINDOW(window), toolbar);
 
     gtk_window_set_default_size(GTK_WINDOW(window), 900, 650);
@@ -2987,6 +3245,8 @@ static void on_startup(GApplication *app, gpointer data)
     } accels[] = {
         {"win.new-window", {"<Ctrl>n", 0}},
         {"win.open", {"<Ctrl>o", 0}},
+        {"win.open-folder", {"<Ctrl><Shift>o", 0}},
+        {"win.show-folder", {"F9", 0}},
         {"win.open-previous", {"<Ctrl><Shift>r", 0}},
         {"win.save", {"<Ctrl>s", 0}},
         {"win.save-as", {"<Ctrl><Shift>s", 0}},
@@ -3052,7 +3312,8 @@ static void present_file(GtkApplication *app, GFile *file)
     gtk_window_present(window ? window : editor_window_new(app, file));
 }
 
-// The newest of the unsaved documents and the recent files
+// The newest of the unsaved documents and the recent files, and the folder
+// last opened
 static void open_last(Editor *editor)
 {
     GPtrArray     *stores = recovery_list();
@@ -3072,6 +3333,15 @@ static void open_last(Editor *editor)
             open_file(editor, file);
             g_object_unref(file);
         }
+    }
+
+    // and the folder beside it
+    if (*settings.folder && g_file_test(settings.folder, G_FILE_TEST_IS_DIR))
+    {
+        GFile *folder = g_file_new_for_path(settings.folder);
+
+        set_folder(editor, folder, settings.show_folder);
+        g_object_unref(folder);
     }
 
     g_list_free_full(files, (GDestroyNotify)gtk_recent_info_unref);

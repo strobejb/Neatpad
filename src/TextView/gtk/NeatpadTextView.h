@@ -161,6 +161,9 @@ void neatpad_text_view_set_palette(NeatpadTextView *view, const char *palette, g
 // Adwaita's colours alone
 void neatpad_text_view_set_scheme(NeatpadTextView *view, gboolean dark, const GdkRGBA *accent);
 
+// The text's background and foreground colours, as the palette set them
+void neatpad_text_view_get_colours(NeatpadTextView *view, GdkRGBA *background, GdkRGBA *foreground);
+
 // Colours the text by the first of the syntax definitions (src/TextView/syntax)
 // whose file patterns match the file's name, or by none: returns which, or -1
 int neatpad_text_view_choose_syntax(NeatpadTextView *view, const char *const *definitions, int count,

@@ -41,6 +41,7 @@ static void read_settings(GKeyFile *file)
     g_free(settings.style);
     g_free(settings.palette);
     g_free(settings.font);
+    g_free(settings.folder);
 
     settings.style             = read_string(file, "style", "follow");
     settings.palette           = read_string(file, "palette", PALETTE_DEFAULT);
@@ -69,6 +70,12 @@ static void read_settings(GKeyFile *file)
     settings.tab_width         = g_key_file_has_key(file, "editor", "tab-width", 0)
                                      ? CLAMP(g_key_file_get_integer(file, "editor", "tab-width", 0), 1, 16)
                                      : 4;
+    settings.folder            = read_string(file, "folder", "");
+    settings.show_folder       = read_boolean(file, "show-folder", TRUE);
+    settings.folder_width      = g_key_file_has_key(file, "editor", "folder-width", 0)
+                                     ? CLAMP(g_key_file_get_integer(file, "editor", "folder-width", 0), 120, 1000)
+                                     : 240;
+    settings.hidden_files      = read_boolean(file, "hidden-files", FALSE);
 }
 
 void load_settings(void)
@@ -107,6 +114,10 @@ void save_settings(void)
     g_key_file_set_integer(file, "editor", "tab-width", settings.tab_width);
     g_key_file_set_boolean(file, "editor", "insert-spaces", settings.insert_spaces);
     g_key_file_set_boolean(file, "editor", "auto-indent", settings.auto_indent);
+    g_key_file_set_string(file, "editor", "folder", settings.folder);
+    g_key_file_set_boolean(file, "editor", "show-folder", settings.show_folder);
+    g_key_file_set_integer(file, "editor", "folder-width", settings.folder_width);
+    g_key_file_set_boolean(file, "editor", "hidden-files", settings.hidden_files);
 
     g_mkdir_with_parents(folder, 0700);
 
@@ -245,16 +256,26 @@ static void on_restore_response(AdwAlertDialog *alert, const char *response, gpo
     GKeyFile             *none    = g_key_file_new();
     char                 *style   = g_strdup(settings.style);
     gboolean              endings = settings.show_line_endings;
+    char                 *folder  = g_strdup(settings.folder);
+    gboolean              shown   = settings.show_folder;
+    int                   width   = settings.folder_width;
+    gboolean              hidden  = settings.hidden_files;
 
     (void)alert;
 
     if (g_str_equal(response, "restore"))
     {
-        // the style and the line endings shown are the main menu's
+        // the style and the line endings shown are the main menu's, and the
+        // folder and what it shows are the folder panel's
         read_settings(none);
         g_free(settings.style);
+        g_free(settings.folder);
         settings.style             = g_steal_pointer(&style);
         settings.show_line_endings = endings;
+        settings.folder            = g_steal_pointer(&folder);
+        settings.show_folder       = shown;
+        settings.folder_width      = width;
+        settings.hidden_files      = hidden;
         save_settings();
         settings_changed();
 
@@ -265,6 +286,7 @@ static void on_restore_response(AdwAlertDialog *alert, const char *response, gpo
     }
 
     g_free(style);
+    g_free(folder);
     g_key_file_free(none);
 }
 

@@ -1016,6 +1016,26 @@ void neatpad_text_view_set_scheme(NeatpadTextView *view, gboolean dark, const Gd
     neatpad_text_view_set_palette(view, 0, dark, accent);
 }
 
+static GdkRGBA rgba_of(uint32_t colour)
+{
+    GdkRGBA rgba = {(colour & 0xff) / 255.0f, ((colour >> 8) & 0xff) / 255.0f, ((colour >> 16) & 0xff) / 255.0f, 1};
+
+    return rgba;
+}
+
+void neatpad_text_view_get_colours(NeatpadTextView *view, GdkRGBA *background, GdkRGBA *foreground)
+{
+    uint32_t window;
+    uint32_t text;
+    uint32_t caret;
+
+    g_return_if_fail(NEATPAD_IS_TEXT_VIEW(view));
+
+    view->host->PaletteColours(&window, &text, &caret);
+    *background = rgba_of(window);
+    *foreground = rgba_of(text);
+}
+
 int neatpad_text_view_choose_syntax(NeatpadTextView *view, const char *const *definitions, int count,
                                     const char *filename)
 {

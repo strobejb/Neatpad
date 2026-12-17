@@ -332,6 +332,16 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
   - **Done:** files dropped on a window open: the first in that window, as Win32's, after asking about unsaved
     changes; the rest each in a window of its own, as the command line's.
   - **Done:** Shift+F10 and the Menu key show the view's context menu at the caret, as GTK's text views do.
+  - **Done:** a folder panel (`src/Neatpad/gtk/sidebar.c`), hidden until Open Folder (the top of the recent
+    files, or Ctrl+Shift+O). It's a tree of the folder's files (`GtkTreeListModel` over a `GtkDirectoryList` for each
+    folder, read as it opens and watched), folders first, with hidden and backup files left out unless Show Hidden
+    Files (its menu, or Ctrl+H in the panel) says. A click opens a file in the window, after asking about unsaved
+    changes, and Ctrl+click opens it in a window of its own; the window's file is highlighted. It sits
+    between the header bar and the status bar, in a `GtkPaned` whose splitter sizes it (libadwaita's split views
+    can't be dragged), in the palette's colours: its background a shade towards the text's colour. F9 or the
+    status bar's first button (there once a folder is) shows and hides it. Its menu also opens the folder in Files
+    (`GtkFileLauncher`). Settings keep the folder, its width and
+    whether it's shown, for the next start.
   - **Done:** CMake installs the app: `neatpad`, its desktop entry, its AppStream data
     (`net.catch22.Neatpad.metainfo.xml`, in `src/Neatpad/gtk`) and its icon. ctest checks the entry and the
     AppStream data where `desktop-file-validate` and `appstreamcli` are installed.

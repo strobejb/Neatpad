@@ -35,6 +35,10 @@ typedef struct
     int      tab_width;
     gboolean insert_spaces;
     gboolean auto_indent;
+    char    *folder;       // the folder last opened beside the text: "" for none
+    gboolean show_folder;  // its panel shown
+    int      folder_width; // its panel's width, in pixels
+    gboolean hidden_files; // the panel shows hidden files
 } Settings;
 
 extern Settings settings;
