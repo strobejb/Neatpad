@@ -1009,6 +1009,7 @@ void neatpad_text_view_set_palette(NeatpadTextView *view, const char *palette, g
     ResolvePalette(palettes, dark, colour, &resolved);
     view_of(view)->SetPalette(resolved);
     view->host->SetPalette(resolved.colours[TXC_BACKGROUND], resolved.colours[TXC_FOREGROUND], resolved.caret);
+    view->host->windowColours = resolved.window;
 }
 
 void neatpad_text_view_set_scheme(NeatpadTextView *view, gboolean dark, const GdkRGBA *accent)
@@ -1023,17 +1024,25 @@ static GdkRGBA rgba_of(uint32_t colour)
     return rgba;
 }
 
-void neatpad_text_view_get_colours(NeatpadTextView *view, GdkRGBA *background, GdkRGBA *foreground)
+gboolean neatpad_text_view_get_window_colour(NeatpadTextView *view, const char *key, GdkRGBA *colour)
 {
-    uint32_t window;
-    uint32_t text;
-    uint32_t caret;
+    g_return_val_if_fail(NEATPAD_IS_TEXT_VIEW(view), FALSE);
 
+    auto found = view->host->windowColours.find(key);
+
+    if (found == view->host->windowColours.end())
+        return FALSE;
+
+    *colour = rgba_of(found->second);
+    return TRUE;
+}
+
+void neatpad_text_view_get_colour(NeatpadTextView *view, guint index, GdkRGBA *colour)
+{
     g_return_if_fail(NEATPAD_IS_TEXT_VIEW(view));
+    g_return_if_fail(index < TXC_MAX_COLOURS);
 
-    view->host->PaletteColours(&window, &text, &caret);
-    *background = rgba_of(window);
-    *foreground = rgba_of(text);
+    *colour = rgba_of(view_of(view)->GetColour(index));
 }
 
 int neatpad_text_view_choose_syntax(NeatpadTextView *view, const char *const *definitions, int count,

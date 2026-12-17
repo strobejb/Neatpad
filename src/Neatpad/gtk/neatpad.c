@@ -267,17 +267,25 @@ static void apply_settings_everywhere(void)
     }
 }
 
-// The folder panel in the text's colours: its background a shade towards the
-// text's colour, so darker in a light palette and lighter in a dark one. The
+// The folder panel: its background the window's, as the header bar and status
+// bar are (the toolbar view's bars are flat), unless the palette gives a
+// sidebar colour; its icons the line numbers' colour, and its text halfway
+// from that colour, made brighter (on a dark background) or deeper (on a light
+// one), to the text's, unless the palette gives a sidebar-text colour. The
 // palette is every window's, so one style serves them all.
 static void style_folder_panel(Editor *editor)
 {
     static GtkCssProvider *css;
     GdkRGBA                background;
     GdkRGBA                foreground;
-    char                  *back;
+    GdkRGBA                numbers;
+    GdkRGBA                given;
     char                  *fore;
+    char                  *icons;
+    char                  *panel;
+    char                  *text;
     char                  *rules;
+    gboolean               dark;
 
     if (!css)
     {
@@ -286,16 +294,36 @@ static void style_folder_panel(Editor *editor)
                                                    GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
     }
 
-    neatpad_text_view_get_colours(editor->view, &background, &foreground);
-    back  = gdk_rgba_to_string(&background);
+    neatpad_text_view_get_colour(editor->view, TXC_BACKGROUND, &background);
+    neatpad_text_view_get_colour(editor->view, TXC_FOREGROUND, &foreground);
+    neatpad_text_view_get_colour(editor->view, TXC_LINENUMBERTEXT, &numbers);
     fore  = gdk_rgba_to_string(&foreground);
-    rules = g_strdup_printf(".neatpad-folder { background-color: mix(%s, %s, 0.05); color: %s; }", back, fore, fore);
+    icons = gdk_rgba_to_string(&numbers);
+
+    // brighter on a dark background, deeper on a light one: lightness only
+    dark = 0.2126 * background.red + 0.7152 * background.green + 0.0722 * background.blue < 0.5;
+
+    if (neatpad_text_view_get_window_colour(editor->view, "sidebar", &given))
+        panel = gdk_rgba_to_string(&given);
+    else
+        panel = g_strdup("@window_bg_color");
+
+    if (neatpad_text_view_get_window_colour(editor->view, "sidebar-text", &given))
+        text = gdk_rgba_to_string(&given);
+    else
+        text = g_strdup_printf("mix(shade(%s, %s), %s, 0.5)", icons, dark ? "1.35" : "0.7", fore);
+
+    rules = g_strdup_printf(".neatpad-folder { background-color: %s; color: %s; }"
+                            ".neatpad-folder listview image { color: %s; }",
+                            panel, text, icons);
 
     gtk_css_provider_load_from_string(css, rules);
 
     g_free(rules);
+    g_free(text);
+    g_free(panel);
+    g_free(icons);
     g_free(fore);
-    g_free(back);
 }
 
 // The text's colours are the palette's, which follow the style: light or dark,
@@ -2055,7 +2083,7 @@ static void on_search_mode(GObject *bar, GParamSpec *spec, gpointer data)
 }
 
 // The status bar has a line above it when the find or go-to bar is open
-// above it; otherwise the toolbar view's line is above it
+// above it; otherwise the text's line below it is enough
 static void on_bar_visible(GObject *bar, GParamSpec *spec, gpointer data)
 {
     Editor  *editor = data;
@@ -2561,17 +2589,17 @@ static const char app_css[] = ".style-switcher { margin: 6px 0; }"
                                 ".style-switcher button.dark { background: #1d1d20; }"
                                 ".style-switcher button:checked {"
                                 "  outline: 2px solid @accent_bg_color; outline-offset: 2px; }"
-                                // hairlines above the text, and above the status bar when a bar
-                                // is open above it, in libadwaita's border colour: the toolbar
-                                // view draws its own above the first of its bottom bars
-                                ".neatpad-text { border-top: 1px solid alpha(currentColor, 0.15); }"
-                                // the folder panel's: a hairline above it too, and its name in a
-                                // slim row
-                                ".neatpad-folder { border-top: 1px solid alpha(currentColor, 0.15); }"
+                                // hairlines above and below the text and the folder panel, and
+                                // above the status bar when a bar is open above it, all the same
+                                // colour: the toolbar view's flat bars draw none
+                                ".neatpad-text, .neatpad-folder {"
+                                "  border-top: 1px solid alpha(@window_fg_color, 0.15);"
+                                "  border-bottom: 1px solid alpha(@window_fg_color, 0.15); }"
+                                // the folder panel's name, in a slim row
                                 ".neatpad-folder-header { padding: 2px 4px 2px 12px; }"
                                 ".neatpad-folder listview { background: none; color: inherit; }"
-                                ".neatpad-status.below-bar { border-top: 1px solid alpha(currentColor, 0.15); }"
-                                ".neatpad-status { padding: 7px 12px; }"
+                                ".neatpad-status.below-bar { border-top: 1px solid alpha(@window_fg_color, 0.15); }"
+                                ".neatpad-status { padding: 10px 20px; }"
                                 // the folder panel's button, as small as the text beside it, so
                                 // the bar is no taller with it
                                 ".neatpad-status .folder-toggle { min-height: 0; min-width: 0; padding: 2px 4px;"

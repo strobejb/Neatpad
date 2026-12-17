@@ -44,6 +44,10 @@ const struct
     {"changed-line-background", TXC_CHANGEDLINEBG},
 };
 
+// Colours for the window round the text, which no TXC_* index paints: only
+// those a palette gives are resolved
+const char *WINDOW_COLOURS[] = {"sidebar", "sidebar-text"};
+
 // How many names a colour can go through, so two naming each other end
 const int MAX_NAMES = 8;
 
@@ -306,6 +310,13 @@ void ResolvePalette(const std::vector<std::string> &palettes, bool dark, uint32_
         palette->colours[colour.index] = resolve.Named(colour.key);
 
     palette->caret = resolve.Named("caret");
+    palette->window.clear();
+
+    for (const char *key : WINDOW_COLOURS)
+    {
+        if (colours.count(key))
+            palette->window[key] = resolve.Named(key);
+    }
 
     for (int i = 0; i < SYNTAX_KINDS; i++)
     {

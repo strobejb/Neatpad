@@ -55,6 +55,7 @@ Each line is a `[section]`, `key=value`, or a comment starting with `#` or `;`
 | `current-line-text`, `current-line` | The caret's line, highlighted |
 | `match-text`, `match` | Search matches, highlighted |
 | `changed-text`, `changed-line`, `changed-line-background` | Changes since the file was saved |
+| `sidebar`, `sidebar-text` | The folder panel beside the text (GTK). Without them it's the window's colour, as the header bar's, with text in the line numbers' colour made brighter, halfway to the text's |
 
 A colour is any of these, perhaps followed by a percentage, which is that
 much of it over the background (`accent 30%`):

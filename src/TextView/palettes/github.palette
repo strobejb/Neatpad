@@ -4,6 +4,8 @@
 
 [palette]
 name=GitHub
+# the folder panel a shade of the text's background, not the window's
+sidebar=text 5%
 selection-text=text
 inactive-selection-text=text
 margin=background

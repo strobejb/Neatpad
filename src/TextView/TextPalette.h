@@ -11,6 +11,7 @@
 #ifndef TEXTPALETTE_INCLUDED
 #define TEXTPALETTE_INCLUDED
 
+#include <map>
 #include <stdint.h>
 #include <string>
 #include <vector>
@@ -24,6 +25,10 @@ struct TextPalette
     uint32_t    colours[TXC_MAX_COLOURS]; // by TXC_* index
     uint32_t    caret;
     SyntaxStyle syntax[SYNTAX_KINDS];
+
+    // Colours for the window round the text, by key, only where a palette
+    // gives them: sidebar and sidebar-text, the folder panel's
+    std::map<std::string, uint32_t> window;
 };
 
 // A palette's name, from its [palette] section: "" if it has none

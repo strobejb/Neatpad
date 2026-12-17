@@ -64,6 +64,8 @@
 #define IDR_SYNTAX_GO                   163
 #define IDR_SYNTAX_LUA                  164
 #define IDR_PALETTE_GITHUB              165
+#define IDR_SYNTAX_PLANTUML             166
+#define IDR_SYNTAX_MERMAID              167
 #define IDC_COMBO1                      1000
 #define IDC_FONTLIST                    1000
 #define IDC_COMBO2                      1001
@@ -199,7 +201,7 @@
 // 
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
-#define _APS_NEXT_RESOURCE_VALUE        166
+#define _APS_NEXT_RESOURCE_VALUE        168
 #define _APS_NEXT_COMMAND_VALUE         40063
 #define _APS_NEXT_CONTROL_VALUE         1083
 #define _APS_NEXT_SYMED_VALUE           101

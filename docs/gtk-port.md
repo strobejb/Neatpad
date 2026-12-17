@@ -338,7 +338,8 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
     Files (its menu, or Ctrl+H in the panel) says. A click opens a file in the window, after asking about unsaved
     changes, and Ctrl+click opens it in a window of its own; the window's file is highlighted. It sits
     between the header bar and the status bar, in a `GtkPaned` whose splitter sizes it (libadwaita's split views
-    can't be dragged), in the palette's colours: its background a shade towards the text's colour. F9 or the
+    can't be dragged), its background the window's colour, as the header bar's and the status bar's, and its text and icons the line numbers' colour,
+    unless the palette gives `sidebar` and `sidebar-text` (GitHub's is a shade of its text's background). F9 or the
     status bar's first button (there once a folder is) shows and hides it. Its menu also opens the folder in Files
     (`GtkFileLauncher`). Settings keep the folder, its width and
     whether it's shown, for the next start.
@@ -356,7 +357,7 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
   states, which the line cache's reset forgets; a document over 1 MB, or a language whose lines carry no state
   (a log), colours each line on its own. The GTK app compiles the definitions in as a GResource (C and C++, Java,
   JavaScript, TypeScript, JSON, HTML and XML (CDATA too), CSS, INI, TOML, YAML, WebAssembly text, Rust, Python, shell, q22 Strata, C#, Go, Lua, SQL,
-  assembly, diffs, CMake, Makefiles, Dockerfiles, git's ignore files, logs and Markdown) and chooses one by the file's name. Each kind of text has a style, a colour and bold or italic,
+  assembly, diffs, CMake, Makefiles, Dockerfiles, git's ignore files, PlantUML, Mermaid, logs and Markdown) and chooses one by the file's name. Each kind of text has a style, a colour and bold or italic,
   from GNOME's palette for light and dark, or a palette's `syntax-KIND` keys. C colours punctuation (bold),
   functions (a word before `(`) and declared types (a word before another word, as `BOOL fChecked`). The GTK app
   also reads the user's `.syntax` files from `~/.config/catch22/neatpad/syntax`, which can replace a built-in one

@@ -1,0 +1,169 @@
+# neatpad-syntax-v1
+#
+#   PlantUML: @startuml and @enduml, preprocessor lines (!include), keywords,
+#   strings, colours (#Red, #FF8800), stereotypes (<<Entity>>) and comments.
+#   Arrows are coloured as escapes, and what they join (participants,
+#   elements, classes) as functions: the word before an arrow, the word after
+#   it, and a name that participant, actor, class (and so on) or as gives.
+#   What follows a : is a label, left plain.
+#
+#   A ' comment starts a line, perhaps after spaces: later on the line it's
+#   an apostrophe, as in "Bob : it's done", so the first thing on a line that
+#   isn't a space or a comment goes on to the line's rest.
+#
+language PlantUML
+files    *.puml *.plantuml *.pu *.iuml *.wsd
+
+# what's named after them is an actor, an element or a class; as, of and over
+# name one too
+list declarations  actor agent annotation artifact boundary card circle class cloud collections
+list declarations  component control database diamond entity enum file folder frame hexagon interface
+list declarations  label map node object package participant person queue rectangle stack state
+list declarations  storage usecase namespace json struct activate deactivate destroy create
+list declarations  extends implements
+list alias         as of over       # of and over: a note's actor
+
+list keywords  abstract
+list keywords  start stop end kill detach if then else elseif endif while endwhile repeat backward
+list keywords  fork again split switch case endswitch partition is not
+list keywords  note on left right top bottom up down link
+list keywords  alt opt loop par break critical group ref return
+list keywords  autonumber box newpage delay hnote rnote
+list keywords  title header footer legend endlegend caption center skinparam hide show remove
+list keywords  together scale to direction allowmixing
+
+list constants true false null
+
+context main
+    space              plain
+    "'"                comment       enter comment
+    "/'"               comment       enter block-comment
+    "@start"           preprocessor  enter preprocessor
+    "@end"             preprocessor  enter preprocessor
+    "!"                preprocessor  enter preprocessor
+    '"'                string        enter double       # then back here: what's next goes on to rest
+    "#"                constant      enter colour
+    "<<"               type          enter stereotype
+    ":"                punctuation   enter label        # an activity, :Do it;
+    number             number        enter rest
+    word in declarations  keyword    enter declared     # then back here, as for a string
+    word in alias      keyword       enter declared
+    word in keywords   keyword       enter rest
+    word in constants  constant      enter rest
+    word before "-"    function      enter rest     # Alice -> Bob
+    word before "<"    function      enter rest     # Bob <- Alice, Foo <|-- Bar
+    word before ".."   function      enter rest     # A ..> B
+    word before "*"    function      enter rest     # A *-- B
+    word before '"'    function      enter rest     # Foo "1" *-- "many" Bar
+    word               plain         enter rest
+    "<|--"             escape        enter target
+    "--|>"             escape        enter target
+    "<|.."             escape        enter target
+    "..|>"             escape        enter target
+    "<-->"             escape        enter target
+    "<->"              escape        enter target
+    "-->>"             escape        enter target
+    "->>"              escape        enter target
+    "-->"              escape        enter target
+    "->x"              escape        enter target
+    "->o"              escape        enter target
+    "->"               escape        enter target
+    "<--"              escape        enter target
+    "<-"               escape        enter target
+    "..>"              escape        enter target
+    "<.."              escape        enter target
+    "*--"              escape        enter target
+    "o--"              escape        enter target
+    "--*"              escape        enter target
+    "--o"              escape        enter target
+    "--"               escape        enter target
+    ".."               escape        enter target
+    punctuation        punctuation   enter rest
+
+context rest  plain  end-of-line
+    "/'"               comment       enter block-comment
+    '"'                string        enter double
+    "#"                constant      enter colour
+    "<<"               type          enter stereotype
+    ":"                punctuation   enter label
+    number             number
+    word in declarations  keyword    enter declared
+    word in alias      keyword       enter declared
+    word in keywords   keyword
+    word in constants  constant
+    word before "-"    function      # Alice -> Bob
+    word before "<"    function      # Bob <- Alice, Foo <|-- Bar
+    word before ".."   function      # A ..> B
+    word before "*"    function      # A *-- B
+    word before '"'    function      # Foo "1" *-- "many" Bar
+    "++"               escape        # an activation, after its actor
+    "<|--"             escape        enter target
+    "--|>"             escape        enter target
+    "<|.."             escape        enter target
+    "..|>"             escape        enter target
+    "<-->"             escape        enter target
+    "<->"              escape        enter target
+    "-->>"             escape        enter target
+    "->>"              escape        enter target
+    "-->"              escape        enter target
+    "->x"              escape        enter target
+    "->o"              escape        enter target
+    "->"               escape        enter target
+    "<--"              escape        enter target
+    "<-"               escape        enter target
+    "..>"              escape        enter target
+    "<.."              escape        enter target
+    "*--"              escape        enter target
+    "o--"              escape        enter target
+    "--*"              escape        enter target
+    "--o"              escape        enter target
+    "--"               escape        enter target
+    ".."               escape        enter target
+    punctuation        punctuation
+
+# After an arrow: an activation (++ or --), then what it points to
+context target  plain  end-of-line
+    space              plain
+    "++"               escape
+    "--"               escape
+    '"'                string        enter declared-name
+    ":"                punctuation   enter label
+    word               function      leave
+    punctuation        punctuation   leave
+
+# After participant, actor, class and so on, or as: the name, or "a name"
+context declared  plain  end-of-line
+    space              plain
+    word in alias      keyword
+    word before ","    function      # over Alice,John: both
+    ","                punctuation
+    '"'                string        enter declared-name
+    ":"                punctuation   enter label
+    word               function      leave
+    punctuation        punctuation   leave
+
+context declared-name  string  end-of-line
+    '"'                string        leave
+
+# After a colon: a message, a note or an activity's text, left plain
+context label  plain  end-of-line
+
+context colour  constant  end-of-line
+    word               constant      leave
+    number             constant      leave
+    space              plain         leave
+    punctuation        punctuation   leave
+
+context stereotype  type  end-of-line
+    ">>"               type          leave
+
+context comment  comment  end-of-line
+
+context block-comment  comment
+    "'/"               comment       leave
+
+context preprocessor  preprocessor  end-of-line
+    '"'                string        enter double
+
+context double  string  end-of-line
+    '"'                string        leave

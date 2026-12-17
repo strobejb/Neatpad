@@ -1,0 +1,114 @@
+# neatpad-syntax-v1
+#
+#   Mermaid: the diagram's type (flowchart, sequenceDiagram...), keywords,
+#   strings, %% comments and %%{init: ...}%% directives. Arrows are coloured
+#   as escapes, and what they join (participants, a flowchart's nodes, classes)
+#   as functions: the word before an arrow, the word after it, and a name that
+#   participant, actor, class or as gives.
+#
+language Mermaid
+files    *.mmd *.mermaid
+
+# a word stops at a hyphen: stateDiagram-v2 and sankey-beta are listed as
+# stateDiagram and sankey
+list diagrams  graph flowchart sequenceDiagram classDiagram stateDiagram erDiagram
+list diagrams  journey gantt pie gitGraph mindmap timeline quadrantChart requirementDiagram
+list diagrams  C4Context C4Container C4Component C4Dynamic C4Deployment sankey xychart
+list diagrams  block packet kanban architecture radar
+
+list keywords  subgraph end direction TB TD BT RL LR
+list keywords  participant actor as loop alt else opt par and rect critical break box
+list keywords  note Note left right activate deactivate autonumber create destroy
+list keywords  class classDef style linkStyle click callback call href namespace
+list keywords  section title dateFormat axisFormat tickInterval excludes includes todayMarker weekday
+list keywords  state link commit branch checkout merge cherry
+list keywords  accTitle accDescr showData
+
+list constants true false
+
+# what's named after them is an actor; as, of and over name one too
+list declarations  participant actor class state
+list alias         as of over       # of and over: a note's actor
+
+context main
+    "%%{"              preprocessor  enter directive
+    "%%"               comment       enter comment
+    '"'                string        enter double
+    "`"                string        enter backtick
+    number             number
+    word in diagrams   heading
+    word in declarations  keyword    enter declared
+    word in alias      keyword       enter declared
+    word in keywords   keyword
+    word in constants  constant
+    word before "-"    function      # Alice->>John, A --> B
+    word before "="    function      # A ==> B
+    word before "<"    function      # Animal <|-- Duck
+    word before "*"    function      # A *-- B
+    word before ".."   function      # A ..> B
+    word before "~"    function      # A ~~~ B
+    word before "["    function      # a node: A[Start]
+    word before "{"    function      # B{Is it?}
+    word before "("    function      # C((round)), or a class's method: +getName(
+    # arrows, the longest first, then what they point to
+    "<<-->>"           escape        enter target
+    "<<->>"            escape        enter target
+    "-->>"             escape        enter target
+    "->>"              escape        enter target
+    "<-->"             escape        enter target
+    "-.->"             escape        enter target
+    "-->"              escape        enter target
+    "---"              escape        enter target
+    "--x"              escape        enter target
+    "--o"              escape        enter target
+    "--)"              escape        enter target
+    "->"               escape        enter target
+    "-x"               escape        enter target
+    "-)"               escape        enter target
+    "-.-"              escape        enter target
+    "==>"              escape        enter target
+    "==="              escape        enter target
+    "~~~"              escape        enter target
+    "<|--"             escape        enter target
+    "--|>"             escape        enter target
+    "<|.."             escape        enter target
+    "..|>"             escape        enter target
+    "*--"              escape        enter target
+    "o--"              escape        enter target
+    "..>"              escape        enter target
+    "<.."              escape        enter target
+    punctuation        punctuation
+
+# After an arrow: a sequence's activation (+ or -), a flowchart's |label|,
+# then what it points to
+context target  plain  end-of-line
+    space              plain
+    "+"                escape
+    "-"                escape
+    "|"                punctuation   enter label
+    '"'                string        enter double
+    word               function      leave
+    punctuation        punctuation   leave
+
+context label  plain  end-of-line
+    "|"                punctuation   leave
+
+# After participant, actor, class, state or as: the name
+context declared  plain  end-of-line
+    space              plain
+    word in alias      keyword
+    word before ","    function      # over Alice,John: both
+    ","                punctuation
+    word               function      leave
+    punctuation        punctuation   leave
+
+context comment  comment  end-of-line
+
+context directive  preprocessor
+    "}%%"              preprocessor  leave
+
+context double  string  end-of-line
+    '"'                string        leave
+
+context backtick  string
+    "`"                string        leave

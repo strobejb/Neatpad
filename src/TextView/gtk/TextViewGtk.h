@@ -54,6 +54,9 @@ class TextViewGtk : public TextViewHost
     void SetPalette(uint32_t window, uint32_t text, uint32_t caret);
     void PaletteColours(uint32_t *window, uint32_t *text, uint32_t *caret) const;
 
+    // The palette's colours for the window round the text (TextPalette::window)
+    std::map<std::string, uint32_t> windowColours;
+
     // Space between the text and the right edge of its area, clear of an
     // overlay scrollbar. There's none at the top, as in GNOME Text Editor, and
     // the selection margin is the space at the left (see MarginImageSize).

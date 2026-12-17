@@ -831,7 +831,8 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
                                   IDR_SYNTAX_SHELL,      IDR_SYNTAX_STRATA,     IDR_SYNTAX_CSHARP,
                                   IDR_SYNTAX_DIFF,       IDR_SYNTAX_CMAKE,      IDR_SYNTAX_MAKEFILE,
                                   IDR_SYNTAX_GITIGNORE,  IDR_SYNTAX_ASM,        IDR_SYNTAX_SQL,
-                                  IDR_SYNTAX_DOCKERFILE, IDR_SYNTAX_GO,         IDR_SYNTAX_LUA};
+                                  IDR_SYNTAX_DOCKERFILE, IDR_SYNTAX_GO,         IDR_SYNTAX_LUA,
+                                  IDR_SYNTAX_PLANTUML,   IDR_SYNTAX_MERMAID};
 
 	int width, height, heightsb, heightsrch, top = 0;
 	HIMAGELIST hImgList;

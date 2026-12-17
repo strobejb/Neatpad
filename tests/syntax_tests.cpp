@@ -234,7 +234,8 @@ void syntax_reads_the_definitions_neatpad_has()
                               "json.syntax", "typescript.syntax", "wat.syntax", "rust.syntax",
                               "python.syntax", "shell.syntax", "strata.syntax", "csharp.syntax", "diff.syntax",
                               "cmake.syntax", "makefile.syntax", "gitignore.syntax", "asm.syntax", "sql.syntax",
-                              "dockerfile.syntax", "go.syntax", "lua.syntax" })
+                              "dockerfile.syntax", "go.syntax", "lua.syntax", "plantuml.syntax",
+                              "mermaid.syntax" })
     {
         std::ifstream     file(std::string(NEATPAD_SYNTAX_DIR) + "/" + name, std::ios::binary);
         std::stringstream text;
@@ -539,6 +540,8 @@ void lexer_colours_the_build_and_data_languages()
     Colourer docker(built_in("dockerfile.syntax"));
     Colourer go(built_in("go.syntax"));
     Colourer lua(built_in("lua.syntax"));
+    Colourer puml(built_in("plantuml.syntax"));
+    Colourer mermaid(built_in("mermaid.syntax"));
 
     CHECK(csharp.colour(U"var s = @\"C:\\p \"\"q\"\"\" + $\"{x}\";") == "ttt...P.ssssssseesees.P.ssssssP");
     CHECK(csharp.colour(U"Widget w = new Widget();") == "tttttt...P.kkk.ttttttPPP");
@@ -555,6 +558,18 @@ void lexer_colours_the_build_and_data_languages()
     CHECK(docker.colour(U"# syntax=docker/dockerfile:1") == "pppppppppppppppppppppppppppp");
     CHECK(go.colour(U"func (s *Server) Run() error {") == "kkkk.P..P......P.FFFPP.ttttt.P");
     CHECK(lua.colour(U"local M = require \"mod\" -- c") == "kkkkk...P.FFFFFFF.sssss.cccc");
+    CHECK(puml.colour(U"  ' a comment") == "..ccccccccccc");
+    CHECK(puml.colour(U"A -> B : it's done") == "F.ee.F.P..........");
+    CHECK(puml.colour(U"participant Alice as A") == "kkkkkkkkkkk.FFFFF.kk.F");
+    CHECK(puml.colour(U"Foo \"1\" *-- \"many\" Bar") == "FFF.sss.eee.ssssss.FFF");
+    CHECK(puml.colour(U"note left of A: it's") == "kkkk.kkkk.kk.FP.....");
+    CHECK(puml.colour(U"actor \"Bob\" as B <<Human>> #Red") == "kkkkk.sssss.kk.F.ttttttttt.CCCC");
+    CHECK(puml.colour(U"!include <C4/C4_Context>") == "pppppppppppppppppppppppp");
+    CHECK(mermaid.colour(U"flowchart LR") == "hhhhhhhhh.kk");
+    CHECK(mermaid.colour(U"    A[\"Go\"] -->|Yes| B %% c") == "....FPssssP.eeeP...P.F.cccc");
+    CHECK(mermaid.colour(U"Alice->>+John: Hi") == "FFFFFeeeeFFFFP...");
+    CHECK(mermaid.colour(U"Note over Alice,John: x") == "kkkk.kkkk.FFFFFPFFFFP..");
+    CHECK(mermaid.colour(U"%%{init: {\"theme\": \"dark\"}}%%") == "ppppppppppppppppppppppppppppp");
 #endif
 }
 

@@ -299,6 +299,7 @@ public:
 
 	// Every colour and syntax style at once, from palettes (TextPalette.h)
 	void		SetPalette(const TextPalette &palette);
+	uint32_t	GetColour(uint32_t idx);		// a TXC_* colour, as it's painted
 	
 private:
 
@@ -450,7 +451,6 @@ private:
 	uint32_t		GetStyleMask(uint32_t uMask);
 	bool		CheckStyle(uint32_t uMask);
 
-	uint32_t	GetColour(uint32_t idx);
 	uint32_t	ResolveColour(uint32_t col);
 	uint32_t	LineColour(TextCoord *line);
 	uint32_t	LongColour(TextCoord *line);

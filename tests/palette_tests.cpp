@@ -143,6 +143,7 @@ void palette_reads_the_palettes_neatpad_has()
 
     CHECK(adwaita.colours[TXC_HIGHLIGHT] == TV_RGB(194, 218, 247));
     CHECK(adwaita.caret == TV_RGB(0x77, 0x76, 0x7b));
+    CHECK(adwaita.window.empty()); // the folder panel is the header bar's colour
 
     // Solarized over Adwaita, dark
     TextPalette solarized = resolve({ texts[0], texts[2] }, true);
@@ -166,6 +167,8 @@ void palette_reads_the_palettes_neatpad_has()
     CHECK(github.syntax[(int)SyntaxKind::Punctuation].bold);
     CHECK(github_dark.colours[TXC_BACKGROUND] == TV_RGB(0x0d, 0x11, 0x17));
     CHECK(github_dark.syntax[(int)SyntaxKind::String].colour == TV_RGB(0xa5, 0xd6, 0xff));
+    CHECK(github.window.size() == 1); // its sidebar, the text 5% over #ffffff
+    CHECK(github.window["sidebar"] == TV_RGB(0xf4, 0xf4, 0xf4));
 
     // Classic has one style, for both
     TextPalette classic = resolve({ texts[0], texts[1] }, true);
