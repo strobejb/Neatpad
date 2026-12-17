@@ -1024,6 +1024,16 @@ int neatpad_text_view_choose_syntax(NeatpadTextView *view, const char *const *de
     return view_of(view)->ChooseSyntax(definitions, count, filename);
 }
 
+char *neatpad_text_view_check_syntax(const char *definition)
+{
+    SyntaxDefinition read;
+    std::string      error;
+
+    g_return_val_if_fail(definition, 0);
+
+    return ParseSyntax(definition, &read, &error) ? 0 : g_strdup(error.c_str());
+}
+
 void neatpad_text_view_set_style(NeatpadTextView *view, guint mask, guint styles)
 {
     g_return_if_fail(NEATPAD_IS_TEXT_VIEW(view));

@@ -229,7 +229,10 @@ void syntax_reports_mistakes_by_line()
 void syntax_reads_the_definitions_neatpad_has()
 {
 #ifdef NEATPAD_SYNTAX_DIR
-    for (const char *name : { "c.syntax", "log.syntax", "markdown.syntax" })
+    for (const char *name : { "c.syntax", "log.syntax", "markdown.syntax", "java.syntax", "javascript.syntax",
+                              "html.syntax", "css.syntax", "ini.syntax", "toml.syntax", "yaml.syntax",
+                              "json.syntax", "typescript.syntax", "wat.syntax", "rust.syntax",
+                              "python.syntax", "shell.syntax", "strata.syntax" })
     {
         std::ifstream     file(std::string(NEATPAD_SYNTAX_DIR) + "/" + name, std::ios::binary);
         std::stringstream text;
@@ -385,6 +388,23 @@ void lexer_colours_a_word_before_text()
     CHECK(c.colour(U"(T)x") == "....");
 }
 
+void lexer_colours_characters_and_capitalised_words()
+{
+    Colourer c(definition("language R\n"
+                          "context main\n"
+                          "    character         string\n"
+                          "    capitalised word  type\n"));
+    std::string e(units(U"\U0001F600"), 's');
+
+    CHECK(c.colour(U"'x' '\\n' '\\'' '\\u{1F600}'") == "sss.ssss.ssss.sssssssssss");
+    CHECK(c.colour(U"'\U0001F600'") == "s" + e + "s");
+
+    // a lifetime, and an empty or unclosed quote, aren't characters
+    CHECK(c.colour(U"'a, '' x 'c") == "...........");
+
+    CHECK(c.colour(U"Foo HashMap T MAX_SIZE fooBar") == "ttt.ttttttt.t................");
+}
+
 void lexer_colours_punctuation()
 {
     Colourer c(definition("language C\n"
@@ -417,6 +437,93 @@ void lexer_reads_the_definitions_neatpad_has()
 #endif
 }
 
+// A built-in definition's text, or "" where the tests don't know the folder
+std::string built_in(const char *name)
+{
+#ifdef NEATPAD_SYNTAX_DIR
+    std::ifstream     file(std::string(NEATPAD_SYNTAX_DIR) + "/" + name, std::ios::binary);
+    std::stringstream text;
+
+    text << file.rdbuf();
+    return text.str();
+#else
+    (void)name;
+    return "";
+#endif
+}
+
+void lexer_colours_the_other_languages()
+{
+#ifdef NEATPAD_SYNTAX_DIR
+    Colourer java(built_in("java.syntax"));
+    Colourer javascript(built_in("javascript.syntax"));
+    Colourer html(built_in("html.syntax"));
+    Colourer css(built_in("css.syntax"));
+    Colourer ini(built_in("ini.syntax"));
+    Colourer toml(built_in("toml.syntax"));
+    Colourer yaml(built_in("yaml.syntax"));
+    Colourer json(built_in("json.syntax"));
+    Colourer typescript(built_in("typescript.syntax"));
+    Colourer wat(built_in("wat.syntax"));
+    Colourer rust(built_in("rust.syntax"));
+    Colourer python(built_in("python.syntax"));
+    Colourer shell(built_in("shell.syntax"));
+    Colourer strata(built_in("strata.syntax"));
+
+    CHECK(java.colour(U"@Override") == "ppppppppp");
+    CHECK(java.colour(U"Widget w = new Widget(); // c") == "tttttt...P.kkk.ttttttPPP.cccc");
+    CHECK(javascript.colour(U"class A extends B { f(x) { return `${x}`; } }") ==
+          "kkkkk.t.kkkkkkk.t.P.FP.P.P.kkkkkk.see.esP.P.P");
+    CHECK(html.colour(U"<a href=\"x\" disabled>Tom &amp; co</a>") == "Pk.ttttPsss.kkkkkkkkP....eeeee...PPkP");
+
+    // CDATA goes on over lines, and has no tags in it
+    CHECK(html.colour(U"<![CDATA[ a < b") == "ppppppppp......");
+    CHECK(html.colour(U"]]>") == "ppp");
+    CHECK(html.state == SyntaxLexer::START);
+    CHECK(css.colour(U"a { color: #fff; }") == "k.P.tttttP.CCCCP.P");
+    CHECK(ini.colour(U"Name=Neat # x") == "ttttP........");
+    CHECK(toml.colour(U"date = 2026-12-16 # d") == "tttttP.nnnnnnnnnn.ccc");
+    CHECK(yaml.colour(U"- run-tests: true # c") == "PPtttPtttttP.CCCCcccc");
+    CHECK(typescript.colour(U"type Id = string | number;") == "kkkk.tt.P.tttttt.P.ttttttP");
+    CHECK(typescript.colour(U"const f = (p: Props): T => 1;") == "kkkkk...P.P.P.tttttPP.t.PP.nP");
+    CHECK(python.colour(U"class Widget(Base):") == "kkkkk.ttttttPttttPP");
+    CHECK(python.colour(U"def run(self, s=r\"\\d\"): raise ValueError(MAX_SIZE)") ==
+          "kkk.FFFPkkkkP..PsssssPP.kkkkk.ttttttttttP........P");
+    CHECK(python.colour(U"    \"\"\"Doc") == "....ssssss");
+    CHECK(python.colour(U"    \"quoted\" \"\"\"") == "ssssssssssssssss");
+    CHECK(python.state == SyntaxLexer::START);
+    CHECK(shell.colour(U"#!/bin/sh") == "ppppppppp");
+    CHECK(shell.colour(U"dir=\"${HOME}/x $USER\" n=$1 # c") == "...PsCCCCCCCsssCCCCCs..PCC.ccc");
+    CHECK(shell.colour(U"build() { echo 'no $x'; }") == "FFFFFPP.P.FFFF.sssssssP.P");
+    CHECK(strata.colour(U"[warn(file_size() > 0, \"big\"), count(n)]") == "PppppPFFFFFFFFFPP.P.nP.sssssPP.pppppP.PP");
+    CHECK(strata.colour(U"typedef struct _HDR") == "kkkkkkk.kkkkkk.tttt");
+    CHECK(strata.colour(U"    dword size; HDR hdr;") == "....ttttt.....P.ttt....P");
+    CHECK(wat.colour(U"(func $add (param $a i32) (; c ;)") == "Pkkkk.FFFF.Pkkkkk.FF.tttP.ccccccc");
+
+    // a lifetime isn't a character, and a quote in one doesn't start a string; comments nest
+    CHECK(rust.colour(U"struct P<'a> { s: &'a str }") == "kkkkkk.tPP.P.P..P.PP..ttt.P");
+    CHECK(rust.colour(U"let q = '\"'; println!(\"x\");") == "kkk...P.sssP.pppppppPPsssPP");
+    CHECK(rust.colour(U"fn f<'a>(p: &'a Point<T>) -> MAX") == "kk..PP.PP.P.PP..tttttPtPP.PP.ttt");
+    CHECK(rust.colour(U"/* a /* b */") == "cccccccccccc");
+    CHECK(rust.colour(U"c */ x") == "cccc..");
+    CHECK(rust.state == SyntaxLexer::START);
+
+    // a JSON object's keys and values, over lines
+    CHECK(json.colour(U"{") == "P");
+    CHECK(json.colour(U"  \"name\": \"neat\", \"n\":1,") == "..ttttttssssssssP.tttPnP");
+    CHECK(json.colour(U"  \"list\": [\"a\", {\"k\": true}]") == "..ttttttP.PsssP.PtttP.CCCCPP");
+    CHECK(json.colour(U"}") == "P");
+    CHECK(json.state == SyntaxLexer::START);
+
+    // a template string, and a TOML array, go on over lines
+    CHECK(javascript.colour(U"`a") == "ss");
+    CHECK(javascript.colour(U"b`;") == "ssP");
+    CHECK(toml.colour(U"a = [1,") == "ttP.PnP");
+    CHECK(toml.colour(U"  2]") == "..nP");
+    CHECK(toml.state == SyntaxLexer::START);
+#endif
+}
+
 const test_case tests[] =
 {
     { "syntax_reads_a_definition", syntax_reads_a_definition },
@@ -432,8 +539,10 @@ const test_case tests[] =
     { "lexer_colours_dates_and_times", lexer_colours_dates_and_times },
     { "lexer_colours_a_word_before_a_word", lexer_colours_a_word_before_a_word },
     { "lexer_colours_a_word_before_text", lexer_colours_a_word_before_text },
+    { "lexer_colours_characters_and_capitalised_words", lexer_colours_characters_and_capitalised_words },
     { "lexer_colours_punctuation", lexer_colours_punctuation },
     { "lexer_reads_the_definitions_neatpad_has", lexer_reads_the_definitions_neatpad_has },
+    { "lexer_colours_the_other_languages", lexer_colours_the_other_languages },
 };
 }
 

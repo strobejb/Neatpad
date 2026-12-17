@@ -27,6 +27,19 @@ context string  string  end-of-line
     '"'               string    leave
 ```
 
+## Your own definitions
+
+The GTK app reads `.syntax` files from `~/.config/catch22/neatpad/syntax`
+(`~/.var/app/net.catch22.Neatpad/config/catch22/neatpad/syntax` in the
+Flatpak). A file with a built-in one's name, such as `c.syntax`, replaces it;
+any other adds a language. Yours are tried first, in name order, then the
+built-in ones, and the first whose `files` match the file's name colours it.
+
+They're read as each file opens, so an edit applies to the next file opened.
+A definition with a mistake is left out, and the error is printed to the
+terminal with its file and line, such as
+`.../syntax/c.syntax:12: unknown kind 'coment'`.
+
 ## Statements
 
 | Statement | Says |
@@ -71,6 +84,8 @@ that enters or leaves a context.
 | `space` | Spaces and tabs. |
 | `escape` | A backslash and the character after it. |
 | `word before "text"` | A word with that text after it, perhaps past spaces, as a function's name has its `(`: the `foo` of `foo(x)` and `foo (x)`. Only the word is matched. Put it after the keyword lists, so `if (` stays a keyword. |
+| `capitalised word` | A word that starts with a capital and has a small letter after it, as a type's name often does (`Foo`, `HashMap`), or a lone capital (`T`). Capitals alone (`MAX_SIZE`) aren't matched: they're usually a constant. |
+| `character` | A character in single quotes: `'x'`, `'"'`, or a backslash and what it escapes (`'\n'`, `'\''`, `'\u{1F600}'`). A Rust lifetime (`'a`) has no closing quote, so it isn't matched. |
 | `punctuation` | One ASCII punctuation character, such as `;`, `{` or `+`: anything printable but a letter, digit, space or `_`. Put it after the rules for comments, strings and numbers, so they match first. |
 
 ## Kinds

@@ -101,6 +101,63 @@ bool WordFollows(const tchar_t *text, int end, int length)
     return end < length && IsWordStart(Unit(text[end]));
 }
 
+bool IsCapital(uint32_t ch)
+{
+    return ch >= 'A' && ch <= 'Z';
+}
+
+// Whether the word of count units at at is capitalised, as a type's name
+// often is: a capital, then a small letter somewhere after it (Foo, HashMap),
+// or a lone capital (T). Capitals alone (MAX_SIZE) are usually a constant.
+bool IsCapitalised(const tchar_t *text, int at, int count)
+{
+    if (!IsCapital(Unit(text[at])))
+        return false;
+
+    if (count == 1)
+        return true;
+
+    for (int i = at + 1; i < at + count; i++)
+    {
+        uint32_t ch = Unit(text[i]);
+
+        if (ch >= 'a' && ch <= 'z')
+            return true;
+    }
+
+    return false;
+}
+
+// How many units from at are a character in quotes, or 0: a quote, then one
+// character or a backslash and what it escapes ('\n', '\x41', '\u{1F600}'),
+// then a quote. A lifetime ('a) has no quote after it, so it isn't one.
+int CharacterLength(const tchar_t *text, int at, int length)
+{
+    // an escape can't be longer than this: \u{10FFFF}
+    const int LONGEST = 12;
+    int       end     = at + 1;
+
+    if (end >= length || text[end] == '\'')
+        return 0;
+
+    if (text[end] == '\\')
+    {
+        end += 2;
+
+        while (end < length && end - at < LONGEST && text[end] != '\'')
+            end++;
+    }
+    else
+    {
+        end++;
+
+        while (end < length && IsContinuation(Unit(text[end])))
+            end++;
+    }
+
+    return end < length && text[end] == '\'' ? end + 1 - at : 0;
+}
+
 // ASCII punctuation: what's printable but not a letter, digit, space or _
 bool IsPunctuation(uint32_t ch)
 {
@@ -208,6 +265,12 @@ bool CanStart(SyntaxPattern pattern, uint32_t first, uint32_t ch)
 
     case SyntaxPattern::Punctuation:
         return IsPunctuation(ch);
+
+    case SyntaxPattern::Character:
+        return ch == '\'';
+
+    case SyntaxPattern::Capitalised:
+        return IsCapital(ch);
     }
 
     return false;
@@ -426,6 +489,14 @@ int SyntaxLexer::Match(const Rule &rule, const tchar_t *text, int at, int length
 
     case SyntaxPattern::Punctuation:
         return IsPunctuation(ch) ? 1 : 0;
+
+    case SyntaxPattern::Character:
+        return CharacterLength(text, at, length);
+
+    case SyntaxPattern::Capitalised:
+        end = WordLength(text, at, length);
+
+        return IsCapitalised(text, at, end) ? end : 0;
     }
 
     return 0;

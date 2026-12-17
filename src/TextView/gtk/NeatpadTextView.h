@@ -166,6 +166,10 @@ void neatpad_text_view_set_scheme(NeatpadTextView *view, gboolean dark, const Gd
 int neatpad_text_view_choose_syntax(NeatpadTextView *view, const char *const *definitions, int count,
                                     const char *filename);
 
+// What's wrong with a syntax definition, such as "12: unknown kind 'coment'",
+// or NULL if it can be used (g_free it)
+char *neatpad_text_view_check_syntax(const char *definition);
+
 // The caret's line (from 0; an estimate past the indexed part of a large file)
 // and its column, in characters from the line's start
 void neatpad_text_view_get_cursor(NeatpadTextView *view, guint64 *line, guint64 *column, gboolean *line_known);

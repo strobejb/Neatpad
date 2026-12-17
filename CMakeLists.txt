@@ -114,7 +114,21 @@ if(GTK4_FOUND)
                     ${NEATPAD_GTK}/icons/neatpad-filter-symbolic.svg ${NEATPAD_GTK}/shortcuts-dialog.ui
                     ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/c.syntax
                     ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/log.syntax
-                    ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/markdown.syntax)
+                    ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/markdown.syntax
+                    ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/java.syntax
+                    ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/javascript.syntax
+                    ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/html.syntax
+                    ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/css.syntax
+                    ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/ini.syntax
+                    ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/toml.syntax
+                    ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/yaml.syntax
+                    ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/json.syntax
+                    ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/typescript.syntax
+                    ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/wat.syntax
+                    ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/rust.syntax
+                    ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/python.syntax
+                    ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/shell.syntax
+                    ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/strata.syntax)
 
         add_executable(neatpad src/Neatpad/gtk/neatpad.c src/Neatpad/gtk/palette.c src/Neatpad/gtk/preferences.c
                                src/Neatpad/gtk/recovery.c ${CMAKE_CURRENT_BINARY_DIR}/neatpad-resources.c)

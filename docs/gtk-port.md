@@ -344,9 +344,12 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
   `src/TextView/syntax`, whose `README.md` is the format's reference: `SyntaxParser.cpp` reads one and
   `SyntaxLexer.cpp` colours a line by it, from the state the line before ended in. Painting keeps some of those
   states, which the line cache's reset forgets; a document over 1 MB, or a language whose lines carry no state
-  (a log), colours each line on its own. The GTK app compiles the definitions in as a GResource (C and C++, logs
-  and Markdown) and chooses one by the file's name. Each kind of text has a style, a colour and bold or italic,
-  from GNOME's palette for light and dark, or a palette's `syntax-KIND` keys.
+  (a log), colours each line on its own. The GTK app compiles the definitions in as a GResource (C and C++, Java,
+  JavaScript, TypeScript, JSON, HTML and XML (CDATA too), CSS, INI, TOML, YAML, WebAssembly text, Rust, Python, shell, q22 Strata, logs and Markdown) and chooses one by the file's name. Each kind of text has a style, a colour and bold or italic,
+  from GNOME's palette for light and dark, or a palette's `syntax-KIND` keys. C colours punctuation (bold),
+  functions (a word before `(`) and declared types (a word before another word, as `BOOL fChecked`). The GTK app
+  also reads the user's `.syntax` files from `~/.config/catch22/neatpad/syntax`, which can replace a built-in one
+  by its name.
 - **Next:** syntax colouring in the Win32 app (the definitions as resources, colours in its options) and in the
   palettes. Perhaps a COPR spec for Fedora, from the same install rules. Smaller gaps, as wanted: input-method
   preedit.

@@ -63,9 +63,11 @@ enum class SyntaxPattern
     WordIn,         // a word in the list the rule's text names
     WordBeforeWord, // a word with another after it, as a declaration's type
     WordBeforeText, // a word with the rule's text after it, as a function's (
+    Capitalised,    // a word with a capital first and a small letter after (Foo), or a lone capital (T)
     Space,          // spaces and tabs
     Escape,         // a backslash and the character after it
     Punctuation,    // one ASCII punctuation character
+    Character,      // a character in quotes: 'x', '\n', '\u{1F600}'
 };
 
 // What a rule does after colouring what it matched

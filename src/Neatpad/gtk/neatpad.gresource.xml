@@ -11,6 +11,20 @@
     <file>c.syntax</file>
     <file>log.syntax</file>
     <file>markdown.syntax</file>
+    <file>java.syntax</file>
+    <file>javascript.syntax</file>
+    <file>html.syntax</file>
+    <file>css.syntax</file>
+    <file>ini.syntax</file>
+    <file>toml.syntax</file>
+    <file>yaml.syntax</file>
+    <file>json.syntax</file>
+    <file>typescript.syntax</file>
+    <file>wat.syntax</file>
+    <file>rust.syntax</file>
+    <file>python.syntax</file>
+    <file>shell.syntax</file>
+    <file>strata.syntax</file>
   </gresource>
   <gresource prefix="/net/catch22/Neatpad/icons/scalable/actions">
     <file alias="neatpad-highlight-symbolic.svg">icons/neatpad-highlight-symbolic.svg</file>

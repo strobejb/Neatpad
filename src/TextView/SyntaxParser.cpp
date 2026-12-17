@@ -23,8 +23,8 @@ const char *const KIND_NAMES[] =
     "function",
 };
 
-// The patterns that are a name: "word in", "word before" and quoted text are
-// the others
+// The patterns that are a name: "word in", "word before", "capitalised word"
+// and quoted text are the others
 struct NamedPattern
 {
     const char   *name;
@@ -39,6 +39,7 @@ const NamedPattern PATTERNS[] =
     { "space",       SyntaxPattern::Space       },
     { "escape",      SyntaxPattern::Escape      },
     { "punctuation", SyntaxPattern::Punctuation },
+    { "character",   SyntaxPattern::Character   },
 };
 
 // A word of a line, and whether it was in quotes
@@ -307,6 +308,11 @@ bool Parser::Rule(const Words &words)
         rule.pattern = words[i + 2].quoted ? SyntaxPattern::WordBeforeText : SyntaxPattern::WordBeforeWord;
         rule.text    = words[i + 2].quoted ? words[i + 2].text : "";
         i += 3;
+    }
+    else if (words[i].text == "capitalised" && i + 1 < words.size() && words[i + 1].text == "word")
+    {
+        rule.pattern = SyntaxPattern::Capitalised;
+        i += 2;
     }
     else
     {

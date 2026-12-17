@@ -39,6 +39,20 @@
 #define IDR_PALETTE_ADWAITA             138
 #define IDR_PALETTE_CLASSIC             139
 #define IDR_PALETTE_SOLARIZED           140
+#define IDR_SYNTAX_JAVA                 141
+#define IDR_SYNTAX_JAVASCRIPT           142
+#define IDR_SYNTAX_HTML                 143
+#define IDR_SYNTAX_CSS                  144
+#define IDR_SYNTAX_INI                  145
+#define IDR_SYNTAX_TOML                 146
+#define IDR_SYNTAX_YAML                 147
+#define IDR_SYNTAX_JSON                 148
+#define IDR_SYNTAX_TYPESCRIPT           149
+#define IDR_SYNTAX_WAT                  150
+#define IDR_SYNTAX_RUST                 151
+#define IDR_SYNTAX_PYTHON               152
+#define IDR_SYNTAX_SHELL                153
+#define IDR_SYNTAX_STRATA               154
 #define IDC_COMBO1                      1000
 #define IDC_FONTLIST                    1000
 #define IDC_COMBO2                      1001
@@ -174,7 +188,7 @@
 // 
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
-#define _APS_NEXT_RESOURCE_VALUE        141
+#define _APS_NEXT_RESOURCE_VALUE        155
 #define _APS_NEXT_COMMAND_VALUE         40063
 #define _APS_NEXT_CONTROL_VALUE         1083
 #define _APS_NEXT_SYMED_VALUE           101
