@@ -1110,14 +1110,42 @@ static gboolean open_file(Editor *editor, GFile *file)
         if (store)
             restore_store(editor, store);
     }
-    else if (store)
+    else if (store && !restore_store(editor, store))
     {
-        restore_store(editor, store);
+        // the changes were made to the file as it was, and it's changed
+        // since: it stays as saved, and the changes, which can't be used,
+        // go, so as not to be tried again
+        if (recovery_discard(store))
+            toast(editor, "Could not restore the unsaved changes: the saved file is shown");
     }
 
     g_free(store);
     g_free(path);
     return editor->file != 0;
+}
+
+// A store's unsaved changes, or if they can't be restored, the file they're
+// for as it's saved. FALSE if there's neither.
+static gboolean restore_or_open(Editor *editor, const char *store)
+{
+    char    *filename;
+    gboolean opened = FALSE;
+
+    if (restore_store(editor, store))
+        return TRUE;
+
+    filename = neatpad_text_view_state_filename(store);
+
+    if (filename && *filename && g_file_test(filename, G_FILE_TEST_EXISTS))
+    {
+        GFile *file = g_file_new_for_path(filename);
+
+        opened = open_file(editor, file);
+        g_object_unref(file);
+    }
+
+    g_free(filename);
+    return opened;
 }
 
 //
@@ -1493,7 +1521,7 @@ static void open_recent_now(Editor *editor)
 
 static void restore_recent_now(Editor *editor)
 {
-    if (!restore_store(editor, editor->recent_store))
+    if (!restore_or_open(editor, editor->recent_store))
         toast(editor, "Could not restore the unsaved changes");
 }
 
@@ -3035,7 +3063,7 @@ static void open_last(Editor *editor)
     if (store && recent && g_date_time_to_unix(gtk_recent_info_get_modified(recent)) > store->time)
         store = 0;
 
-    if (!store || !restore_store(editor, store->store))
+    if (!store || !restore_or_open(editor, store->store))
     {
         if (recent)
         {

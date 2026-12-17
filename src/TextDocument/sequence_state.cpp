@@ -265,10 +265,18 @@ bool source_info(FILE *fp, buffer_record &r, bool name)
     return true;
 }
 
+// Whether a file is the one a record was made from. Off Windows the device
+// number isn't compared: it can change between boots (btrfs numbers its
+// subvolumes as they're mounted), and the path, inode, size and time to the
+// nanosecond already say which file it is.
 bool same_source(const buffer_record &a, const buffer_record &b)
 {
-    return a.length == b.length && a.created == b.created && a.stamp == b.stamp && a.device == b.device &&
-           a.fileid == b.fileid;
+#ifdef _WIN32
+    if (a.device != b.device)
+        return false;
+#endif
+
+    return a.length == b.length && a.created == b.created && a.stamp == b.stamp && a.fileid == b.fileid;
 }
 
 bool source_valid(const buffer_record &r)
