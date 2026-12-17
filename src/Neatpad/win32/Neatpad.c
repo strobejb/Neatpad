@@ -823,11 +823,15 @@ UINT CommandHandler(HWND hwnd, UINT nCtrlId, UINT nCtrlCode, HWND hwndFrom)
 //
 LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
-    static const UINT syntax[] = {IDR_SYNTAX_C,          IDR_SYNTAX_LOG,  IDR_SYNTAX_MARKDOWN, IDR_SYNTAX_JAVA,
-                                  IDR_SYNTAX_JAVASCRIPT, IDR_SYNTAX_HTML, IDR_SYNTAX_CSS,      IDR_SYNTAX_INI,
-                                  IDR_SYNTAX_TOML,       IDR_SYNTAX_YAML, IDR_SYNTAX_JSON,     IDR_SYNTAX_TYPESCRIPT,
-                                  IDR_SYNTAX_WAT,        IDR_SYNTAX_RUST, IDR_SYNTAX_PYTHON,   IDR_SYNTAX_SHELL,
-                                  IDR_SYNTAX_STRATA};
+    static const UINT syntax[] = {IDR_SYNTAX_C,          IDR_SYNTAX_LOG,        IDR_SYNTAX_MARKDOWN,
+                                  IDR_SYNTAX_JAVA,       IDR_SYNTAX_JAVASCRIPT, IDR_SYNTAX_HTML,
+                                  IDR_SYNTAX_CSS,        IDR_SYNTAX_INI,        IDR_SYNTAX_TOML,
+                                  IDR_SYNTAX_YAML,       IDR_SYNTAX_JSON,       IDR_SYNTAX_TYPESCRIPT,
+                                  IDR_SYNTAX_WAT,        IDR_SYNTAX_RUST,       IDR_SYNTAX_PYTHON,
+                                  IDR_SYNTAX_SHELL,      IDR_SYNTAX_STRATA,     IDR_SYNTAX_CSHARP,
+                                  IDR_SYNTAX_DIFF,       IDR_SYNTAX_CMAKE,      IDR_SYNTAX_MAKEFILE,
+                                  IDR_SYNTAX_GITIGNORE,  IDR_SYNTAX_ASM,        IDR_SYNTAX_SQL,
+                                  IDR_SYNTAX_DOCKERFILE, IDR_SYNTAX_GO,         IDR_SYNTAX_LUA};
 
 	int width, height, heightsb, heightsrch, top = 0;
 	HIMAGELIST hImgList;

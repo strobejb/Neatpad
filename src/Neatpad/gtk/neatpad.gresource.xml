@@ -25,6 +25,16 @@
     <file>python.syntax</file>
     <file>shell.syntax</file>
     <file>strata.syntax</file>
+    <file>csharp.syntax</file>
+    <file>diff.syntax</file>
+    <file>cmake.syntax</file>
+    <file>makefile.syntax</file>
+    <file>gitignore.syntax</file>
+    <file>asm.syntax</file>
+    <file>sql.syntax</file>
+    <file>dockerfile.syntax</file>
+    <file>go.syntax</file>
+    <file>lua.syntax</file>
   </gresource>
   <gresource prefix="/net/catch22/Neatpad/icons/scalable/actions">
     <file alias="neatpad-highlight-symbolic.svg">icons/neatpad-highlight-symbolic.svg</file>

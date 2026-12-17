@@ -128,7 +128,17 @@ if(GTK4_FOUND)
                     ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/rust.syntax
                     ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/python.syntax
                     ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/shell.syntax
-                    ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/strata.syntax)
+                    ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/strata.syntax
+                    ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/csharp.syntax
+                    ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/diff.syntax
+                    ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/cmake.syntax
+                    ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/makefile.syntax
+                    ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/gitignore.syntax
+                    ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/asm.syntax
+                    ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/sql.syntax
+                    ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/dockerfile.syntax
+                    ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/go.syntax
+                    ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/lua.syntax)
 
         add_executable(neatpad src/Neatpad/gtk/neatpad.c src/Neatpad/gtk/palette.c src/Neatpad/gtk/preferences.c
                                src/Neatpad/gtk/recovery.c ${CMAKE_CURRENT_BINARY_DIR}/neatpad-resources.c)

@@ -232,7 +232,9 @@ void syntax_reads_the_definitions_neatpad_has()
     for (const char *name : { "c.syntax", "log.syntax", "markdown.syntax", "java.syntax", "javascript.syntax",
                               "html.syntax", "css.syntax", "ini.syntax", "toml.syntax", "yaml.syntax",
                               "json.syntax", "typescript.syntax", "wat.syntax", "rust.syntax",
-                              "python.syntax", "shell.syntax", "strata.syntax" })
+                              "python.syntax", "shell.syntax", "strata.syntax", "csharp.syntax", "diff.syntax",
+                              "cmake.syntax", "makefile.syntax", "gitignore.syntax", "asm.syntax", "sql.syntax",
+                              "dockerfile.syntax", "go.syntax", "lua.syntax" })
     {
         std::ifstream     file(std::string(NEATPAD_SYNTAX_DIR) + "/" + name, std::ios::binary);
         std::stringstream text;
@@ -524,6 +526,38 @@ void lexer_colours_the_other_languages()
 #endif
 }
 
+void lexer_colours_the_build_and_data_languages()
+{
+#ifdef NEATPAD_SYNTAX_DIR
+    Colourer csharp(built_in("csharp.syntax"));
+    Colourer diff(built_in("diff.syntax"));
+    Colourer cmake(built_in("cmake.syntax"));
+    Colourer make(built_in("makefile.syntax"));
+    Colourer git(built_in("gitignore.syntax"));
+    Colourer asm_(built_in("asm.syntax"));
+    Colourer sql(built_in("sql.syntax"));
+    Colourer docker(built_in("dockerfile.syntax"));
+    Colourer go(built_in("go.syntax"));
+    Colourer lua(built_in("lua.syntax"));
+
+    CHECK(csharp.colour(U"var s = @\"C:\\p \"\"q\"\"\" + $\"{x}\";") == "ttt...P.ssssssseesees.P.ssssssP");
+    CHECK(csharp.colour(U"Widget w = new Widget();") == "tttttt...P.kkk.ttttttPPP");
+    CHECK(diff.colour(U"-old") == "EEEE");
+    CHECK(diff.colour(U"+new") == "ssss");
+    CHECK(diff.colour(U"@@ -1 +1 @@") == "IIIIIIIIIII");
+    CHECK(cmake.colour(U"add_executable(app ${SRC} PRIVATE)") == "FFFFFFFFFFFFFFP....CCCCCC.CCCCCCCP");
+    CHECK(make.colour(U"CC := gcc") == "tt.PP....");
+    CHECK(make.colour(U"%.o: %.c") == "PPFP.PP.");
+    CHECK(git.colour(U"!keep.txt") == "k....P...");
+    CHECK(asm_.colour(U"_start: mov rax, 60 ; exit") == "FFFFFFP.kkk.tttP.nn.cccccc");
+    CHECK(sql.colour(U"SELECT COUNT(*) FROM t WHERE s = 'it''s';") == "kkkkkk.FFFFFPPP.kkkk...kkkkk...P.ssseessP");
+    CHECK(docker.colour(U"FROM fedora AS build") == "kkkk........kk......");
+    CHECK(docker.colour(U"# syntax=docker/dockerfile:1") == "pppppppppppppppppppppppppppp");
+    CHECK(go.colour(U"func (s *Server) Run() error {") == "kkkk.P..P......P.FFFPP.ttttt.P");
+    CHECK(lua.colour(U"local M = require \"mod\" -- c") == "kkkkk...P.FFFFFFF.sssss.cccc");
+#endif
+}
+
 const test_case tests[] =
 {
     { "syntax_reads_a_definition", syntax_reads_a_definition },
@@ -543,6 +577,7 @@ const test_case tests[] =
     { "lexer_colours_punctuation", lexer_colours_punctuation },
     { "lexer_reads_the_definitions_neatpad_has", lexer_reads_the_definitions_neatpad_has },
     { "lexer_colours_the_other_languages", lexer_colours_the_other_languages },
+    { "lexer_colours_the_build_and_data_languages", lexer_colours_the_build_and_data_languages },
 };
 }
 
