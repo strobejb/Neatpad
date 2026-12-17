@@ -1,0 +1,51 @@
+# neatpad-syntax-v1
+#
+#   Go: keywords, built-in types, strings (`raw ones` go on over lines), runes,
+#   functions, and the name a type declaration gives
+#
+language Go
+files    *.go go.mod go.work
+
+# a type's name follows: type Server struct
+list declares  type
+
+list keywords  break case chan const continue default defer else fallthrough for func go goto
+list keywords  if import interface map package range return select struct switch var
+list keywords  module require replace exclude retract toolchain
+
+list types     bool byte rune string error any comparable int int8 int16 int32 int64
+list types     uint uint8 uint16 uint32 uint64 uintptr float32 float64 complex64 complex128
+
+list constants true false nil iota
+
+context main
+    "//"               comment       enter line-comment
+    "/*"               comment       enter block-comment
+    '"'                string        enter string
+    "`"                string        enter raw
+    character          string
+    number             number
+    word in declares   keyword       enter type-name
+    word in keywords   keyword
+    word in types      type
+    word in constants  constant
+    word before "("    function      # a call or a func: Println(, func main(
+    punctuation        punctuation
+
+context line-comment  comment  end-of-line
+
+context block-comment  comment
+    "*/"               comment       leave
+
+context string  string  end-of-line
+    escape             escape
+    '"'                string        leave
+
+context raw  string
+    "`"                string        leave
+
+# the name after type
+context type-name  plain  end-of-line
+    space              plain
+    word               type          leave
+    punctuation        punctuation   leave

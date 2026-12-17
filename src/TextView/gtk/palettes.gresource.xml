@@ -6,5 +6,6 @@
     <file>adwaita.palette</file>
     <file>classic.palette</file>
     <file>solarized.palette</file>
+    <file>github.palette</file>
   </gresource>
 </gresources>

@@ -1,0 +1,54 @@
+# neatpad-syntax-v1
+#
+#   CSS: selectors, then properties and values in braces
+#
+language CSS
+files    *.css
+
+list constants inherit initial unset revert none auto transparent currentColor
+
+# selectors: tags, .classes, #ids, :hover
+context main
+    "/*"               comment       enter comment
+    "{"                punctuation   enter block
+    "@"                keyword       enter at-rule
+    '"'                string        enter double
+    "'"                string        enter single
+    number             number
+    word               keyword
+    punctuation        punctuation
+
+context comment  comment
+    "*/"               comment       leave
+
+# @media, @import
+context at-rule  keyword  end-of-line
+    word               keyword       leave
+
+# property: value; braces inside go in pairs, as @media's do
+context block  plain
+    "/*"               comment       enter comment
+    "}"                punctuation   leave
+    "{"                punctuation   enter block
+    '"'                string        enter double
+    "'"                string        enter single
+    "!important"       keyword
+    "#"                constant      enter hex-colour
+    number             number
+    word in constants  constant
+    word before ":"    type          # a property: colour:
+    word before "("    function      # rgb(, url(, var(
+    punctuation        punctuation
+
+# #fff, #1a2b3c
+context hex-colour  constant  end-of-line
+    number             constant      leave
+    word               constant      leave
+
+context double  string  end-of-line
+    escape             escape
+    '"'                string        leave
+
+context single  string  end-of-line
+    escape             escape
+    "'"                string        leave

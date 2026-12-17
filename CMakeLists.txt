@@ -81,7 +81,8 @@ if(GTK4_FOUND)
                 --sourcedir=${NEATPAD_PALETTES} --target=${CMAKE_CURRENT_BINARY_DIR}/palettes-resources.c
                 ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/gtk/palettes.gresource.xml
         DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/gtk/palettes.gresource.xml ${NEATPAD_PALETTES}/adwaita.palette
-                ${NEATPAD_PALETTES}/classic.palette ${NEATPAD_PALETTES}/solarized.palette)
+                ${NEATPAD_PALETTES}/classic.palette ${NEATPAD_PALETTES}/solarized.palette
+                ${NEATPAD_PALETTES}/github.palette)
 
     add_library(TextViewGtk STATIC
         src/TextView/gtk/GtkCanvas.cpp

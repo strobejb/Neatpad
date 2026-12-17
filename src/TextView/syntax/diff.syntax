@@ -1,0 +1,35 @@
+# neatpad-syntax-v1
+#
+#   Diffs and patches: what's added, what's removed, and the headers and
+#   hunks round them, as git diff and git format-patch write them
+#
+language Diff
+files    *.diff *.patch *.rej
+
+context main
+    "diff "        at line-start  heading      enter whole-line
+    "index "       at line-start  comment      enter comment-line
+    "--- "         at line-start  strong       enter strong-line
+    "+++ "         at line-start  strong       enter strong-line
+    "@@"           at line-start  info         enter info-line
+    "+"            at line-start  string       enter string-line
+    "-"            at line-start  error        enter error-line
+    "> "           at line-start  string       enter string-line
+    "< "           at line-start  error        enter error-line
+    "\"            at line-start  comment      enter comment-line   # \ No newline at end of file
+    "From "        at line-start  comment      enter comment-line
+    "From:"        at line-start  keyword
+    "Date:"        at line-start  keyword
+    "Subject:"     at line-start  keyword
+
+context whole-line  heading  end-of-line
+
+context strong-line  strong  end-of-line
+
+context info-line  info  end-of-line
+
+context string-line  string  end-of-line
+
+context error-line  error  end-of-line
+
+context comment-line  comment  end-of-line

@@ -1,0 +1,67 @@
+# neatpad-syntax-v1
+#
+#   TOML: [tables], key = value, strings, numbers, dates and arrays, which can
+#   go on over lines
+#
+language TOML
+files    *.toml Cargo.lock
+
+list constants true false inf nan
+
+# a line's key, up to its =
+context main  type
+    "#"                comment       enter comment
+    "["                keyword       enter table
+    "="                punctuation   enter value
+    '"'                type          enter key
+
+context comment  comment  end-of-line
+
+context table  keyword  end-of-line
+    "]]"               keyword       leave     # [[an array of tables]]
+    "]"                keyword       leave
+
+# "a quoted key"
+context key  type  end-of-line
+    escape             type
+    '"'                type          leave
+
+context value  plain  end-of-line
+    "#"                comment       enter comment
+    '"""'              string        enter long-string
+    "'''"              string        enter long-literal
+    '"'                string        enter string
+    "'"                string        enter literal
+    "["                punctuation   enter array
+    timestamp          number
+    number             number
+    word in constants  constant
+    punctuation        punctuation
+
+# [1, 2, 3], over as many lines as it takes
+context array  plain
+    "]"                punctuation   leave
+    "["                punctuation   enter array
+    "#"                comment       enter comment
+    '"""'              string        enter long-string
+    "'''"              string        enter long-literal
+    '"'                string        enter string
+    "'"                string        enter literal
+    timestamp          number
+    number             number
+    word in constants  constant
+    punctuation        punctuation
+
+context string  string  end-of-line
+    escape             escape
+    '"'                string        leave
+
+context literal  string  end-of-line
+    "'"                string        leave
+
+context long-string  string
+    escape             escape
+    '"""'              string        leave
+
+context long-literal  string
+    "'''"              string        leave

@@ -1,0 +1,32 @@
+# neatpad-syntax-v1
+#
+#   INI files, systemd units and desktop entries: [sections], key=value and
+#   comments. A # or ; in a value isn't a comment, as a colour (#fff) can be one.
+#
+language INI
+files    *.ini *.cfg *.conf *.desktop *.service *.socket *.timer *.mount *.path *.target
+files    *.palette .editorconfig .gitconfig
+
+list constants true false yes no on off
+
+# a line's key, up to its =
+context main  type
+    "#"                comment       enter comment
+    ";"                comment       enter comment
+    "["                keyword       enter section
+    "="                punctuation   enter value
+    ":"                punctuation   enter value
+
+context comment  comment  end-of-line
+
+context section  keyword  end-of-line
+    "]"                keyword       leave
+
+context value  plain  end-of-line
+    '"'                string        enter string
+    number             number
+    word in constants  constant
+
+context string  string  end-of-line
+    escape             escape
+    '"'                string        leave

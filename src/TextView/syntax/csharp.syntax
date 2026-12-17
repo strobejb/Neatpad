@@ -1,0 +1,73 @@
+# neatpad-syntax-v1
+#
+#   C#: as Java's rules, with verbatim (@"..."), interpolated ($"...") and raw
+#   ("""...""") strings, and #directives. Interpolated {expressions} are
+#   coloured as the string.
+#
+language C#
+files    *.cs *.csx
+
+# words a type's name follows: class Foo, new Bar(), namespace Baz
+list declares  class struct interface enum record namespace new delegate
+
+list keywords  if else for foreach while do switch case default break continue goto return
+list keywords  public private protected internal static readonly const sealed abstract virtual
+list keywords  override extern unsafe volatile async await partial required init get set
+list keywords  using in out ref params this base try catch finally throw is as typeof sizeof
+list keywords  checked unchecked fixed lock yield where when with operator implicit explicit
+list keywords  event add remove value global nameof stackalloc
+
+list types     void bool byte sbyte char short ushort int uint long ulong float double decimal
+list types     string object dynamic var nint nuint
+list types     String Object Int32 Int64 Boolean List Dictionary Task Exception Span
+
+list constants true false null
+
+context main
+    "//"               comment       enter line-comment
+    "/*"               comment       enter block-comment
+    '"""'              string        enter raw
+    '$"""'             string        enter raw
+    '@"'               string        enter verbatim
+    '$@"'              string        enter verbatim
+    '@$"'              string        enter verbatim
+    '$"'               string        enter string
+    '"'                string        enter string
+    character          string
+    "#"                preprocessor  enter directive
+    number             number
+    word in declares   keyword       enter type-name
+    word in keywords   keyword
+    word in types      type
+    word in constants  constant
+    word before "("    function      # a call or a method: Run(x), void Main(string[] args)
+    word before word   type          # a declaration's type: Widget widget
+    punctuation        punctuation
+
+context line-comment  comment  end-of-line
+
+context block-comment  comment
+    "*/"               comment       leave
+
+context string  string  end-of-line
+    escape             escape
+    '"'                string        leave
+
+# @"C:\path", over lines; "" is a quote
+context verbatim  string
+    '""'               escape
+    '"'                string        leave
+
+context raw  string
+    '"""'              string        leave
+
+# #region, #if DEBUG
+context directive  preprocessor  end-of-line
+    "//"               comment       enter line-comment
+
+# the name after class, new and the like
+context type-name  plain  end-of-line
+    space              plain
+    word in types      type          leave
+    word               type          leave
+    punctuation        punctuation   leave

@@ -1,0 +1,61 @@
+# neatpad-syntax-v1
+#
+#   CMake: commands, ${variables}, $<generator expressions>, strings and
+#   comments, with common UPPERCASE arguments as constants
+#
+language CMake
+files    CMakeLists.txt *.cmake CMakePresets.json.in
+
+list keywords  if elseif else endif foreach endforeach while endwhile function endfunction
+list keywords  macro endmacro block endblock return break continue
+
+list constants ON OFF TRUE FALSE YES NO Y N IGNORE NOTFOUND
+list constants AND OR NOT STREQUAL STRLESS STRGREATER EQUAL LESS GREATER VERSION_LESS
+list constants VERSION_GREATER VERSION_EQUAL MATCHES DEFINED EXISTS IS_DIRECTORY COMMAND TARGET
+list constants PRIVATE PUBLIC INTERFACE STATIC SHARED MODULE OBJECT IMPORTED ALIAS
+list constants REQUIRED QUIET COMPONENTS CONFIG NAMES PATHS HINTS
+list constants CACHE STRING BOOL PATH FILEPATH INTERNAL FORCE PARENT_SCOPE
+list constants OUTPUT DEPENDS WORKING_DIRECTORY VERBATIM COMMENT BYPRODUCTS SOURCES
+list constants DESTINATION FILES DIRECTORY PROGRAMS TARGETS RENAME APPEND GLOB GLOB_RECURSE
+list constants PROPERTIES LANGUAGES VERSION DESCRIPTION HOMEPAGE_URL
+
+context main
+    "#[["              comment       enter bracket-comment
+    "#"                comment       enter comment
+    "[["               string        enter bracket-string
+    '"'                string        enter string
+    "${"               constant      enter variable
+    "$ENV{"            constant      enter variable
+    "$CACHE{"          constant      enter variable
+    "$<"               preprocessor  enter generator
+    number             number
+    word in keywords   keyword
+    word in constants  constant
+    word before "("    function      # a command: add_executable(
+    punctuation        punctuation
+
+context comment  comment  end-of-line
+
+context bracket-comment  comment
+    "]]"               comment       leave
+
+context bracket-string  string
+    "]]"               string        leave
+
+# "text ${variable}", over lines
+context string  string
+    escape             escape
+    "${"               constant      enter variable
+    "$<"               preprocessor  enter generator
+    '"'                string        leave
+
+# ${NAME}, ${${NESTED}}
+context variable  constant
+    "${"               constant      enter variable
+    "}"                constant      leave
+
+# $<TARGET_FILE:app>, $<$<CONFIG:Debug>:x>
+context generator  preprocessor
+    "$<"               preprocessor  enter generator
+    "${"               constant      enter variable
+    ">"                preprocessor  leave

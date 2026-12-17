@@ -1,0 +1,38 @@
+# neatpad-syntax-v1
+#
+#   WebAssembly's text format: S-expressions of keywords and instructions,
+#   $names, numbers, strings and comments, which (; nest ;)
+#
+language WebAssembly
+files    *.wat *.wast
+
+list types     i32 i64 f32 f64 v128 i8 i16 funcref externref anyref eqref i31ref structref arrayref
+
+list constants inf nan
+
+context main
+    ";;"               comment       enter line-comment
+    "(;"               comment       enter block-comment
+    '"'                string        enter string
+    "$"                function      enter name
+    number             number
+    word in types      type
+    word in constants  constant
+    word               keyword       # module, func, local.get, i32.add's add
+    punctuation        punctuation
+
+context line-comment  comment  end-of-line
+
+context block-comment  comment
+    "(;"               comment       enter block-comment
+    ";)"               comment       leave
+
+context string  string  end-of-line
+    escape             escape
+    '"'                string        leave
+
+# $name: up to a space or a bracket
+context name  function  end-of-line
+    space              plain         leave
+    ")"                punctuation   leave
+    "("                punctuation   leave

@@ -1,0 +1,64 @@
+# neatpad-syntax-v1
+#
+#   Java
+#
+language Java
+files    *.java
+
+# words a type's name follows: class Foo, extends Bar, new Baz()
+list declares  class interface enum record extends implements new throws instanceof
+
+list keywords  if else for while do switch case default break continue return yield
+list keywords  public private protected static final abstract native synchronized transient volatile strictfp
+list keywords  package import this super try catch finally throw assert var
+list keywords  sealed permits non-sealed module requires exports opens uses provides
+
+list types     void boolean byte char short int long float double
+list types     String Object Integer Long Short Byte Character Boolean Float Double Number
+list types     List Map Set Collection Iterable Optional Exception RuntimeException
+
+list constants true false null
+
+context main
+    "//"               comment       enter line-comment
+    "/*"               comment       enter block-comment
+    '"""'              string        enter text-block
+    '"'                string        enter string
+    "'"                string        enter character
+    "@"                preprocessor  enter annotation
+    number             number
+    word in declares   keyword       enter type-name
+    word in keywords   keyword
+    word in types      type
+    word in constants  constant
+    word before "("    function      # a call or a method: foo(x), void main(String[] args)
+    word before word   type          # a declaration's type: Widget widget
+    punctuation        punctuation
+
+context line-comment  comment  end-of-line
+
+context block-comment  comment
+    "*/"               comment       leave
+
+context text-block  string
+    escape             escape
+    '"""'              string        leave
+
+context string  string  end-of-line
+    escape             escape
+    '"'                string        leave
+
+context character  string  end-of-line
+    escape             escape
+    "'"                string        leave
+
+# @Override, @SuppressWarnings
+context annotation  preprocessor  end-of-line
+    word               preprocessor  leave
+
+# the name after class, new and the like
+context type-name  plain  end-of-line
+    space              plain
+    word in types      type          leave
+    word               type          leave
+    punctuation        punctuation   leave

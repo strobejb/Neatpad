@@ -1,0 +1,109 @@
+# neatpad-syntax-v1
+#
+#   Python: keywords, strings (triple-quoted ones go on over lines),
+#   decorators, and the names def and class define. A capitalised word
+#   (MyClass, ValueError) is taken to be a class, as Python names them. An
+#   f-string's {expressions} are coloured as the string.
+#
+language Python
+files    *.py *.pyi *.pyw SConstruct SConscript
+
+# words a name follows: def run, class Widget
+list defines   def
+list classes   class
+
+list keywords  if elif else for while break continue return pass and or not in is
+list keywords  import from as with try except finally raise assert del global nonlocal
+list keywords  lambda yield async await match case type self cls
+
+list types     int float complex str bytes bytearray bool list tuple dict set frozenset
+list types     object range memoryview
+
+list constants True False None NotImplemented Ellipsis __name__ __file__
+
+context main
+    "#"                comment       enter comment
+    "@"                preprocessor  enter decorator
+    # strings, with or without a prefix: f"", r'', b"""...""", rb''
+    '"""'              string        enter long-double
+    "'''"              string        enter long-single
+    '"'                string        enter double
+    "'"                string        enter single
+    'f"""'             string        enter long-double
+    "f'''"             string        enter long-single
+    'r"""'             string        enter long-raw-double
+    "r'''"             string        enter long-raw-single
+    'b"""'             string        enter long-double
+    "b'''"             string        enter long-single
+    'f"'               string        enter double
+    "f'"               string        enter single
+    'b"'               string        enter double
+    "b'"               string        enter single
+    'u"'               string        enter double
+    "u'"               string        enter single
+    'r"'               string        enter raw-double
+    "r'"               string        enter raw-single
+    'rb"'              string        enter raw-double
+    "rb'"              string        enter raw-single
+    'br"'              string        enter raw-double
+    "br'"              string        enter raw-single
+    'fr"'              string        enter raw-double
+    "fr'"              string        enter raw-single
+    'rf"'              string        enter raw-double
+    "rf'"              string        enter raw-single
+    number             number
+    word in defines    keyword       enter function-name
+    word in classes    keyword       enter class-name
+    word in keywords   keyword
+    word in types      type
+    word in constants  constant
+    capitalised word   type          # Widget, ValueError
+    word before "("    function      # a call: print(x)
+    punctuation        punctuation
+
+context comment  comment  end-of-line
+
+# @property, @app.route
+context decorator  preprocessor  end-of-line
+    "("                punctuation   leave
+    space              plain         leave
+
+context double  string  end-of-line
+    escape             escape
+    '"'                string        leave
+
+context single  string  end-of-line
+    escape             escape
+    "'"                string        leave
+
+context raw-double  string  end-of-line
+    '"'                string        leave
+
+context raw-single  string  end-of-line
+    "'"                string        leave
+
+context long-double  string
+    escape             escape
+    '"""'              string        leave
+
+context long-single  string
+    escape             escape
+    "'''"              string        leave
+
+context long-raw-double  string
+    '"""'              string        leave
+
+context long-raw-single  string
+    "'''"              string        leave
+
+# the name after def
+context function-name  plain  end-of-line
+    space              plain
+    word               function      leave
+    punctuation        punctuation   leave
+
+# the name after class
+context class-name  plain  end-of-line
+    space              plain
+    word               type          leave
+    punctuation        punctuation   leave

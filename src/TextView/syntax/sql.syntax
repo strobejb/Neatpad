@@ -1,0 +1,66 @@
+# neatpad-syntax-v1
+#
+#   SQL: keywords and types (in capitals or small letters, not mixed),
+#   strings, quoted names, numbers, functions and comments
+#
+language SQL
+files    *.sql *.ddl *.dml *.psql *.pgsql
+
+list keywords  SELECT FROM WHERE AND OR NOT IN IS NULL AS ON JOIN INNER LEFT RIGHT FULL OUTER CROSS
+list keywords  NATURAL USING GROUP BY ORDER HAVING LIMIT OFFSET FETCH FIRST NEXT ROWS ONLY UNION
+list keywords  ALL DISTINCT INSERT INTO VALUES UPDATE SET DELETE CREATE ALTER DROP TABLE VIEW INDEX
+list keywords  UNIQUE PRIMARY KEY FOREIGN REFERENCES CONSTRAINT DEFAULT CHECK DATABASE SCHEMA IF
+list keywords  EXISTS BEGIN COMMIT ROLLBACK TRANSACTION SAVEPOINT CASE WHEN THEN ELSE END WITH RECURSIVE
+list keywords  RETURNING GRANT REVOKE TO PROCEDURE FUNCTION TRIGGER DECLARE RETURN RETURNS LANGUAGE
+list keywords  ASC DESC BETWEEN LIKE ILIKE ESCAPE CAST OVER PARTITION WINDOW COLLATE REPLACE TRUNCATE
+list keywords  EXPLAIN ANALYZE VACUUM PRAGMA TEMPORARY TEMP AUTOINCREMENT IDENTITY CONFLICT DO NOTHING
+list keywords  select from where and or not in is null as on join inner left right full outer cross
+list keywords  natural using group by order having limit offset fetch first next rows only union
+list keywords  all distinct insert into values update set delete create alter drop table view index
+list keywords  unique primary key foreign references constraint default check database schema if
+list keywords  exists begin commit rollback transaction savepoint case when then else end with recursive
+list keywords  returning grant revoke to procedure function trigger declare return returns language
+list keywords  asc desc between like ilike escape cast over partition window collate replace truncate
+list keywords  explain analyze vacuum pragma temporary temp autoincrement identity conflict do nothing
+
+list types     INT INTEGER SMALLINT BIGINT TINYINT DECIMAL NUMERIC REAL FLOAT DOUBLE PRECISION CHAR
+list types     VARCHAR NVARCHAR NCHAR TEXT BLOB CLOB BOOLEAN BOOL DATE TIME TIMESTAMP DATETIME INTERVAL
+list types     UUID JSON JSONB SERIAL BIGSERIAL BYTEA MONEY
+list types     int integer smallint bigint tinyint decimal numeric real float double precision char
+list types     varchar nvarchar nchar text blob clob boolean bool date time timestamp datetime interval
+list types     uuid json jsonb serial bigserial bytea money
+
+list constants TRUE FALSE NULL
+list constants true false null
+
+context main
+    "--"               comment       enter comment
+    "#"                comment       enter comment
+    "/*"               comment       enter block-comment
+    "'"                string        enter string
+    '"'                type          enter quoted-name
+    "`"                type          enter backtick-name
+    number             number
+    word in keywords   keyword
+    word in types      type
+    word in constants  constant
+    word before "("    function      # COUNT(, coalesce(
+    punctuation        punctuation
+
+context comment  comment  end-of-line
+
+context block-comment  comment
+    "*/"               comment       leave
+
+# 'it''s', over lines
+context string  string
+    "''"               escape
+    "'"                string        leave
+
+# "Table Name", `table name`
+context quoted-name  type  end-of-line
+    '""'               type
+    '"'                type          leave
+
+context backtick-name  type  end-of-line
+    "`"                type          leave

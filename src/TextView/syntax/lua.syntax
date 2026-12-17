@@ -1,0 +1,58 @@
+# neatpad-syntax-v1
+#
+#   Lua: keywords, strings ([[long ones]] go on over lines), numbers,
+#   functions and comments (--[[ long ones ]] too)
+#
+language Lua
+files    *.lua *.rockspec .luacheckrc
+
+list keywords  and break do else elseif end for function goto if in local not or repeat
+list keywords  return then until while self
+
+list constants true false nil
+
+context main
+    "--[==["           comment       enter long-comment-2
+    "--[=["            comment       enter long-comment-1
+    "--[["             comment       enter long-comment
+    "--"               comment       enter comment
+    "[==["             string        enter long-string-2
+    "[=["              string        enter long-string-1
+    "[["               string        enter long-string
+    '"'                string        enter double
+    "'"                string        enter single
+    number             number
+    word in keywords   keyword
+    word in constants  constant
+    word before "("    function      # a call or a function: print(, function M.run(
+    word before '"'    function      # require "x"
+    word before "{"    function      # f{...}
+    punctuation        punctuation
+
+context comment  comment  end-of-line
+
+context long-comment  comment
+    "]]"               comment       leave
+
+context long-comment-1  comment
+    "]=]"              comment       leave
+
+context long-comment-2  comment
+    "]==]"             comment       leave
+
+context long-string  string
+    "]]"               string        leave
+
+context long-string-1  string
+    "]=]"              string        leave
+
+context long-string-2  string
+    "]==]"             string        leave
+
+context double  string  end-of-line
+    escape             escape
+    '"'                string        leave
+
+context single  string  end-of-line
+    escape             escape
+    "'"                string        leave

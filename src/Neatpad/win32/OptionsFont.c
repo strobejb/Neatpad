@@ -26,10 +26,32 @@ enum
     FONT_ICON_SIZE        = 16
 };
 
+// The palette chosen (a PALETTE_* value, which each item holds), or CB_ERR
+static LONG SelectedPalette(HWND hwnd)
+{
+    LRESULT item = SendDlgItemMessage(hwnd, IDC_PALETTE, CB_GETCURSEL, 0, 0);
+
+    if (item == CB_ERR)
+        return CB_ERR;
+
+    return (LONG)SendDlgItemMessage(hwnd, IDC_PALETTE, CB_GETITEMDATA, item, 0);
+}
+
+// A palette to choose, selected if it's the one in use
+static void AddPalette(HWND hwnd, const TCHAR *name, LONG palette, LONG selected)
+{
+    LRESULT item = SendDlgItemMessage(hwnd, IDC_PALETTE, CB_ADDSTRING, 0, (LPARAM)name);
+
+    SendDlgItemMessage(hwnd, IDC_PALETTE, CB_SETITEMDATA, item, palette);
+
+    if (palette == selected)
+        SendDlgItemMessage(hwnd, IDC_PALETTE, CB_SETCURSEL, item, 0);
+}
+
 static void UpdateStyleControl(HWND hwnd, LONG style)
 {
-    LRESULT palette = SendDlgItemMessage(hwnd, IDC_PALETTE, CB_GETCURSEL, 0, 0);
-    BOOL flexible   = palette == PALETTE_ADWAITA || palette == PALETTE_SOLARIZED;
+    LONG palette  = SelectedPalette(hwnd);
+    BOOL flexible = palette == PALETTE_ADWAITA || palette == PALETTE_SOLARIZED || palette == PALETTE_GITHUB;
 
     SendDlgItemMessage(hwnd, IDC_APPEARANCESTYLE, CB_SETCURSEL, flexible ? style : -1, 0);
     EnableWindow(GetDlgItem(hwnd, IDC_APPEARANCESTYLE), flexible);
@@ -250,7 +272,7 @@ static void PreviewFont(HWND hwnd, const OPTIONS *options)
 
 static void PreviewPalette(HWND hwnd, const OPTIONS *options)
 {
-    LONG choice = (LONG)SendDlgItemMessage(hwnd, IDC_PALETTE, CB_GETCURSEL, 0, 0);
+    LONG choice = SelectedPalette(hwnd);
     LONG style  = (LONG)SendDlgItemMessage(hwnd, IDC_APPEARANCESTYLE, CB_GETCURSEL, 0, 0);
 
     if (choice != CB_ERR)
@@ -291,13 +313,13 @@ static void InitAppearancePage(HWND hwnd, const OPTIONS *options)
     SendDlgItemMessage(hwnd, IDC_APPEARANCESTYLE, CB_ADDSTRING, 0, (LPARAM)_T("Light"));
     SendDlgItemMessage(hwnd, IDC_APPEARANCESTYLE, CB_ADDSTRING, 0, (LPARAM)_T("Dark"));
 
-    SendDlgItemMessage(hwnd, IDC_PALETTE, CB_ADDSTRING, 0, (LPARAM)_T("Adwaita"));
-    SendDlgItemMessage(hwnd, IDC_PALETTE, CB_ADDSTRING, 0, (LPARAM)_T("Classic"));
-    SendDlgItemMessage(hwnd, IDC_PALETTE, CB_ADDSTRING, 0, (LPARAM)_T("Solarized"));
+    AddPalette(hwnd, _T("Adwaita"), PALETTE_ADWAITA, options->nPalette);
+    AddPalette(hwnd, _T("Classic"), PALETTE_CLASSIC, options->nPalette);
+    AddPalette(hwnd, _T("GitHub"), PALETTE_GITHUB, options->nPalette);
+    AddPalette(hwnd, _T("Solarized"), PALETTE_SOLARIZED, options->nPalette);
     if (g_fHasCustomPalette)
-        SendDlgItemMessage(hwnd, IDC_PALETTE, CB_ADDSTRING, 0, (LPARAM)_T("Custom"));
+        AddPalette(hwnd, _T("Custom"), PALETTE_CUSTOM, options->nPalette);
 
-    SendDlgItemMessage(hwnd, IDC_PALETTE, CB_SETCURSEL, options->nPalette, 0);
     UpdateStyleControl(hwnd, options->nAppearanceStyle);
 
     InitFontControls(hwnd, options);
@@ -408,7 +430,7 @@ INT_PTR CALLBACK AppearanceOptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LP
             }
 
             options->nLineSpacing     = spacing;
-            options->nPalette         = (LONG)SendDlgItemMessage(hwnd, IDC_PALETTE, CB_GETCURSEL, 0, 0);
+            options->nPalette         = SelectedPalette(hwnd);
             if (style != CB_ERR)
                 options->nAppearanceStyle = (LONG)style;
 

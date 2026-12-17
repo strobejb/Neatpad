@@ -1,0 +1,66 @@
+# neatpad-syntax-v1
+#
+#   Makefiles: targets, variables, $(references), directives, comments, and
+#   recipes, the lines that start with a tab
+#
+language Makefile
+files    Makefile makefile GNUmakefile *.mk *.mak Makefile.* *.make
+
+list keywords  ifeq ifneq ifdef ifndef else endif include sinclude define endef
+list keywords  export unexport override private vpath
+
+context main
+    "#"                comment       enter comment
+    "	"  at line-start  plain       enter recipe
+    "$("               constant      enter reference
+    "${"               constant      enter braced
+    "$$"               escape
+    "$"                constant      enter automatic
+    word in keywords   keyword
+    word before ":="   type          # NAME := value
+    word before "::="  type
+    word before "?="   type
+    word before "+="   type
+    word before "!="   type
+    word before "="    type          # NAME = value
+    word before ":"    function      # target: prerequisites
+    escape             escape
+    punctuation        punctuation
+
+context comment  comment  end-of-line
+
+# a recipe: a shell command, with references
+context recipe  plain  end-of-line
+    "#"                comment       enter comment
+    "$("               constant      enter reference
+    "${"               constant      enter braced
+    "$$"               escape
+    "$"                constant      enter automatic
+    '"'                string        enter double
+    "'"                string        enter single
+    escape             escape
+
+# $(NAME), $(patsubst %.c,%.o,$(SRC))
+context reference  constant
+    "$("               constant      enter reference
+    "${"               constant      enter braced
+    ")"                constant      leave
+
+context braced  constant
+    "$("               constant      enter reference
+    "${"               constant      enter braced
+    "}"                constant      leave
+
+# $@, $<, $^, $*, $?, or a one-letter variable
+context automatic  constant  end-of-line
+    punctuation        constant      leave
+    word               constant      leave
+    space              plain         leave
+
+context double  string  end-of-line
+    escape             escape
+    "$("               constant      enter reference
+    '"'                string        leave
+
+context single  string  end-of-line
+    "'"                string        leave

@@ -1,0 +1,96 @@
+# neatpad-syntax-v1
+#
+#   TypeScript: JavaScript's rules, with its keywords and types. A capitalised
+#   word (Props, T) is taken to be a type, as TypeScript names them. Regular
+#   expressions (/.../) aren't coloured: telling one from a division needs
+#   the word before it.
+#
+language TypeScript
+files    *.ts *.tsx *.mts *.cts
+
+# words a type's name follows: interface Foo, implements Bar, new Baz()
+list declares  class interface enum type namespace extends implements new instanceof
+
+list keywords  if else for while do switch case default break continue return
+list keywords  var let const function async await yield static get set of in
+list keywords  import export from as this super try catch finally throw
+list keywords  typeof void delete debugger with
+list keywords  public private protected readonly abstract declare override
+list keywords  keyof infer is satisfies asserts module unique
+
+list types     string number boolean bigint symbol object any unknown never undefined
+list types     Array Promise Record Partial Required Readonly Pick Omit Map Set Date Error
+
+list constants true false null NaN Infinity
+
+context main
+    "//"               comment       enter line-comment
+    "/*"               comment       enter block-comment
+    '"'                string        enter string
+    "'"                string        enter single
+    "`"                string        enter template
+    "@"                preprocessor  enter decorator
+    number             number
+    word in declares   keyword       enter type-name
+    word in keywords   keyword
+    word in types      type
+    word in constants  constant
+    capitalised word   type          # (p: Props), Array<Id>
+    word before "("    function      # a call or a definition: foo(x), function foo (a)
+    punctuation        punctuation
+
+context line-comment  comment  end-of-line
+
+context block-comment  comment
+    "*/"               comment       leave
+
+context string  string  end-of-line
+    escape             escape
+    '"'                string        leave
+
+context single  string  end-of-line
+    escape             escape
+    "'"                string        leave
+
+# `text ${expression} text`, over as many lines as it takes
+context template  string
+    escape             escape
+    "${"               escape        enter expression
+    "`"                string        leave
+
+# the code in a template's ${...}: braces inside it go in pairs
+context expression  plain
+    "}"                escape        leave
+    "{"                punctuation   enter braces
+    '"'                string        enter string
+    "'"                string        enter single
+    "`"                string        enter template
+    number             number
+    word in keywords   keyword
+    word in types      type
+    word in constants  constant
+    word before "("    function
+    punctuation        punctuation
+
+context braces  plain
+    "}"                punctuation   leave
+    "{"                punctuation   enter braces
+    '"'                string        enter string
+    "'"                string        enter single
+    "`"                string        enter template
+    number             number
+    word in keywords   keyword
+    word in types      type
+    word in constants  constant
+    word before "("    function
+    punctuation        punctuation
+
+# @Component
+context decorator  preprocessor  end-of-line
+    word               preprocessor  leave
+
+# the name after class, interface, new and the like
+context type-name  plain  end-of-line
+    space              plain
+    word               type          leave
+    punctuation        punctuation   leave

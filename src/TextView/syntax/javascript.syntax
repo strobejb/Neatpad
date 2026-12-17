@@ -1,0 +1,80 @@
+# neatpad-syntax-v1
+#
+#   JavaScript. Regular expressions (/.../) aren't coloured: telling one from
+#   a division needs the word before it.
+#
+language JavaScript
+files    *.js *.mjs *.cjs *.jsx
+
+# words a class's name follows: class Foo, extends Bar, new Baz()
+list declares  class extends new instanceof
+
+list keywords  if else for while do switch case default break continue return
+list keywords  var let const function async await yield static get set of in
+list keywords  import export from as this super try catch finally throw
+list keywords  typeof void delete debugger with
+
+list constants true false null undefined NaN Infinity
+
+context main
+    "//"               comment       enter line-comment
+    "/*"               comment       enter block-comment
+    '"'                string        enter string
+    "'"                string        enter single
+    "`"                string        enter template
+    number             number
+    word in declares   keyword       enter class-name
+    word in keywords   keyword
+    word in constants  constant
+    word before "("    function      # a call or a definition: foo(x), function foo (a)
+    punctuation        punctuation
+
+context line-comment  comment  end-of-line
+
+context block-comment  comment
+    "*/"               comment       leave
+
+context string  string  end-of-line
+    escape             escape
+    '"'                string        leave
+
+context single  string  end-of-line
+    escape             escape
+    "'"                string        leave
+
+# `text ${expression} text`, over as many lines as it takes
+context template  string
+    escape             escape
+    "${"               escape        enter expression
+    "`"                string        leave
+
+# the code in a template's ${...}: braces inside it go in pairs
+context expression  plain
+    "}"                escape        leave
+    "{"                punctuation   enter braces
+    '"'                string        enter string
+    "'"                string        enter single
+    "`"                string        enter template
+    number             number
+    word in keywords   keyword
+    word in constants  constant
+    word before "("    function
+    punctuation        punctuation
+
+context braces  plain
+    "}"                punctuation   leave
+    "{"                punctuation   enter braces
+    '"'                string        enter string
+    "'"                string        enter single
+    "`"                string        enter template
+    number             number
+    word in keywords   keyword
+    word in constants  constant
+    word before "("    function
+    punctuation        punctuation
+
+# the name after class, new and the like
+context class-name  plain  end-of-line
+    space              plain
+    word               type          leave
+    punctuation        punctuation   leave

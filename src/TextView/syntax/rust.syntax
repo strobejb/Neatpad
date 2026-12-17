@@ -1,0 +1,81 @@
+# neatpad-syntax-v1
+#
+#   Rust: a type is coloured where it's built in, follows struct, enum, trait,
+#   impl, dyn or ->, or is capitalised (Foo, T), as Rust names types and enum
+#   variants. Lifetimes ('a) are left plain.
+#
+language Rust
+files    *.rs
+
+# words a type's name follows: struct Foo, impl Bar, dyn Baz
+list declares  struct enum trait union impl dyn
+
+list keywords  as async await break const continue crate else extern fn for if in
+list keywords  let loop match mod move mut pub ref return self static super type
+list keywords  unsafe use where while yield
+
+list types     i8 i16 i32 i64 i128 isize u8 u16 u32 u64 u128 usize f32 f64 bool char str
+list types     Self String Vec Option Result Box Rc Arc RefCell Cell HashMap HashSet BTreeMap
+
+list constants true false None Some Ok Err
+
+context main
+    "//"               comment       enter line-comment
+    "/*"               comment       enter block-comment
+    "#!["              preprocessor  enter attribute
+    "#["               preprocessor  enter attribute
+    character          string        # 'x', '"', '\n'
+    "'"                punctuation   enter tick
+    '"'                string        enter string
+    'b"'               string        enter string
+    'r"'               string        enter raw
+    'r#"'              string        enter raw-hash
+    'br"'              string        enter raw
+    'br#"'             string        enter raw-hash
+    "->"               punctuation   enter type-name
+    number             number
+    word in declares   keyword       enter type-name
+    word in keywords   keyword
+    word in types      type
+    word in constants  constant
+    capitalised word   type          # Point, HashMap, T
+    word before "!("   preprocessor  # println!(, vec![, macro_rules! {
+    word before "!["   preprocessor
+    word before "!{"   preprocessor
+    word before "("    function      # a call or a definition: foo(x), fn main()
+    punctuation        punctuation
+
+context line-comment  comment  end-of-line
+
+# /* these /* nest */ */
+context block-comment  comment
+    "/*"               comment       enter block-comment
+    "*/"               comment       leave
+
+# #[derive(Debug)], #![allow(dead_code)]
+context attribute  preprocessor
+    '"'                string        enter string
+    "]"                preprocessor  leave
+
+context string  string
+    escape             escape
+    '"'                string        leave
+
+context raw  string
+    '"'                string        leave
+
+context raw-hash  string
+    '"#'               string        leave
+
+# after a ' that isn't a character: a lifetime ('a), which ends at a space
+# or punctuation
+context tick  plain  end-of-line
+    "'"                punctuation   leave
+    space              plain         leave
+    punctuation        punctuation   leave
+
+# the name after struct, impl, -> and the like
+context type-name  plain  end-of-line
+    space              plain
+    word               type          leave
+    punctuation        punctuation   leave

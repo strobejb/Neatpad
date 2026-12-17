@@ -1,0 +1,61 @@
+# neatpad-syntax-v1
+#
+#   JSON, and JSON with comments. A string in an object is a key, unless it
+#   follows a colon (:"x", : "x"), as a value does. A document over 1 MB
+#   colours each line on its own, so there its keys are coloured as strings.
+#
+language JSON
+files    *.json *.jsonc *.json5 *.geojson *.code-workspace .babelrc .eslintrc
+
+list constants true false null
+
+# a value, at the top
+context main
+    "//"               comment       enter line-comment
+    "/*"               comment       enter block-comment
+    '"'                string        enter string
+    "{"                punctuation   enter object
+    "["                punctuation   enter array
+    number             number
+    word in constants  constant
+    punctuation        punctuation
+
+# { "key": value, ... }
+context object
+    "//"               comment       enter line-comment
+    "/*"               comment       enter block-comment
+    '"'                type          enter key
+    ':"'               string        enter string
+    ': "'              string        enter string
+    ':	"'             string        enter string
+    "}"                punctuation   leave
+    "{"                punctuation   enter object
+    "["                punctuation   enter array
+    number             number
+    word in constants  constant
+    punctuation        punctuation
+
+# [ value, ... ]
+context array
+    "//"               comment       enter line-comment
+    "/*"               comment       enter block-comment
+    '"'                string        enter string
+    "]"                punctuation   leave
+    "{"                punctuation   enter object
+    "["                punctuation   enter array
+    number             number
+    word in constants  constant
+    punctuation        punctuation
+
+context key  type  end-of-line
+    escape             escape
+    '"'                type          leave
+
+context string  string  end-of-line
+    escape             escape
+    '"'                string        leave
+
+context line-comment  comment  end-of-line
+
+context block-comment  comment
+    "*/"               comment       leave

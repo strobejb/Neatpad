@@ -501,7 +501,8 @@ void LoadRegSettings()
         g_nAppearanceStyle = STYLE_SYSTEM;
 
     GetSettingInt(hKey, _T("Palette"), &g_nPalette, g_fHasCustomPalette ? PALETTE_CUSTOM : PALETTE_ADWAITA);
-    if (g_nPalette < PALETTE_ADWAITA || g_nPalette > (g_fHasCustomPalette ? PALETTE_CUSTOM : PALETTE_SOLARIZED))
+    if (g_nPalette < PALETTE_ADWAITA || g_nPalette > PALETTE_GITHUB ||
+        (g_nPalette == PALETTE_CUSTOM && !g_fHasCustomPalette))
         g_nPalette = PALETTE_ADWAITA;
 
     // Migrate the old separate values, keeping their total extra space.
@@ -690,6 +691,11 @@ void ApplyEditorPalette(HWND view, LONG choice, LONG style)
         // Fall through to Classic.
     case PALETTE_CLASSIC:
         palette.overlayResource = IDR_PALETTE_CLASSIC;
+        break;
+
+    case PALETTE_GITHUB:
+        palette.overlayResource = IDR_PALETTE_GITHUB;
+        palette.dark            = UseDarkEditorStyle(style);
         break;
 
     case PALETTE_SOLARIZED:

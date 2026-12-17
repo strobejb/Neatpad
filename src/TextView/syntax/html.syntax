@@ -1,0 +1,98 @@
+# neatpad-syntax-v1
+#
+#   HTML and XML: tags, attributes, comments, entities and CDATA. A <script>
+#   or <style> element's text has only its comments and strings coloured.
+#
+language "HTML and XML"
+files    *.html *.htm *.xhtml *.xml *.svg *.xsd *.xsl *.xslt *.wsdl *.rss *.atom *.plist
+files    *.ui *.xaml *.resx *.manifest *.csproj *.vcxproj *.vbproj *.fsproj *.props *.targets *.filters
+
+context main
+    "<!--"             comment       enter comment
+    "<![CDATA["        preprocessor  enter cdata
+    "<!"               preprocessor  enter declaration
+    "<?"               preprocessor  enter instruction
+    "<script"          keyword       enter script
+    "<SCRIPT"          keyword       enter script
+    "<style"           keyword       enter style
+    "<STYLE"           keyword       enter style
+    "</"               punctuation   enter tag
+    "<"                punctuation   enter tag
+    "&"                escape        enter entity
+
+context comment  comment
+    "-->"              comment       leave
+
+# <![CDATA[ text, as it is ]]>
+context cdata  plain
+    "]]>"              preprocessor  leave
+
+# <!DOCTYPE html>
+context declaration  preprocessor
+    ">"                preprocessor  leave
+
+# <?xml version="1.0"?>
+context instruction  preprocessor
+    "?>"               preprocessor  leave
+
+# a tag's name, then its attributes: name="value". An attribute without a
+# value is coloured as a tag's name.
+context tag  plain
+    "/>"               punctuation   leave
+    ">"                punctuation   leave
+    '"'                string        enter double
+    "'"                string        enter single
+    word before "="    type
+    word before "-"    type          # data-id=, aria-label=
+    word               keyword
+    punctuation        punctuation
+
+context double  string
+    "&"                escape        enter entity
+    '"'                string        leave
+
+context single  string
+    "&"                escape        enter entity
+    "'"                string        leave
+
+# &amp; &#169; &#x1F600;; a lone & is left as it is
+context entity  escape  end-of-line
+    ";"                escape        leave
+    space              plain         leave
+    '"'                string        leave
+    "<"                punctuation   leave
+
+# <script ...> up to </script>
+context script  plain
+    "</script>"        keyword       leave
+    "</SCRIPT>"        keyword       leave
+    "</script"         keyword       leave
+    "</SCRIPT"         keyword       leave
+    "<!--"             comment       enter comment
+    "//"               comment       enter line-comment
+    "/*"               comment       enter block-comment
+    '"'                string        enter script-double
+    "'"                string        enter script-single
+
+# <style ...> up to </style>
+context style  plain
+    "</style>"         keyword       leave
+    "</STYLE>"         keyword       leave
+    "</style"          keyword       leave
+    "</STYLE"          keyword       leave
+    "/*"               comment       enter block-comment
+    '"'                string        enter script-double
+    "'"                string        enter script-single
+
+context line-comment  comment  end-of-line
+
+context block-comment  comment
+    "*/"               comment       leave
+
+context script-double  string  end-of-line
+    escape             escape
+    '"'                string        leave
+
+context script-single  string  end-of-line
+    escape             escape
+    "'"                string        leave

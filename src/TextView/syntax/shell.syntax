@@ -1,0 +1,58 @@
+# neatpad-syntax-v1
+#
+#   Shell scripts: sh, bash, zsh. Keywords, built-in commands, $variables,
+#   strings, comments and functions. A here-document's text (<<EOF) is
+#   coloured as script.
+#
+language Shell
+files    *.sh *.bash *.zsh *.ksh *.bats *.ebuild PKGBUILD
+files    .bashrc .bash_profile .bash_aliases .bash_logout .profile .zshrc .zprofile .zshenv
+
+list keywords  if then else elif fi for while until do done case esac in select time
+list keywords  function return exit break continue local export readonly declare typeset
+list keywords  unset shift source alias unalias set trap eval exec let
+
+list builtins  echo printf read cd pwd pushd popd test true false exit getopts wait kill
+list builtins  command builtin type hash ulimit umask shopt mapfile readarray jobs fg bg
+
+context main
+    "#!"  at line-start  preprocessor  enter shebang
+    escape             escape
+    "${"               constant      enter braced
+    "$"                constant      enter variable
+    "#"                comment       enter comment
+    '"'                string        enter double
+    "'"                string        enter single
+    number             number
+    word in keywords   keyword
+    word in builtins   function
+    word before "("    function      # a function: name() {
+    punctuation        punctuation
+
+context comment  comment  end-of-line
+
+# #!/bin/sh
+context shebang  preprocessor  end-of-line
+
+# $name, $1, $?, $@
+context variable  constant  end-of-line
+    word               constant      leave
+    number             constant      leave
+    "("                punctuation   leave     # $(command)
+    space              plain         leave
+    punctuation        constant      leave
+
+# ${name}, ${name:-default}
+context braced  constant
+    "}"                constant      leave
+
+# "text $variable"
+context double  string
+    escape             escape
+    "${"               constant      enter braced
+    "$("               punctuation
+    "$"                constant      enter variable
+    '"'                string        leave
+
+context single  string
+    "'"                string        leave

@@ -54,7 +54,8 @@ enum
     PALETTE_ADWAITA,
     PALETTE_CLASSIC,
     PALETTE_SOLARIZED,
-    PALETTE_CUSTOM
+    PALETTE_CUSTOM,
+    PALETTE_GITHUB // after Custom, so saved settings keep their meaning
 };
 
 extern BOOL g_fHasCustomPalette;

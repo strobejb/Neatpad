@@ -1,0 +1,75 @@
+# GitHub's code colours, from its Primer themes: "light default" and "dark
+# default". Keywords red, types and constants blue, strings navy, functions
+# purple, tags and directives green.
+
+[palette]
+name=GitHub
+selection-text=text
+inactive-selection-text=text
+margin=background
+line-number=background
+long-line-text=text
+long-line=current-line
+current-line-text=text
+match-text=text
+changed-line-background=current-line
+
+[light]
+text=#1f2328
+background=#ffffff
+caret=#1f2328
+selection=#0969da 20%
+inactive-selection=#0969da 10%
+line-number-text=#8c959f
+current-line=#f6f8fa
+match=#fff8c5
+changed-text=#cf222e
+changed-line=#0969da
+
+[dark]
+text=#e6edf3
+background=#0d1117
+caret=#e6edf3
+selection=#388bfd 30%
+inactive-selection=#388bfd 15%
+line-number-text=#6e7681
+current-line=#161b22
+match=#bb8009 40%
+changed-text=#ff7b72
+changed-line=#2f81f7
+
+[light-syntax]
+comment=#6e7781
+keyword=#cf222e
+type=#0550ae
+constant=#0550ae
+string=#0a3069
+escape=#116329
+number=#0550ae
+preprocessor=#116329
+error=#82071e
+warning=#953800
+info=#0550ae
+debug=#6e7781
+heading=#0550ae bold
+code=#0a3069
+link=#0969da
+function=#8250df
+
+[dark-syntax]
+comment=#8b949e
+keyword=#ff7b72
+type=#79c0ff
+constant=#79c0ff
+string=#a5d6ff
+escape=#7ee787
+number=#79c0ff
+preprocessor=#7ee787
+error=#ffa198
+warning=#ffa657
+info=#79c0ff
+debug=#8b949e
+heading=#1f6feb bold
+code=#a5d6ff
+link=#4493f8
+function=#d2a8ff

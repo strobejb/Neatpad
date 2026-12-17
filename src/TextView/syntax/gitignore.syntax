@@ -1,0 +1,21 @@
+# neatpad-syntax-v1
+#
+#   .gitignore, .gitattributes and the like: patterns, ! negations, attributes
+#   and comments
+#
+language Git
+files    .gitignore .gitattributes .git-blame-ignore-revs .dockerignore .npmignore .prettierignore
+files    .eslintignore .hgignore
+
+list keywords  text binary eol diff merge filter ident export-ignore export-subst delta
+list keywords  working-tree-encoding whitespace crlf lf linguist-vendored linguist-generated
+list keywords  linguist-language linguist-documentation lockable
+
+context main
+    "#"  at line-start  comment   enter comment
+    "!"  at line-start  keyword
+    escape             escape
+    word in keywords   keyword
+    punctuation        punctuation
+
+context comment  comment  end-of-line

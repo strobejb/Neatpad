@@ -1,0 +1,74 @@
+# neatpad-syntax-v1
+#
+#   q22 Strata: binary format definitions, C-like declarations with [tags].
+#   Kept in step with q22's src/causeway/strata/README.md (Keyword reference)
+#   and its Qt Creator highlighter, scripts/qtcreator/q22-strata.xml.
+#
+language Strata
+files    *.strata *.struct
+
+# words a type's name follows: struct _BMP_HEADER, enum BMP_COMPRESSION
+list declares  struct union enum
+
+list keywords  typedef const include tagset tags bitfield field match
+
+list types     byte word dword qword char wchar_t float double uleb128 sleb128
+list types     signed unsigned short long int
+
+# the expression helpers, in tags and constants
+list helpers   array_index base_of concat cstr cstr_at cstr_from current_offset element_value
+list helpers   extent_of field_at file_size find_first find_last fmt fourcc index_of
+list helpers   root_value_at select_offset sizeof str value_at
+
+# what can go in [tags]
+list tags      align algorithm append architecture assert assoc attr bitfield bitflag case
+list tags      category code container count count_as cstr_from default description dest
+list tags      display dynamic_array dynamic_container dynamic_struct element emit emit_node
+list tags      emit_row endian entrypoint enum export extent field field_at format hex ignore
+list tags      index_of item key label length_is loading magic map mapper match max_count
+list tags      name native_view nested octal offset offset_map open_as optional pad_to
+list tags      root_value_at select semantic size_is string style switch_is tags
+list tags      terminated_by terminator transform tree type value_at version warn width
+
+context main
+    "//"               comment       enter line-comment
+    "/*"               comment       enter block-comment
+    '"'                string        enter string
+    character          string
+    "["                punctuation   enter tag
+    number             number
+    word in declares   keyword       enter type-name
+    word in keywords   keyword
+    word in types      type
+    word in helpers    function
+    word before word   type          # a field's type: BMP_FILE_HEADER header
+    punctuation        punctuation
+
+context line-comment  comment  end-of-line
+
+context block-comment  comment
+    "*/"               comment       leave
+
+context string  string  end-of-line
+    escape             escape
+    '"'                string        leave
+
+# [enum(BMP_FILE_TYPE), count(n * 2)]: tags nest, and go on over lines
+context tag  plain
+    "]"                punctuation   leave
+    "["                punctuation   enter tag
+    "//"               comment       enter line-comment
+    "/*"               comment       enter block-comment
+    '"'                string        enter string
+    character          string
+    number             number
+    word in tags       preprocessor
+    word in helpers    function
+    word in types      type
+    punctuation        punctuation
+
+# the name after struct, union or enum
+context type-name  plain  end-of-line
+    space              plain
+    word               type          leave
+    punctuation        punctuation   leave

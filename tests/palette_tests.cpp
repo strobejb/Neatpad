@@ -123,10 +123,10 @@ void palette_ends_colours_naming_each_other()
 void palette_reads_the_palettes_neatpad_has()
 {
 #ifdef NEATPAD_PALETTE_DIR
-    std::string texts[3];
-    const char *names[] = { "adwaita", "classic", "solarized" };
+    std::string texts[4];
+    const char *names[] = { "adwaita", "classic", "solarized", "github" };
 
-    for (int i = 0; i < 3; i++)
+    for (int i = 0; i < 4; i++)
     {
         std::ifstream     file(std::string(NEATPAD_PALETTE_DIR) + "/" + names[i] + ".palette", std::ios::binary);
         std::stringstream text;
@@ -153,6 +153,19 @@ void palette_reads_the_palettes_neatpad_has()
     CHECK(solarized.syntax[(int)SyntaxKind::Comment].colour == TV_RGB(0x58, 0x6e, 0x75));
     CHECK(solarized.syntax[(int)SyntaxKind::Comment].italic);
     CHECK(solarized.syntax[(int)SyntaxKind::Keyword].bold);
+
+    // GitHub over Adwaita: its own colours, and keywords not bold as Adwaita's are
+    TextPalette github      = resolve({ texts[0], texts[3] });
+    TextPalette github_dark = resolve({ texts[0], texts[3] }, true);
+
+    CHECK(PaletteName(texts[3]) == "GitHub");
+    CHECK(github.colours[TXC_BACKGROUND] == TV_RGB(0xff, 0xff, 0xff));
+    CHECK(github.syntax[(int)SyntaxKind::Keyword].colour == TV_RGB(0xcf, 0x22, 0x2e));
+    CHECK(!github.syntax[(int)SyntaxKind::Keyword].bold);
+    CHECK(github.syntax[(int)SyntaxKind::Function].colour == TV_RGB(0x82, 0x50, 0xdf));
+    CHECK(github.syntax[(int)SyntaxKind::Punctuation].bold);
+    CHECK(github_dark.colours[TXC_BACKGROUND] == TV_RGB(0x0d, 0x11, 0x17));
+    CHECK(github_dark.syntax[(int)SyntaxKind::String].colour == TV_RGB(0xa5, 0xd6, 0xff));
 
     // Classic has one style, for both
     TextPalette classic = resolve({ texts[0], texts[1] }, true);

@@ -1,0 +1,63 @@
+# neatpad-syntax-v1
+#
+#   YAML: keys, values, comments, strings, anchors and tags. Simplified: the
+#   text of a block scalar (| or >) is coloured as lines of its own.
+#
+language YAML
+files    *.yaml *.yml
+
+list constants true false yes no on off null True False Yes No On Off Null TRUE FALSE NULL
+
+context main
+    "#"                comment       enter comment
+    "---"  at line-start  keyword
+    "..."  at line-start  keyword
+    '"'                string        enter string
+    "'"                string        enter literal
+    "- "               punctuation
+    word before "-"    type          # a-key:
+    word before "."    type          # a.key:
+    word before ":"    type          # key:
+    ":"                punctuation   enter value
+    "&"                preprocessor  enter anchor
+    "*"                preprocessor  enter anchor
+    "!"                preprocessor  enter anchor
+    timestamp          number
+    number             number
+    word in constants  constant
+    punctuation        punctuation
+
+context comment  comment  end-of-line
+
+# what follows a key on its line
+context value  plain  end-of-line
+    " #"               comment       enter comment
+    '"'                string        enter string
+    "'"                string        enter literal
+    "&"                preprocessor  enter anchor
+    "*"                preprocessor  enter anchor
+    "!"                preprocessor  enter anchor
+    timestamp          number
+    number             number
+    word in constants  constant
+    "~"                constant
+    "|"                punctuation
+    ">"                punctuation
+    "["                punctuation
+    "]"                punctuation
+    "{"                punctuation
+    "}"                punctuation
+    ","                punctuation
+
+# &anchor, *alias, !tag: up to the next space
+context anchor  preprocessor  end-of-line
+    space              plain         leave
+
+context string  string  end-of-line
+    escape             escape
+    '"'                string        leave
+
+# 'it''s': a quote is two quotes
+context literal  string  end-of-line
+    "''"               escape
+    "'"                string        leave

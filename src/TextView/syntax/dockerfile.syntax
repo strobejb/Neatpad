@@ -1,0 +1,47 @@
+# neatpad-syntax-v1
+#
+#   Dockerfiles and Containerfiles: instructions, $variables, strings and
+#   comments
+#
+language Dockerfile
+files    Dockerfile Dockerfile.* *.dockerfile Containerfile Containerfile.*
+
+list instructions  FROM RUN CMD LABEL MAINTAINER EXPOSE ENV ADD COPY ENTRYPOINT VOLUME USER
+list instructions  WORKDIR ARG ONBUILD STOPSIGNAL HEALTHCHECK SHELL
+list keywords      AS as
+
+context main
+    "# syntax="  at line-start  preprocessor  enter directive
+    "# escape="  at line-start  preprocessor  enter directive
+    "#"  at line-start  comment   enter comment
+    word in instructions  keyword
+    word in keywords   keyword
+    "${"               constant      enter braced
+    "$"                constant      enter variable
+    '"'                string        enter double
+    "'"                string        enter single
+    escape             escape
+    number             number
+    punctuation        punctuation
+
+context comment  comment  end-of-line
+
+# # syntax=docker/dockerfile:1, a parser directive
+context directive  preprocessor  end-of-line
+
+context braced  constant  end-of-line
+    "}"                constant      leave
+
+context variable  constant  end-of-line
+    word               constant      leave
+    space              plain         leave
+    punctuation        punctuation   leave
+
+context double  string  end-of-line
+    escape             escape
+    "${"               constant      enter braced
+    "$"                constant      enter variable
+    '"'                string        leave
+
+context single  string  end-of-line
+    "'"                string        leave
