@@ -39,6 +39,11 @@ struct Sidebar
     GFile              *current; // the window's file
     gint64              clicked;  // when a row was last clicked
     guint               reselect; // an idle source, to highlight the window's file
+    GtkWidget          *menu;     // a row's context menu
+    GMenuModel         *file_menu;
+    GMenuModel         *folder_menu;
+    GFile              *target;   // the row the context menu is for, and its row
+    GtkTreeListRow     *target_row;
 };
 
 static GFile *file_of(GFileInfo *info)
@@ -109,6 +114,62 @@ static GListModel *child_model(gpointer item, gpointer data)
 }
 
 //
+//	Each row: an expander for a folder, its icon and its name. An open folder
+//	shows an open folder's icon, and the folders the window's file is in are
+//	marked (on-path), for the panel's style to colour
+//
+static void show_icon(Sidebar *sidebar, GtkTreeExpander *expander)
+{
+    GtkTreeListRow *row  = gtk_tree_expander_get_list_row(expander);
+    GtkWidget      *box  = gtk_tree_expander_get_child(expander);
+    GtkWidget      *icon = gtk_widget_get_first_child(box);
+    GFileInfo      *info;
+    gboolean        on_path;
+
+    if (!row)
+        return;
+
+    info    = gtk_tree_list_row_get_item(row);
+    on_path = is_folder(info) && sidebar->current && g_file_has_prefix(sidebar->current, file_of(info));
+
+    if (is_folder(info) && gtk_tree_list_row_get_expanded(row))
+        gtk_image_set_from_icon_name(GTK_IMAGE(icon), "folder-open-symbolic");
+    else
+        gtk_image_set_from_gicon(GTK_IMAGE(icon), g_file_info_get_symbolic_icon(info));
+
+    if (on_path)
+        gtk_widget_add_css_class(box, "on-path");
+    else
+        gtk_widget_remove_css_class(box, "on-path");
+
+    g_object_unref(info);
+}
+
+// Every row shown: the list view's children each hold one
+static void show_icons(Sidebar *sidebar)
+{
+    GtkWidget *child;
+
+    for (child = gtk_widget_get_first_child(GTK_WIDGET(sidebar->list)); child;
+         child = gtk_widget_get_next_sibling(child))
+    {
+        GtkWidget *expander = gtk_widget_get_first_child(child);
+
+        if (GTK_IS_TREE_EXPANDER(expander))
+            show_icon(sidebar, GTK_TREE_EXPANDER(expander));
+    }
+}
+
+static void on_expanded(GtkTreeListRow *row, GParamSpec *pspec, gpointer data)
+{
+    GtkTreeExpander *expander = data;
+
+    (void)row;
+    (void)pspec;
+    show_icon(g_object_get_data(G_OBJECT(expander), "sidebar"), expander);
+}
+
+//
 //	The window's file: highlighted where the tree shows it
 //
 static void select_current(Sidebar *sidebar)
@@ -168,6 +229,7 @@ void sidebar_show_file(Sidebar *sidebar, GFile *file)
     g_clear_object(&sidebar->current);
     sidebar->current = file ? g_object_ref(file) : 0;
     select_current(sidebar);
+    show_icons(sidebar);
 }
 
 //
@@ -218,28 +280,127 @@ static void on_activate(GtkListView *list, guint position, gpointer data)
 }
 
 //
-//	Each row: an expander for a folder, its icon and its name
+//	A row's context menu: for a folder, new files and folders in it; for a file,
+//	where to open it. Both open it in Files, and copy its path.
+//
+static void show_menu(Sidebar *sidebar, GtkListItem *item, GtkWidget *widget, double x, double y)
+{
+    GtkTreeListRow  *row = gtk_list_item_get_item(item);
+    graphene_point_t at  = GRAPHENE_POINT_INIT((float)x, (float)y);
+    GdkRectangle     point;
+    GFileInfo       *info;
+
+    if (!row || !gtk_widget_compute_point(widget, sidebar->widget, &at, &at))
+        return;
+
+    info = gtk_tree_list_row_get_item(row);
+    g_set_object(&sidebar->target, file_of(info));
+    g_set_object(&sidebar->target_row, row);
+    gtk_popover_menu_set_menu_model(GTK_POPOVER_MENU(sidebar->menu),
+                                    is_folder(info) ? sidebar->folder_menu : sidebar->file_menu);
+    g_object_unref(info);
+
+    point = (GdkRectangle){(int)at.x, (int)at.y, 1, 1};
+    gtk_popover_set_pointing_to(GTK_POPOVER(sidebar->menu), &point);
+    gtk_popover_popup(GTK_POPOVER(sidebar->menu));
+}
+
+// A right click, where it was
+static void on_row_menu(GtkGestureClick *gesture, int presses, double x, double y, gpointer data)
+{
+    GtkWidget *box = gtk_event_controller_get_widget(GTK_EVENT_CONTROLLER(gesture));
+
+    (void)presses;
+    show_menu(g_object_get_data(G_OBJECT(gesture), "sidebar"), data, box, x, y);
+    gtk_gesture_set_state(GTK_GESTURE(gesture), GTK_EVENT_SEQUENCE_CLAIMED);
+}
+
+// The row's own menu button, shown as the pointer is over the row: below it
+static void on_menu_button(GtkButton *button, gpointer data)
+{
+    GtkWidget *widget = GTK_WIDGET(button);
+
+    show_menu(g_object_get_data(G_OBJECT(button), "sidebar"), data, widget, gtk_widget_get_width(widget) / 2.0,
+              gtk_widget_get_height(widget));
+}
+
+// Shown with Ctrl+Alt+R, the window's (win.show-in-files), which does the same
+// for the window's file
+static void append_show_in_files(GMenu *menu, const char *label)
+{
+    GMenuItem *item = g_menu_item_new(label, "sidebar.show-in-files");
+
+    g_menu_item_set_attribute(item, "accel", "s", "<Ctrl><Alt>r");
+    g_menu_append_item(menu, item);
+    g_object_unref(item);
+}
+
+static GMenuModel *row_menu(gboolean folder)
+{
+    GMenu *menu    = g_menu_new();
+    GMenu *open    = g_menu_new();
+    GMenu *copying = g_menu_new();
+
+    if (folder)
+    {
+        g_menu_append(open, "New _File\xe2\x80\xa6", "sidebar.new-file");
+        g_menu_append(open, "New F_older\xe2\x80\xa6", "sidebar.new-folder");
+        append_show_in_files(open, "Open in _Files");
+    }
+    else
+    {
+        g_menu_append(open, "_Open", "sidebar.open");
+        g_menu_append(open, "Open in New _Window", "sidebar.open-new-window");
+        append_show_in_files(open, "Show in _Files");
+    }
+
+    g_menu_append(copying, "_Copy Path", "sidebar.copy-path");
+    g_menu_append_section(menu, 0, G_MENU_MODEL(open));
+    g_menu_append_section(menu, 0, G_MENU_MODEL(copying));
+    g_object_unref(open);
+    g_object_unref(copying);
+    return G_MENU_MODEL(menu);
+}
+
+//
+//	Each row: an expander for a folder, then a box of its icon, its name and its
+//	menu button
 //
 static void on_setup(GtkSignalListItemFactory *factory, GtkListItem *item, gpointer data)
 {
     GtkWidget  *expander = gtk_tree_expander_new();
     GtkWidget  *box      = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
     GtkWidget  *label    = gtk_label_new(0);
+    GtkWidget  *menu     = gtk_button_new_from_icon_name("view-more-symbolic");
     GtkGesture *click    = gtk_gesture_click_new();
 
     (void)factory;
 
     gtk_label_set_xalign(GTK_LABEL(label), 0);
     gtk_label_set_ellipsize(GTK_LABEL(label), PANGO_ELLIPSIZE_END);
+    gtk_widget_set_hexpand(label, TRUE);
     gtk_widget_set_hexpand(box, TRUE);
+    gtk_widget_add_css_class(menu, "flat");
+    gtk_widget_add_css_class(menu, "row-menu");
+    gtk_widget_set_tooltip_text(menu, "Menu");
+    g_object_set_data(G_OBJECT(menu), "sidebar", data);
+    g_signal_connect(menu, "clicked", G_CALLBACK(on_menu_button), item);
     gtk_box_append(GTK_BOX(box), gtk_image_new());
     gtk_box_append(GTK_BOX(box), label);
+    gtk_box_append(GTK_BOX(box), menu);
 
     gtk_gesture_single_set_button(GTK_GESTURE_SINGLE(click), GDK_BUTTON_PRIMARY);
     g_object_set_data(G_OBJECT(click), "sidebar", data);
     g_signal_connect(click, "released", G_CALLBACK(on_row_clicked), item);
     gtk_widget_add_controller(box, GTK_EVENT_CONTROLLER(click));
 
+    click = gtk_gesture_click_new();
+    gtk_gesture_single_set_button(GTK_GESTURE_SINGLE(click), GDK_BUTTON_SECONDARY);
+    g_object_set_data(G_OBJECT(click), "sidebar", data);
+    g_signal_connect(click, "pressed", G_CALLBACK(on_row_menu), item);
+    gtk_widget_add_controller(box, GTK_EVENT_CONTROLLER(click));
+
+    g_object_set_data(G_OBJECT(expander), "sidebar", data);
     gtk_tree_expander_set_indent_for_icon(GTK_TREE_EXPANDER(expander), TRUE);
     gtk_tree_expander_set_child(GTK_TREE_EXPANDER(expander), box);
     gtk_list_item_set_child(item, expander);
@@ -249,29 +410,35 @@ static void on_bind(GtkSignalListItemFactory *factory, GtkListItem *item, gpoint
 {
     GtkWidget      *expander = gtk_list_item_get_child(item);
     GtkWidget      *box      = gtk_tree_expander_get_child(GTK_TREE_EXPANDER(expander));
-    GtkWidget      *icon     = gtk_widget_get_first_child(box);
-    GtkWidget      *label    = gtk_widget_get_last_child(box);
+    GtkWidget      *label    = gtk_widget_get_next_sibling(gtk_widget_get_first_child(box));
     GtkTreeListRow *row      = gtk_list_item_get_item(item);
     GFileInfo      *info     = gtk_tree_list_row_get_item(row);
 
     (void)factory;
-    (void)data;
 
     gtk_tree_expander_set_list_row(GTK_TREE_EXPANDER(expander), row);
-    gtk_image_set_from_gicon(GTK_IMAGE(icon), g_file_info_get_symbolic_icon(info));
     gtk_label_set_text(GTK_LABEL(label), g_file_info_get_display_name(info));
+    show_icon(data, GTK_TREE_EXPANDER(expander));
+    g_signal_connect(row, "notify::expanded", G_CALLBACK(on_expanded), expander);
     g_object_unref(info);
 }
 
 static void on_unbind(GtkSignalListItemFactory *factory, GtkListItem *item, gpointer data)
 {
+    GtkWidget      *expander = gtk_list_item_get_child(item);
+    GtkTreeListRow *row      = gtk_list_item_get_item(item);
+
     (void)factory;
     (void)data;
-    gtk_tree_expander_set_list_row(GTK_TREE_EXPANDER(gtk_list_item_get_child(item)), 0);
+
+    if (row)
+        g_signal_handlers_disconnect_by_data(row, expander);
+
+    gtk_tree_expander_set_list_row(GTK_TREE_EXPANDER(expander), 0);
 }
 
 //
-//	The panel's menu: Show Hidden Files and Close Folder
+//	The panel's menu: Show Hidden Files, Open in Files and Close Folder
 //
 static void action_hidden(GSimpleAction *action, GVariant *state, gpointer data)
 {
@@ -292,14 +459,20 @@ static void action_close(GSimpleAction *action, GVariant *parameter, gpointer da
     sidebar->client.close(sidebar->client.data);
 }
 
-// The folder in the file manager: Files, on GNOME
+// The folder in the file manager: Files, on GNOME. data is set when it was a
+// file, shown in its folder, which has a finish of its own.
 static void on_launched(GObject *source, GAsyncResult *result, gpointer data)
 {
-    GError *error = 0;
+    GtkFileLauncher *launcher = GTK_FILE_LAUNCHER(source);
+    GError          *error    = 0;
+    gboolean         done;
 
-    (void)data;
+    if (data)
+        done = gtk_file_launcher_open_containing_folder_finish(launcher, result, &error);
+    else
+        done = gtk_file_launcher_launch_finish(launcher, result, &error);
 
-    if (!gtk_file_launcher_launch_finish(GTK_FILE_LAUNCHER(source), result, &error))
+    if (!done && error)
     {
         if (!g_error_matches(error, GTK_DIALOG_ERROR, GTK_DIALOG_ERROR_DISMISSED))
             g_warning("can't open the folder: %s", error->message);
@@ -308,23 +481,178 @@ static void on_launched(GObject *source, GAsyncResult *result, gpointer data)
     }
 }
 
+// A folder is opened in Files; a file is shown in its folder there
+static void show_in_files(Sidebar *sidebar, GFile *file, gboolean folder)
+{
+    GtkFileLauncher *launcher = gtk_file_launcher_new(file);
+    GtkRoot         *root     = gtk_widget_get_root(sidebar->widget);
+    GtkWindow       *window   = GTK_IS_WINDOW(root) ? GTK_WINDOW(root) : 0;
+
+    if (folder)
+        gtk_file_launcher_launch(launcher, window, 0, on_launched, 0);
+    else
+        gtk_file_launcher_open_containing_folder(launcher, window, 0, on_launched, GINT_TO_POINTER(1));
+
+    g_object_unref(launcher);
+}
+
 static void action_open_in_files(GSimpleAction *action, GVariant *parameter, gpointer data)
 {
-    Sidebar         *sidebar  = data;
-    GtkFileLauncher *launcher = gtk_file_launcher_new(sidebar->folder);
-    GtkRoot         *window   = gtk_widget_get_root(sidebar->widget);
+    Sidebar *sidebar = data;
+
+    (void)action;
+    (void)parameter;
+    show_in_files(sidebar, sidebar->folder, TRUE);
+}
+
+//
+//	The context menu's commands, for its row
+//
+static gboolean target_is_folder(Sidebar *sidebar)
+{
+    return gtk_tree_list_row_is_expandable(sidebar->target_row);
+}
+
+static void action_open(GSimpleAction *action, GVariant *parameter, gpointer data)
+{
+    Sidebar *sidebar = data;
+
+    (void)parameter;
+    sidebar->client.open(sidebar->target, strcmp(g_action_get_name(G_ACTION(action)), "open-new-window") == 0,
+                         sidebar->client.data);
+}
+
+static void action_show_in_files(GSimpleAction *action, GVariant *parameter, gpointer data)
+{
+    Sidebar *sidebar = data;
+
+    (void)action;
+    (void)parameter;
+    show_in_files(sidebar, sidebar->target, target_is_folder(sidebar));
+}
+
+static void action_copy_path(GSimpleAction *action, GVariant *parameter, gpointer data)
+{
+    Sidebar *sidebar = data;
+    char    *path    = g_file_get_parse_name(sidebar->target);
 
     (void)action;
     (void)parameter;
 
-    gtk_file_launcher_launch(launcher, GTK_IS_WINDOW(window) ? GTK_WINDOW(window) : 0, 0, on_launched, 0);
-    g_object_unref(launcher);
+    gdk_clipboard_set_text(gtk_widget_get_clipboard(sidebar->widget), path);
+    g_free(path);
+}
+
+// New File and New Folder ask for its name. The panel outlives the dialog,
+// which only reaches the sidebar through it, while the sidebar is there.
+typedef struct
+{
+    GtkWidget      *panel;
+    GFile          *folder;
+    GtkTreeListRow *row; // the folder's, to open it
+    gboolean        new_folder;
+    GtkEditable    *name;
+} NewItem;
+
+static gboolean valid_name(const char *name)
+{
+    return *name && !strchr(name, '/') && strcmp(name, ".") != 0 && strcmp(name, "..") != 0;
+}
+
+static void on_name_changed(GtkEditable *name, gpointer data)
+{
+    adw_alert_dialog_set_response_enabled(data, "create", valid_name(gtk_editable_get_text(name)));
+}
+
+static void create_item(NewItem *item)
+{
+    const char        *name    = gtk_editable_get_text(item->name);
+    Sidebar           *sidebar = g_object_get_data(G_OBJECT(item->panel), "sidebar");
+    GError            *error   = 0;
+    GFile             *file    = g_file_get_child_for_display_name(item->folder, name, &error);
+    GFileOutputStream *stream  = 0;
+    AdwDialog         *alert;
+
+    if (file && item->new_folder)
+        g_file_make_directory(file, 0, &error);
+    else if (file)
+        stream = g_file_create(file, G_FILE_CREATE_NONE, 0, &error);
+
+    if (error)
+    {
+        alert = adw_alert_dialog_new(0, error->message);
+        adw_alert_dialog_format_heading(ADW_ALERT_DIALOG(alert), "Can\xe2\x80\x99t Create \xe2\x80\x9c%s\xe2\x80\x9d",
+                                        name);
+        adw_alert_dialog_add_response(ADW_ALERT_DIALOG(alert), "close", "_Close");
+        adw_dialog_present(alert, item->panel);
+        g_error_free(error);
+    }
+    else
+    {
+        if (item->row)
+            gtk_tree_list_row_set_expanded(item->row, TRUE);
+
+        if (sidebar && !item->new_folder)
+            sidebar->client.open(file, FALSE, sidebar->client.data);
+    }
+
+    g_clear_object(&stream);
+    g_clear_object(&file);
+}
+
+static void on_name_response(AdwAlertDialog *dialog, const char *response, gpointer data)
+{
+    NewItem *item = data;
+
+    (void)dialog;
+
+    if (strcmp(response, "create") == 0)
+        create_item(item);
+
+    g_object_unref(item->panel);
+    g_object_unref(item->folder);
+    g_clear_object(&item->row);
+    g_free(item);
+}
+
+static void action_new(GSimpleAction *action, GVariant *parameter, gpointer data)
+{
+    Sidebar   *sidebar = data;
+    NewItem   *item    = g_new0(NewItem, 1);
+    GtkWidget *name    = gtk_entry_new();
+    AdwDialog *dialog;
+
+    (void)parameter;
+
+    item->panel      = g_object_ref(sidebar->widget);
+    item->folder     = g_object_ref(sidebar->target);
+    item->row        = g_object_ref(sidebar->target_row);
+    item->new_folder = strcmp(g_action_get_name(G_ACTION(action)), "new-folder") == 0;
+    item->name       = GTK_EDITABLE(name);
+
+    dialog = adw_alert_dialog_new(item->new_folder ? "New Folder" : "New File", 0);
+    adw_alert_dialog_add_responses(ADW_ALERT_DIALOG(dialog), "cancel", "_Cancel", "create", "C_reate", NULL);
+    adw_alert_dialog_set_response_appearance(ADW_ALERT_DIALOG(dialog), "create", ADW_RESPONSE_SUGGESTED);
+    adw_alert_dialog_set_response_enabled(ADW_ALERT_DIALOG(dialog), "create", FALSE);
+    adw_alert_dialog_set_default_response(ADW_ALERT_DIALOG(dialog), "create");
+    adw_alert_dialog_set_close_response(ADW_ALERT_DIALOG(dialog), "cancel");
+    adw_alert_dialog_set_extra_child(ADW_ALERT_DIALOG(dialog), name);
+    gtk_entry_set_activates_default(GTK_ENTRY(name), TRUE);
+    g_signal_connect(name, "changed", G_CALLBACK(on_name_changed), dialog);
+    g_signal_connect(dialog, "response", G_CALLBACK(on_name_response), item);
+    adw_dialog_present(dialog, sidebar->widget);
 }
 
 static const GActionEntry actions[] = {
     {"hidden", 0, 0, "false", action_hidden, {0}},
     {"open-in-files", action_open_in_files, 0, 0, 0, {0}},
     {"close", action_close, 0, 0, 0, {0}},
+    {"open", action_open, 0, 0, 0, {0}},
+    {"open-new-window", action_open, 0, 0, 0, {0}},
+    {"show-in-files", action_show_in_files, 0, 0, 0, {0}},
+    {"copy-path", action_copy_path, 0, 0, 0, {0}},
+    {"new-file", action_new, 0, 0, 0, {0}},
+    {"new-folder", action_new, 0, 0, 0, {0}},
 };
 
 // The folder's name, and its menu, in a slim row above the tree
@@ -398,6 +726,15 @@ Sidebar *sidebar_new(const SidebarClient *client)
     gtk_widget_insert_action_group(panel, "sidebar", G_ACTION_GROUP(sidebar->actions));
     gtk_widget_add_controller(panel, keys);
 
+    // the rows' context menu, pointing where it was asked for
+    sidebar->file_menu   = row_menu(FALSE);
+    sidebar->folder_menu = row_menu(TRUE);
+    sidebar->menu        = gtk_popover_menu_new_from_model(sidebar->file_menu);
+    gtk_popover_set_has_arrow(GTK_POPOVER(sidebar->menu), FALSE);
+    gtk_widget_set_halign(sidebar->menu, GTK_ALIGN_START);
+    gtk_widget_set_parent(sidebar->menu, panel);
+
+    g_object_set_data(G_OBJECT(panel), "sidebar", sidebar);
     sidebar->widget = g_object_ref_sink(panel);
     return sidebar;
 }
@@ -416,6 +753,12 @@ void sidebar_free(Sidebar *sidebar)
     g_clear_object(&sidebar->actions);
     g_clear_object(&sidebar->folder);
     g_clear_object(&sidebar->current);
+    g_clear_object(&sidebar->target);
+    g_clear_object(&sidebar->target_row);
+    g_clear_object(&sidebar->file_menu);
+    g_clear_object(&sidebar->folder_menu);
+    g_object_set_data(G_OBJECT(sidebar->widget), "sidebar", 0);
+    gtk_widget_unparent(sidebar->menu);
     g_clear_object(&sidebar->widget);
     g_free(sidebar);
 }

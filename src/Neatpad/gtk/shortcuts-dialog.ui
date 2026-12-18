@@ -56,6 +56,24 @@
         </child>
         <child>
           <object class="AdwShortcutsItem">
+            <property name="title">Open Folder</property>
+            <property name="action-name">win.open-folder</property>
+          </object>
+        </child>
+        <child>
+          <object class="AdwShortcutsItem">
+            <property name="title">Show Folder</property>
+            <property name="action-name">win.show-folder</property>
+          </object>
+        </child>
+        <child>
+          <object class="AdwShortcutsItem">
+            <property name="title">Show in Files</property>
+            <property name="action-name">win.show-in-files</property>
+          </object>
+        </child>
+        <child>
+          <object class="AdwShortcutsItem">
             <property name="title">Save</property>
             <property name="action-name">win.save</property>
           </object>

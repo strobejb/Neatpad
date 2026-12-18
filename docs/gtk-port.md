@@ -336,7 +336,10 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
     files, or Ctrl+Shift+O). It's a tree of the folder's files (`GtkTreeListModel` over a `GtkDirectoryList` for each
     folder, read as it opens and watched), folders first, with hidden and backup files left out unless Show Hidden
     Files (its menu, or Ctrl+H in the panel) says. A click opens a file in the window, after asking about unsaved
-    changes, and Ctrl+click opens it in a window of its own; the window's file is highlighted. It sits
+    changes, and Ctrl+click opens it in a window of its own; the window's file is highlighted, and the folders it's
+    in have their icons in the panel's text colour. An open folder shows an open folder's icon. A row's context menu (a right
+    click, or its ⋮ button, shown as the pointer is over it) makes a new file (and opens it) or folder in a folder, opens a file here or in a new window, opens a folder in
+    Files or shows a file there (Ctrl+Alt+R shows the window's file), and copies the path. It sits
     between the header bar and the status bar, in a `GtkPaned` whose splitter sizes it (libadwaita's split views
     can't be dragged), its background the window's colour, as the header bar's and the status bar's, and its text and icons the line numbers' colour,
     unless the palette gives `sidebar` and `sidebar-text` (GitHub's is a shade of its text's background). F9 or the

@@ -314,8 +314,9 @@ static void style_folder_panel(Editor *editor)
         text = g_strdup_printf("mix(shade(%s, %s), %s, 0.5)", icons, dark ? "1.35" : "0.7", fore);
 
     rules = g_strdup_printf(".neatpad-folder { background-color: %s; color: %s; }"
-                            ".neatpad-folder listview image { color: %s; }",
-                            panel, text, icons);
+                            ".neatpad-folder listview image { color: %s; }"
+                            ".neatpad-folder listview .on-path image { color: %s; }",
+                            panel, text, icons, text);
 
     gtk_css_provider_load_from_string(css, rules);
 
@@ -2377,6 +2378,38 @@ static void on_folder_shown(GObject *panel, GParamSpec *spec, gpointer data)
     }
 }
 
+// Ctrl+Alt+R: the window's file, selected in its folder in Files
+static void on_shown_in_files(GObject *source, GAsyncResult *result, gpointer data)
+{
+    GError *error = 0;
+
+    (void)data;
+
+    if (!gtk_file_launcher_open_containing_folder_finish(GTK_FILE_LAUNCHER(source), result, &error) && error)
+    {
+        if (!g_error_matches(error, GTK_DIALOG_ERROR, GTK_DIALOG_ERROR_DISMISSED))
+            g_warning("can't show the file in its folder: %s", error->message);
+
+        g_error_free(error);
+    }
+}
+
+static void action_show_in_files(GSimpleAction *action, GVariant *parameter, gpointer data)
+{
+    Editor          *editor = data;
+    GtkFileLauncher *launcher;
+
+    (void)action;
+    (void)parameter;
+
+    if (!editor->file)
+        return;
+
+    launcher = gtk_file_launcher_new(editor->file);
+    gtk_file_launcher_open_containing_folder(launcher, editor->window, 0, on_shown_in_files, 0);
+    g_object_unref(launcher);
+}
+
 static void action_show_folder(GSimpleAction *action, GVariant *state, gpointer data)
 {
     Editor *editor = data;
@@ -2499,6 +2532,7 @@ static const GActionEntry window_actions[] = {
     {"zoom-reset", action_zoom_reset, 0, 0, 0, {0}},
     {"open-folder", action_open_folder, 0, 0, 0, {0}},
     {"show-folder", 0, 0, "false", action_show_folder, {0}},
+    {"show-in-files", action_show_in_files, 0, 0, 0, {0}},
 };
 
 //
@@ -2598,12 +2632,19 @@ static const char app_css[] = ".style-switcher { margin: 6px 0; }"
                                 // the folder panel's name, in a slim row
                                 ".neatpad-folder-header { padding: 2px 4px 2px 12px; }"
                                 ".neatpad-folder listview { background: none; color: inherit; }"
+                                // a row's menu button: there while the pointer is over it, or
+                                // it's the window's file (touch has no hover)
+                                ".neatpad-folder .row-menu { min-height: 0; min-width: 0; padding: 0 2px; opacity: 0; }"
+                                ".neatpad-folder row:hover .row-menu, .neatpad-folder row:selected .row-menu {"
+                                "  opacity: 1; }"
                                 ".neatpad-status.below-bar { border-top: 1px solid alpha(@window_fg_color, 0.15); }"
                                 ".neatpad-status { padding: 10px 20px; }"
                                 // the folder panel's button, as small as the text beside it, so
                                 // the bar is no taller with it
                                 ".neatpad-status .folder-toggle { min-height: 0; min-width: 0; padding: 2px 4px;"
                                 "  margin: -3px -6px -3px -6px; }"
+                                // its icon dimmed as the panes' text is (dim-label's opacity)
+                                ".neatpad-status .folder-toggle > image { opacity: 0.55; }"
                                 // the find and go-to bars as Text Editor's: roomier, with taller
                                 // entries
                                 // 3px less above, as the toolbar view pads its bottom bars
@@ -3275,6 +3316,7 @@ static void on_startup(GApplication *app, gpointer data)
         {"win.open", {"<Ctrl>o", 0}},
         {"win.open-folder", {"<Ctrl><Shift>o", 0}},
         {"win.show-folder", {"F9", 0}},
+        {"win.show-in-files", {"<Ctrl><Alt>r", 0}},
         {"win.open-previous", {"<Ctrl><Shift>r", 0}},
         {"win.save", {"<Ctrl>s", 0}},
         {"win.save-as", {"<Ctrl><Shift>s", 0}},
