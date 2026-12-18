@@ -1,0 +1,362 @@
+// Copyright (c) 2004-2026 James Brown, Catch22 Solutions
+// SPDX-License-Identifier: MIT
+
+//
+//	MODULE:		appearance.c
+//
+//	PURPOSE:	How the text looks: the light or dark style, the palette, the
+//				folder panel's colours, the application's CSS, and GNOME's
+//				monospace font
+//
+#include "editor.h"
+
+// GNOME's monospace font, as the settings portal or GNOME's own settings give
+// it: 0 where neither does
+char      *desktop_font;
+GSettings *desktop;
+
+// The style setting, as libadwaita's colour scheme
+void apply_style(void)
+{
+    AdwColorScheme scheme = ADW_COLOR_SCHEME_DEFAULT;
+
+    if (g_str_equal(settings.style, "light"))
+        scheme = ADW_COLOR_SCHEME_FORCE_LIGHT;
+    else if (g_str_equal(settings.style, "dark"))
+        scheme = ADW_COLOR_SCHEME_FORCE_DARK;
+
+    adw_style_manager_set_color_scheme(adw_style_manager_get_default(), scheme);
+}
+
+// The folder panel: its background the window's, as the header bar and status
+// bar are (the toolbar view's bars are flat), unless the palette gives a
+// sidebar colour; its icons the line numbers' colour, and its text halfway
+// from that colour, made brighter (on a dark background) or deeper (on a light
+// one), to the text's, unless the palette gives a sidebar-text colour. The
+// palette is every window's, so one style serves them all.
+static void style_folder_panel(Editor *editor)
+{
+    static GtkCssProvider *css;
+    GdkRGBA                background;
+    GdkRGBA                foreground;
+    GdkRGBA                numbers;
+    GdkRGBA                given;
+    char                  *fore;
+    char                  *icons;
+    char                  *panel;
+    char                  *text;
+    char                  *rules;
+    gboolean               dark;
+
+    if (!css)
+    {
+        css = gtk_css_provider_new();
+        gtk_style_context_add_provider_for_display(gdk_display_get_default(), GTK_STYLE_PROVIDER(css),
+                                                   GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+    }
+
+    neatpad_text_view_get_colour(editor->view, TXC_BACKGROUND, &background);
+    neatpad_text_view_get_colour(editor->view, TXC_FOREGROUND, &foreground);
+    neatpad_text_view_get_colour(editor->view, TXC_LINENUMBERTEXT, &numbers);
+    fore  = gdk_rgba_to_string(&foreground);
+    icons = gdk_rgba_to_string(&numbers);
+
+    // brighter on a dark background, deeper on a light one: lightness only
+    dark = 0.2126 * background.red + 0.7152 * background.green + 0.0722 * background.blue < 0.5;
+
+    if (neatpad_text_view_get_window_colour(editor->view, "sidebar", &given))
+        panel = gdk_rgba_to_string(&given);
+    else
+        panel = g_strdup("@window_bg_color");
+
+    if (neatpad_text_view_get_window_colour(editor->view, "sidebar-text", &given))
+        text = gdk_rgba_to_string(&given);
+    else
+        text = g_strdup_printf("mix(shade(%s, %s), %s, 0.5)", icons, dark ? "1.35" : "0.7", fore);
+
+    rules = g_strdup_printf(".neatpad-folder { background-color: %s; color: %s; }"
+                            ".neatpad-folder listview image { color: %s; }"
+                            ".neatpad-folder listview .on-path image { color: %s; }",
+                            panel, text, icons, text);
+
+    gtk_css_provider_load_from_string(css, rules);
+
+    g_free(rules);
+    g_free(text);
+    g_free(panel);
+    g_free(icons);
+    g_free(fore);
+}
+
+// The text's colours are the palette's, which follow the style: light or dark,
+// and the accent colour where libadwaita has one (1.6)
+void apply_scheme(Editor *editor)
+{
+    AdwStyleManager *manager = adw_style_manager_get_default();
+    GdkRGBA         *accent  = 0;
+
+#if ADW_CHECK_VERSION(1, 6, 0)
+    accent = adw_style_manager_get_accent_color_rgba(manager);
+#endif
+
+    palette_apply(settings.palette, editor->view, adw_style_manager_get_dark(manager), accent);
+    style_folder_panel(editor);
+
+    if (accent)
+        gdk_rgba_free(accent);
+}
+
+void on_style_changed(GObject *manager, GParamSpec *spec, gpointer window)
+{
+    (void)manager;
+    (void)spec;
+    apply_scheme(editor_of(window));
+}
+
+//
+//	The style switcher: follow the system, light or dark, as round swatches,
+//	as GNOME Text Editor has them. Each is a radio button on app.style.
+//
+const char app_css[] = ".style-switcher { margin: 6px 0; }"
+                                ".style-switcher button { min-width: 40px; min-height: 40px; padding: 0;"
+                                "  border-radius: 9999px; border: 1px solid alpha(black, 0.15); box-shadow: none; }"
+                                ".style-switcher button.follow {"
+                                "  background: linear-gradient(-45deg, #1d1d20 49.99%, #ffffff 50%); }"
+                                ".style-switcher button.light { background: #ffffff; }"
+                                ".style-switcher button.dark { background: #1d1d20; }"
+                                ".style-switcher button:checked {"
+                                "  outline: 2px solid @accent_bg_color; outline-offset: 2px; }"
+                                // hairlines above and below the text and the folder panel, and
+                                // above the status bar when a bar is open above it, all the same
+                                // colour: the toolbar view's flat bars draw none
+                                ".neatpad-text, .neatpad-folder {"
+                                "  border-top: 1px solid alpha(@window_fg_color, 0.15);"
+                                "  border-bottom: 1px solid alpha(@window_fg_color, 0.15); }"
+                                // the folder panel's name, in a slim row
+                                ".neatpad-folder-header { padding: 2px 4px 2px 12px; }"
+                                // its menu: there while the pointer is over the row, or it's open
+                                // or focused
+                                ".neatpad-folder-header menubutton > button { opacity: 0; }"
+                                ".neatpad-folder-header:hover menubutton > button,"
+                                ".neatpad-folder-header menubutton > button:checked,"
+                                ".neatpad-folder-header menubutton > button:focus-visible { opacity: 1; }"
+                                ".neatpad-folder listview { background: none; color: inherit; }"
+                                // a row's menu button: there while the pointer is over it, or
+                                // it's the window's file (touch has no hover). It fills the
+                                // row's height without making it taller, and over it only it
+                                // is highlighted, not the row as well (menu-hover).
+                                ".neatpad-folder .row-menu { min-height: 0; min-width: 0; padding: 4px 6px;"
+                                "  margin: -4px -6px -4px 0; opacity: 0; }"
+                                ".neatpad-folder row:hover .row-menu, .neatpad-folder row:selected .row-menu {"
+                                "  opacity: 1; }"
+                                ".neatpad-folder listview > row.menu-hover:hover { background-color: transparent; }"
+                                ".neatpad-folder listview > row.menu-hover:selected:hover {"
+                                "  background-color: alpha(currentColor, 0.1); }"
+                                ".neatpad-status.below-bar { border-top: 1px solid alpha(@window_fg_color, 0.15); }"
+                                ".neatpad-status { padding: 10px 20px; }"
+                                // the folder panel's button, as small as the text beside it, so
+                                // the bar is no taller with it
+                                ".neatpad-status .folder-toggle { min-height: 0; min-width: 0; padding: 2px 4px;"
+                                "  margin: -3px -6px -3px -6px; }"
+                                // the line endings' and the encoding's menus: buttons only
+                                // as the pointer is over them, in the panes' font, not bold
+                                ".neatpad-status .pane-menu > button { min-height: 0; min-width: 0; padding: 2px 6px;"
+                                "  margin: -3px -6px; font-weight: normal; }"
+                                // its icon dimmed as the panes' text is (dim-label's opacity)
+                                ".neatpad-status .folder-toggle > image { opacity: 0.55; }"
+                                // the find and go-to bars as Text Editor's: roomier, with taller
+                                // entries
+                                // 3px less above, as the toolbar view pads its bottom bars
+                                // with 3px above them: 6px each side of the controls
+                                ".neatpad-bar > revealer > box { padding: 3px 12px 6px 12px; }"
+                                ".neatpad-bar entry { min-height: 38px; }"
+                                // its buttons and the highlight/filter group as tall as the
+                                // entries: 28px inside a button's padding, 32px inside the
+                                // group's; not the close button, which is round
+                                ".neatpad-bar button:not(.close) { min-height: 28px; }"
+                                ".neatpad-bar toggle-group > toggle { min-height: 32px; }"
+                                ".zoom-row > button:not(.circular) { min-width: 64px; }"
+                                ".recent-files { min-width: 300px; }"
+                                ".recent-files row { padding: 4px 4px 4px 10px; }"
+                                // the banner in the warning colour, as Text Editor's info bar,
+                                // paler in the background, as libadwaita's banner is
+                                ".neatpad-banner > revealer > widget {"
+                                "  background-color: mix(@window_bg_color, @warning_bg_color, 0.3); }"
+                                ".neatpad-banner > revealer > widget:backdrop {"
+                                "  background-color: mix(@window_bg_color, @warning_bg_color, 0.15); }";
+
+GtkWidget *style_switcher(void)
+{
+    static const struct
+    {
+        const char *name;
+        const char *tooltip;
+    } styles[] = {
+        {"follow", "Follow System Style"},
+        {"light", "Light Style"},
+        {"dark", "Dark Style"},
+    };
+
+    GtkWidget *box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 18);
+
+    gtk_widget_set_halign(box, GTK_ALIGN_CENTER);
+    gtk_widget_add_css_class(box, "style-switcher");
+
+    for (size_t i = 0; i < G_N_ELEMENTS(styles); i++)
+    {
+        GtkWidget *button = gtk_toggle_button_new();
+        char      *action = g_strdup_printf("app.style::%s", styles[i].name);
+
+        gtk_widget_add_css_class(button, styles[i].name);
+        gtk_widget_set_tooltip_text(button, styles[i].tooltip);
+        gtk_actionable_set_detailed_action_name(GTK_ACTIONABLE(button), action);
+        gtk_box_append(GTK_BOX(box), button);
+        g_free(action);
+    }
+
+    return box;
+}
+
+//
+//	GNOME's monospace font, which Use System Font follows as it changes. The
+//	settings portal gives the desktop's, also in a sandbox, where GNOME's own
+//	settings are the sandbox's; without a portal they're read directly.
+//
+#define PORTAL_NAME      "org.freedesktop.portal.Desktop"
+
+#define PORTAL_PATH      "/org/freedesktop/portal/desktop"
+
+#define PORTAL_SETTINGS  "org.freedesktop.portal.Settings"
+
+#define DESKTOP_SCHEMA   "org.gnome.desktop.interface"
+
+#define DESKTOP_FONT_KEY "monospace-font-name"
+
+static void set_desktop_font(const char *font)
+{
+    if (g_strcmp0(font, desktop_font) == 0)
+        return;
+
+    g_free(desktop_font);
+    desktop_font = g_strdup(font);
+    apply_settings_everywhere();
+}
+
+// The string in a value, under the variants older portals wrap round it
+static const char *portal_string(GVariant *value)
+{
+    while (value && g_variant_is_of_type(value, G_VARIANT_TYPE_VARIANT))
+    {
+        GVariant *inner = g_variant_get_variant(value);
+
+        g_variant_unref(inner); // still held by value
+        value = inner;
+    }
+
+    return value && g_variant_is_of_type(value, G_VARIANT_TYPE_STRING) ? g_variant_get_string(value, 0) : 0;
+}
+
+static void on_portal_setting(GDBusConnection *bus, const char *sender, const char *path, const char *iface,
+                              const char *signal, GVariant *parameters, gpointer data)
+{
+    const char *ns;
+    const char *key;
+    GVariant   *value;
+
+    (void)bus;
+    (void)sender;
+    (void)path;
+    (void)iface;
+    (void)signal;
+    (void)data;
+
+    g_variant_get(parameters, "(&s&sv)", &ns, &key, &value);
+
+    if (g_str_equal(ns, DESKTOP_SCHEMA) && g_str_equal(key, DESKTOP_FONT_KEY) && portal_string(value))
+        set_desktop_font(portal_string(value));
+
+    g_variant_unref(value);
+}
+
+// The font from the portal, ReadOne's or, before version 2, Read's: false
+// where there's no portal or it doesn't have it
+static gboolean read_portal_font(GDBusConnection *bus)
+{
+    static const char *const methods[] = {"ReadOne", "Read"};
+
+    for (size_t i = 0; i < G_N_ELEMENTS(methods); i++)
+    {
+        GVariant *reply = g_dbus_connection_call_sync(bus, PORTAL_NAME, PORTAL_PATH, PORTAL_SETTINGS, methods[i],
+                                                      g_variant_new("(ss)", DESKTOP_SCHEMA, DESKTOP_FONT_KEY),
+                                                      G_VARIANT_TYPE("(v)"), G_DBUS_CALL_FLAGS_NONE, 2000, 0, 0);
+        GVariant *value;
+
+        if (!reply)
+            continue;
+
+        g_variant_get(reply, "(v)", &value);
+
+        if (portal_string(value))
+        {
+            g_free(desktop_font);
+            desktop_font = g_strdup(portal_string(value));
+        }
+
+        g_variant_unref(value);
+        g_variant_unref(reply);
+        return desktop_font != 0;
+    }
+
+    return FALSE;
+}
+
+static void on_desktop_font(GSettings *changed, const char *key, gpointer data)
+{
+    char *font = g_settings_get_string(changed, key);
+
+    (void)data;
+    set_desktop_font(font);
+    g_free(font);
+}
+
+void watch_desktop_font(void)
+{
+    GDBusConnection       *bus    = g_bus_get_sync(G_BUS_TYPE_SESSION, 0, 0);
+    GSettingsSchemaSource *source = g_settings_schema_source_get_default();
+    GSettingsSchema       *schema;
+
+    if (bus && read_portal_font(bus))
+    {
+        g_dbus_connection_signal_subscribe(bus, PORTAL_NAME, PORTAL_SETTINGS, "SettingChanged", PORTAL_PATH, 0,
+                                           G_DBUS_SIGNAL_FLAGS_NONE, on_portal_setting, 0, 0);
+        g_object_unref(bus);
+        return;
+    }
+
+    if (bus)
+        g_object_unref(bus);
+
+    schema = source ? g_settings_schema_source_lookup(source, DESKTOP_SCHEMA, TRUE) : 0;
+
+    if (schema && g_settings_schema_has_key(schema, DESKTOP_FONT_KEY))
+    {
+        desktop      = g_settings_new(DESKTOP_SCHEMA);
+        desktop_font = g_settings_get_string(desktop, DESKTOP_FONT_KEY);
+        g_signal_connect(desktop, "changed::" DESKTOP_FONT_KEY, G_CALLBACK(on_desktop_font), 0);
+    }
+
+    if (schema)
+        g_settings_schema_unref(schema);
+}
+
+// app.style: follow the system, light or dark
+void action_style(GSimpleAction *action, GVariant *state, gpointer data)
+{
+    (void)data;
+
+    g_simple_action_set_state(action, state);
+    g_free(settings.style);
+    settings.style = g_variant_dup_string(state, 0);
+    apply_style();
+    save_settings();
+}

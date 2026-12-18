@@ -143,8 +143,11 @@ if(GTK4_FOUND)
                     ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/plantuml.syntax
                     ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/mermaid.syntax)
 
-        add_executable(neatpad src/Neatpad/gtk/neatpad.c src/Neatpad/gtk/palette.c src/Neatpad/gtk/preferences.c src/Neatpad/gtk/sidebar.c
-                               src/Neatpad/gtk/recovery.c ${CMAKE_CURRENT_BINARY_DIR}/neatpad-resources.c)
+        add_executable(neatpad src/Neatpad/gtk/neatpad.c src/Neatpad/gtk/window.c src/Neatpad/gtk/files.c
+                               src/Neatpad/gtk/recent.c src/Neatpad/gtk/search.c src/Neatpad/gtk/statusbar.c
+                               src/Neatpad/gtk/appearance.c src/Neatpad/gtk/syntax.c src/Neatpad/gtk/palette.c
+                               src/Neatpad/gtk/preferences.c src/Neatpad/gtk/sidebar.c src/Neatpad/gtk/recovery.c
+                               ${CMAKE_CURRENT_BINARY_DIR}/neatpad-resources.c)
         target_link_libraries(neatpad PRIVATE TextViewGtk PkgConfig::ADWAITA)
         target_compile_definitions(neatpad PRIVATE NEATPAD_VERSION="${PROJECT_VERSION}")
 

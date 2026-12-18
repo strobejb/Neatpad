@@ -245,6 +245,11 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
   - Not yet: the theme's colours (a light palette for now), margin images, the input method's
     preedit text and cursor location, the context menu, more than one font, and saving.
 - **Done:** step 9, the GTK app: `src/Neatpad/gtk/neatpad.c`, built as `neatpad` where libadwaita is found.
+  Its files, one for each feature, share a window's `Editor` and their functions through `editor.h`:
+  `neatpad.c` (the application), `window.c` (a window, its menu and actions, the folder panel's place),
+  `files.c` (open, save, close, other programs' changes), `recent.c`, `search.c` (find, replace, go to line),
+  `statusbar.c` (and the zoom), `appearance.c` (style, palette, CSS, the desktop's font) and `syntax.c`, beside
+  `sidebar.c`, `recovery.c`, `preferences.c` and `palette.c`.
   Step 7, the Pango spike, wasn't needed.
   - **Done:** the first cut. A libadwaita window per document: open, save and save as (GTK's file dialogs), a
     question before closing or opening over unsaved changes, find (next, previous, match case, wrapping), undo
