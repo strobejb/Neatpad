@@ -534,6 +534,8 @@ static void update_index(Editor *editor)
     gtk_widget_set_visible(GTK_WIDGET(editor->index), *markup != 0);
 }
 
+static void update_encoding_state(Editor *editor);
+
 static void update_status(Editor *editor)
 {
     guint64  line;
@@ -557,6 +559,7 @@ static void update_status(Editor *editor)
     gtk_widget_set_visible(GTK_WIDGET(editor->zoom_pane), editor->zoom != 100);
     gtk_button_set_label(GTK_BUTTON(editor->zoom_reset), text);
     gtk_label_set_text(editor->encoding, neatpad_text_view_get_encoding(editor->view));
+    update_encoding_state(editor);
 }
 
 static gboolean toggle_indexing(gpointer data)
@@ -1382,8 +1385,31 @@ static const struct
 G_GNUC_BEGIN_IGNORE_DEPRECATIONS
 
 //
-//	The file and how to save it are chosen. Unicode to ASCII can't keep every
-//	character: ask first.
+//	Save, but ask first when Unicode becomes ASCII, which can't keep every
+//	character
+//
+static void save_converting(Editor *editor, Pending *pending)
+{
+    AdwDialog *dialog;
+
+    if (pending->encoding != NCP_ASCII || neatpad_text_view_get_format(editor->view) == NCP_ASCII)
+    {
+        save_pending(pending);
+        pending_free(pending);
+        return;
+    }
+
+    dialog = adw_alert_dialog_new("Save as ASCII?",
+                                  "Characters that Latin-1 can\xe2\x80\x99t hold will be saved as \xe2\x80\x9c?\xe2\x80\x9d.");
+    adw_alert_dialog_add_responses(ADW_ALERT_DIALOG(dialog), "cancel", "_Cancel", "save", "_Save", NULL);
+    adw_alert_dialog_set_response_appearance(ADW_ALERT_DIALOG(dialog), "save", ADW_RESPONSE_DESTRUCTIVE);
+    adw_alert_dialog_set_close_response(ADW_ALERT_DIALOG(dialog), "cancel");
+    g_signal_connect(dialog, "response", G_CALLBACK(on_ascii_response), pending);
+    adw_dialog_present(dialog, GTK_WIDGET(editor->window));
+}
+
+//
+//	The file and how to save it are chosen
 //
 static void on_save_as_response(GtkNativeDialog *native, int response, gpointer data)
 {
@@ -1392,7 +1418,6 @@ static void on_save_as_response(GtkNativeDialog *native, int response, gpointer 
     Editor         *editor   = editor_of(pending->window);
     const char     *encoding = gtk_file_chooser_get_choice(chooser, "encoding");
     const char     *ending   = gtk_file_chooser_get_choice(chooser, "line-endings");
-    AdwDialog      *dialog;
 
     pending->file = response == GTK_RESPONSE_ACCEPT ? gtk_file_chooser_get_file(chooser) : 0;
     g_object_unref(native);
@@ -1421,27 +1446,16 @@ static void on_save_as_response(GtkNativeDialog *native, int response, gpointer 
             pending->line_break = g_line_breaks[i].line_break;
     }
 
-    if (pending->encoding != NCP_ASCII || neatpad_text_view_get_format(editor->view) == NCP_ASCII)
-    {
-        save_pending(pending);
-        pending_free(pending);
-        return;
-    }
-
-    dialog = adw_alert_dialog_new("Save as ASCII?",
-                                  "Characters that Latin-1 can\xe2\x80\x99t hold will be saved as \xe2\x80\x9c?\xe2\x80\x9d.");
-    adw_alert_dialog_add_responses(ADW_ALERT_DIALOG(dialog), "cancel", "_Cancel", "save", "_Save", NULL);
-    adw_alert_dialog_set_response_appearance(ADW_ALERT_DIALOG(dialog), "save", ADW_RESPONSE_DESTRUCTIVE);
-    adw_alert_dialog_set_close_response(ADW_ALERT_DIALOG(dialog), "cancel");
-    g_signal_connect(dialog, "response", G_CALLBACK(on_ascii_response), pending);
-    adw_dialog_present(dialog, GTK_WIDGET(editor->window));
+    save_converting(editor, pending);
 }
 
 //
 //	GtkFileDialog can't add choices, so Save As is a GtkFileChooserNative, as
-//	GNOME Text Editor's is: through the portal, GNOME's file dialog shows them
+//	GNOME Text Editor's is: through the portal, GNOME's file dialog shows them.
+//	encoding is the g_encodings id to choose to start with, or 0 for the
+//	document's own.
 //
-static void save_as(Editor *editor, EditorThen then)
+static void save_as_with(Editor *editor, EditorThen then, const char *encoding)
 {
     GtkFileChooserNative *native;
     GtkFileChooser       *chooser;
@@ -1489,12 +1503,48 @@ static void save_as(Editor *editor, EditorThen then)
     gtk_file_chooser_add_choice(chooser, "line-endings", "Line Endings", ids, labels);
     gtk_file_chooser_set_choice(chooser, "line-endings", "keep");
 
+    if (encoding)
+        gtk_file_chooser_set_choice(chooser, "encoding", encoding);
+
     gtk_native_dialog_set_modal(GTK_NATIVE_DIALOG(native), TRUE);
     g_signal_connect(native, "response", G_CALLBACK(on_save_as_response), pending_new(editor, then));
     gtk_native_dialog_show(GTK_NATIVE_DIALOG(native));
 }
 
+static void save_as(Editor *editor, EditorThen then)
+{
+    save_as_with(editor, then, 0);
+}
+
 G_GNUC_END_IGNORE_DEPRECATIONS
+
+//
+//	Save with Encoding (the encoding pane's menu, and the main menu's): Save
+//	As, with the encoding chosen
+//
+static void action_encoding(GSimpleAction *action, GVariant *value, gpointer data)
+{
+    (void)action;
+    save_as_with(data, 0, g_variant_get_string(value, 0));
+}
+
+// The encoding the document has, checked in the menu
+static void update_encoding_state(Editor *editor)
+{
+    GAction    *action = g_action_map_lookup_action(G_ACTION_MAP(editor->window), "encoding");
+    guint       format = neatpad_text_view_get_format(editor->view);
+    gboolean    bom    = neatpad_text_view_get_bom(editor->view);
+    const char *id     = "";
+
+    for (size_t i = 0; i < G_N_ELEMENTS(g_encodings); i++)
+    {
+        if (g_encodings[i].encoding == format && (format != NCP_UTF8 || g_encodings[i].bom == bom))
+            id = g_encodings[i].id;
+    }
+
+    if (action)
+        g_simple_action_set_state(G_SIMPLE_ACTION(action), g_variant_new_string(id));
+}
 
 // Save, as the file is now
 static void save(Editor *editor, EditorThen then)
@@ -2533,12 +2583,56 @@ static const GActionEntry window_actions[] = {
     {"open-folder", action_open_folder, 0, 0, 0, {0}},
     {"show-folder", 0, 0, "false", action_show_folder, {0}},
     {"show-in-files", action_show_in_files, 0, 0, 0, {0}},
+    {"encoding", 0, "s", "''", action_encoding, {0}},
 };
 
 //
 //	The window: a header bar, the view, the find and go-to-line bars, and the
 //	status bar
 //
+// Line endings: converted, or shown. The line endings pane's menu, and the
+// main menu's.
+static GMenuModel *line_endings_menu(void)
+{
+    GMenu *menu    = g_menu_new();
+    GMenu *convert = g_menu_new();
+    GMenu *show    = g_menu_new();
+
+    g_menu_append(convert, "_Normalize", "win.convert-line-endings::normalize");
+    g_menu_append(convert, "Convert to _Windows (CRLF)", "win.convert-line-endings::crlf");
+    g_menu_append(convert, "Convert to _Unix (LF)", "win.convert-line-endings::lf");
+    g_menu_append(convert, "Convert to _Mac (CR)", "win.convert-line-endings::cr");
+    g_menu_append(show, "_Always Show", "app.show-line-endings::always");
+    g_menu_append(show, "Only _Mismatched", "app.show-line-endings::mismatched");
+    g_menu_append_section(menu, 0, G_MENU_MODEL(convert));
+    g_menu_append_section(menu, 0, G_MENU_MODEL(show));
+
+    g_object_unref(convert);
+    g_object_unref(show);
+    return G_MENU_MODEL(menu);
+}
+
+// Save with Encoding: Save As's encodings, the document's checked. The
+// encoding pane's menu, and the main menu's.
+static GMenuModel *encoding_menu(void)
+{
+    GMenu *menu      = g_menu_new();
+    GMenu *encodings = g_menu_new();
+
+    for (size_t i = 0; i < G_N_ELEMENTS(g_encodings); i++)
+    {
+        GMenuItem *item = g_menu_item_new(g_encodings[i].label, 0);
+
+        g_menu_item_set_action_and_target(item, "win.encoding", "s", g_encodings[i].id);
+        g_menu_append_item(encodings, item);
+        g_object_unref(item);
+    }
+
+    g_menu_append_section(menu, "Save with Encoding", G_MENU_MODEL(encodings));
+    g_object_unref(encodings);
+    return G_MENU_MODEL(menu);
+}
+
 static GMenuModel *primary_menu(void)
 {
     GMenu     *menu    = g_menu_new();
@@ -2547,13 +2641,13 @@ static GMenuModel *primary_menu(void)
     GMenu     *window  = g_menu_new();
     GMenu     *file    = g_menu_new();
     GMenu     *search  = g_menu_new();
-    GMenu     *view    = g_menu_new();
-    GMenu     *endings = g_menu_new();
-    GMenu     *convert = g_menu_new();
-    GMenu     *show    = g_menu_new();
-    GMenu     *general = g_menu_new();
-    GMenuItem *styles  = g_menu_item_new(0, 0);
-    GMenuItem *zoom    = g_menu_item_new(0, 0);
+    GMenu      *view      = g_menu_new();
+    GMenu      *document  = g_menu_new();
+    GMenuModel *endings   = line_endings_menu();
+    GMenuModel *encodings = encoding_menu();
+    GMenu      *general   = g_menu_new();
+    GMenuItem  *styles    = g_menu_item_new(0, 0);
+    GMenuItem  *zoom      = g_menu_item_new(0, 0);
 
     // the style switcher and the zoom, widgets of their own (style_switcher,
     // zoom_row)
@@ -2571,16 +2665,11 @@ static GMenuModel *primary_menu(void)
     g_menu_append(search, "_Find\xe2\x80\xa6", "win.find");
     g_menu_append(search, "_Replace\xe2\x80\xa6", "win.replace");
     g_menu_append(search, "_Go to Line\xe2\x80\xa6", "win.go-to-line");
-    // View, as Win32's View menu: line endings (long lines are in Preferences)
-    g_menu_append(convert, "_Normalize", "win.convert-line-endings::normalize");
-    g_menu_append(convert, "Convert to _Windows (CRLF)", "win.convert-line-endings::crlf");
-    g_menu_append(convert, "Convert to _Unix (LF)", "win.convert-line-endings::lf");
-    g_menu_append(convert, "Convert to _Mac (CR)", "win.convert-line-endings::cr");
-    g_menu_append(show, "_Always Show", "app.show-line-endings::always");
-    g_menu_append(show, "Only _Mismatched", "app.show-line-endings::mismatched");
-    g_menu_append_section(endings, 0, G_MENU_MODEL(convert));
-    g_menu_append_section(endings, 0, G_MENU_MODEL(show));
-    g_menu_append_submenu(view, "_Line Endings", G_MENU_MODEL(endings));
+    // Document: the status bar panes' menus, here too for when the status bar
+    // is hidden
+    g_menu_append_submenu(document, "_Line Endings", endings);
+    g_menu_append_submenu(document, "_Encoding", encodings);
+    g_menu_append_submenu(view, "_Document", G_MENU_MODEL(document));
 
     g_menu_append(general, "_Preferences", "app.preferences");
 #if ADW_CHECK_VERSION(1, 8, 0)
@@ -2603,9 +2692,9 @@ static GMenuModel *primary_menu(void)
     g_object_unref(file);
     g_object_unref(search);
     g_object_unref(view);
+    g_object_unref(document);
     g_object_unref(endings);
-    g_object_unref(convert);
-    g_object_unref(show);
+    g_object_unref(encodings);
     g_object_unref(general);
     return G_MENU_MODEL(menu);
 }
@@ -2631,6 +2720,12 @@ static const char app_css[] = ".style-switcher { margin: 6px 0; }"
                                 "  border-bottom: 1px solid alpha(@window_fg_color, 0.15); }"
                                 // the folder panel's name, in a slim row
                                 ".neatpad-folder-header { padding: 2px 4px 2px 12px; }"
+                                // its menu: there while the pointer is over the row, or it's open
+                                // or focused
+                                ".neatpad-folder-header menubutton > button { opacity: 0; }"
+                                ".neatpad-folder-header:hover menubutton > button,"
+                                ".neatpad-folder-header menubutton > button:checked,"
+                                ".neatpad-folder-header menubutton > button:focus-visible { opacity: 1; }"
                                 ".neatpad-folder listview { background: none; color: inherit; }"
                                 // a row's menu button: there while the pointer is over it, or
                                 // it's the window's file (touch has no hover)
@@ -2643,6 +2738,10 @@ static const char app_css[] = ".style-switcher { margin: 6px 0; }"
                                 // the bar is no taller with it
                                 ".neatpad-status .folder-toggle { min-height: 0; min-width: 0; padding: 2px 4px;"
                                 "  margin: -3px -6px -3px -6px; }"
+                                // the line endings' and the encoding's menus: buttons only
+                                // as the pointer is over them, in the panes' font, not bold
+                                ".neatpad-status .pane-menu > button { min-height: 0; min-width: 0; padding: 2px 6px;"
+                                "  margin: -3px -6px; font-weight: normal; }"
                                 // its icon dimmed as the panes' text is (dim-label's opacity)
                                 ".neatpad-status .folder-toggle > image { opacity: 0.55; }"
                                 // the find and go-to bars as Text Editor's: roomier, with taller
@@ -2911,6 +3010,25 @@ static GtkLabel *pane(GtkWidget *box)
     return GTK_LABEL(label);
 }
 
+// A pane that's a menu's button: the line endings' and the encoding's
+static GtkLabel *pane_menu(GtkWidget *box, GMenuModel *model, const char *tooltip)
+{
+    GtkWidget *label  = gtk_label_new("");
+    GtkWidget *button = gtk_menu_button_new();
+
+    gtk_widget_add_css_class(label, "dim-label");
+    gtk_menu_button_set_child(GTK_MENU_BUTTON(button), label);
+    gtk_menu_button_set_menu_model(GTK_MENU_BUTTON(button), model);
+    gtk_menu_button_set_direction(GTK_MENU_BUTTON(button), GTK_ARROW_UP);
+    gtk_widget_set_tooltip_text(button, tooltip);
+    gtk_widget_add_css_class(button, "flat");
+    gtk_widget_add_css_class(button, "pane-menu");
+    gtk_box_append(GTK_BOX(box), button);
+
+    g_object_unref(model);
+    return GTK_LABEL(label);
+}
+
 // The panes in Win32 Neatpad's order: the caret and the document's size on
 // the left, the rest on the right
 // The zoom pane, clicked: back to 100%
@@ -2955,8 +3073,8 @@ static GtkWidget *status_bar(Editor *editor)
 
     // the zoom shows only while it isn't 100%, as a browser's does
     editor->zoom_pane   = pane(box);
-    editor->line_format = pane(box);
-    editor->encoding    = pane(box);
+    editor->line_format = pane_menu(box, line_endings_menu(), "Line Endings");
+    editor->encoding    = pane_menu(box, encoding_menu(), "Encoding");
 
     gtk_widget_set_tooltip_text(GTK_WIDGET(editor->zoom_pane), "Reset Zoom");
     gtk_widget_set_cursor_from_name(GTK_WIDGET(editor->zoom_pane), "pointer");

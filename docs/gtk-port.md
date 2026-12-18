@@ -302,6 +302,8 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
     in the selection or the whole document; show them all or only mismatched ones). Preferences has Highlight Long
     Lines and its column, and Change Indicators. Recent files can be cleared, and Ctrl+Shift+R opens the
     previous one, as on Win32. A new document's line endings are the platform's: LF off Windows.
+  - **Done:** the line endings and encoding panes of the status bar are menu buttons: Line Endings, and Save
+    with Encoding (Save As's encodings, the document's checked; Save As, with the one chosen). The main menu's Document submenu has both menus too, for when the status bar is hidden.
   - **Done:** Extra Line Spacing in Preferences, as Win32's option. The selection margin is always shown, and the
     change indicators are drawn in it. Preferences is grouped as
     Appearance, Margin, Highlighting, Indentation, Filter and Behavior, with Restore Defaults at the bottom (not the
