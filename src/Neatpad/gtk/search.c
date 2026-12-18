@@ -337,6 +337,7 @@ static gboolean on_goto_key(GtkEventControllerKey *controller, guint keyval, gui
 static void show_find(Editor *editor, gboolean replacing)
 {
     gtk_search_bar_set_search_mode(editor->goto_bar, FALSE);
+    gtk_search_bar_set_search_mode(editor->files_bar, FALSE);
     gtk_widget_set_visible(editor->replace_row, replacing);
     gtk_widget_set_visible(GTK_WIDGET(editor->search_bar), TRUE);
     gtk_search_bar_set_search_mode(editor->search_bar, TRUE);
@@ -347,6 +348,7 @@ static void show_find(Editor *editor, gboolean replacing)
 static void show_goto(Editor *editor)
 {
     gtk_search_bar_set_search_mode(editor->search_bar, FALSE);
+    gtk_search_bar_set_search_mode(editor->files_bar, FALSE);
     gtk_widget_set_visible(GTK_WIDGET(editor->goto_bar), TRUE);
     gtk_search_bar_set_search_mode(editor->goto_bar, TRUE);
     gtk_widget_grab_focus(GTK_WIDGET(editor->goto_entry));

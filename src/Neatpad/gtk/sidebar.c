@@ -44,6 +44,8 @@ struct Sidebar
     GMenuModel         *folder_menu;
     GFile              *target;   // the row the context menu is for, and its row
     GtkTreeListRow     *target_row;
+    GtkWidget          *tree_view; // the tree's scrolled window
+    GtkWidget          *results;   // shown in the tree's place, or 0
 };
 
 static GFile *file_of(GFileInfo *info)
@@ -458,8 +460,9 @@ static void on_unbind(GtkSignalListItemFactory *factory, GtkListItem *item, gpoi
     (void)factory;
     (void)data;
 
+    // by its function too: the expander's own handler has the same data
     if (row)
-        g_signal_handlers_disconnect_by_data(row, expander);
+        g_signal_handlers_disconnect_by_func(row, on_expanded, expander);
 
     if (gtk_widget_get_parent(expander))
         gtk_widget_remove_css_class(gtk_widget_get_parent(expander), "menu-hover");
@@ -698,6 +701,7 @@ static GtkWidget *header(Sidebar *sidebar)
     // Ctrl+H is the panel's own key, not the application's, so it's given
     g_menu_item_set_attribute(item, "accel", "s", "<Ctrl>h");
     g_menu_append(main, "_Go to File\xe2\x80\xa6", "win.go-to-file");
+    g_menu_append(main, "Find in F_iles\xe2\x80\xa6", "win.find-in-files");
     g_menu_append(main, "_Open Folder\xe2\x80\xa6", "win.open-folder");
     g_menu_append_item(main, item);
     g_menu_append(main, "Open in _Files", "sidebar.open-in-files");
@@ -761,6 +765,7 @@ Sidebar *sidebar_new(const SidebarClient *client)
                                          gtk_shortcut_new(trigger, gtk_named_action_new("sidebar.hidden")));
 
     gtk_widget_set_vexpand(scroll, TRUE);
+    sidebar->tree_view = scroll;
     gtk_box_append(GTK_BOX(panel), header(sidebar));
     gtk_box_append(GTK_BOX(panel), scroll);
     gtk_widget_add_css_class(panel, "neatpad-folder");
@@ -836,6 +841,22 @@ void sidebar_set_folder(Sidebar *sidebar, GFile *folder)
 
     g_free(path);
     g_free(name);
+}
+
+void sidebar_show_results(Sidebar *sidebar, GtkWidget *results)
+{
+    if (sidebar->results)
+        gtk_box_remove(GTK_BOX(sidebar->widget), sidebar->results);
+
+    sidebar->results = results;
+
+    if (results)
+    {
+        gtk_widget_set_vexpand(results, TRUE);
+        gtk_box_insert_child_after(GTK_BOX(sidebar->widget), results, sidebar->tree_view);
+    }
+
+    gtk_widget_set_visible(sidebar->tree_view, results == 0);
 }
 
 GFile *sidebar_get_folder(Sidebar *sidebar)

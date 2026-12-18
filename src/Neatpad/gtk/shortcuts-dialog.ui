@@ -62,6 +62,12 @@
         </child>
         <child>
           <object class="AdwShortcutsItem">
+            <property name="title">Find in Files</property>
+            <property name="action-name">win.find-in-files</property>
+          </object>
+        </child>
+        <child>
+          <object class="AdwShortcutsItem">
             <property name="title">Open Folder</property>
             <property name="action-name">win.open-folder</property>
           </object>

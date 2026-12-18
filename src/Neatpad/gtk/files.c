@@ -10,7 +10,7 @@
 //
 #include <string.h>
 
-#include "../FileFinder.h"
+#include "FileFinder.h"
 #include "editor.h"
 
 //

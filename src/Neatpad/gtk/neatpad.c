@@ -83,6 +83,7 @@ static void on_startup(GApplication *app, gpointer data)
         {"win.show-folder", {"F9", 0}},
         {"win.show-in-files", {"<Ctrl><Alt>r", 0}},
         {"win.go-to-file", {"<Ctrl>p", 0}},
+        {"win.find-in-files", {"<Ctrl><Shift>f", 0}},
         {"win.open-previous", {"<Ctrl><Shift>r", 0}},
         {"win.save", {"<Ctrl>s", 0}},
         {"win.save-as", {"<Ctrl><Shift>s", 0}},

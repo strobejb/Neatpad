@@ -29,6 +29,7 @@ src/TextView/win32/          TextViewWin32: HWND/WndProc, GDI painting, TXM_*/TV
 src/TextView/win32/UspLib/   Uniscribe wrapper, moved from src/UspLib, otherwise unchanged
 src/TextView/gtk/            TextViewGtk + the GObject type NeatpadTextView (neatpad_text_view_*,
                              signals), PangoTextLayout, GtkCanvas
+src/FileSearch/              portable C++ behind a C interface: a folder's files found by name, and searched
 src/Neatpad/                 shared app code (empty to begin with)
 src/Neatpad/win32/           Win32 app (C), moved from src/Neatpad, otherwise unchanged
 src/Neatpad/gtk/             GTK4 app (C); the installed binary is "neatpad"
@@ -352,8 +353,14 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
     unless the palette gives `sidebar` and `sidebar-text` (GitHub's is a shade of its text's background). F9 or the
     status bar's first button (there once a folder is) shows and hides it. Its menu also opens another folder, or the folder in Files
     (`GtkFileLauncher`). Go to File (Ctrl+P, or the panel's menu) finds a file in the folder by part of its name, as VS Code's Quick
-    Open does: `src/Neatpad/FileFinder.cpp`, portable C++ for Win32 too, reads the folder (`std::filesystem`, in a
-    thread) and ranks the matches. Settings keep the folder, its width and
+    Open does: `src/FileSearch/FileFinder.cpp`, portable C++ for Win32 too, reads the folder (`std::filesystem`, in a
+    thread) and ranks the matches. Find in Files (Ctrl+Shift+F, or the panel's menu, `searchfiles.c`) is a bar
+    like the find bar, in its place, with the files to search below the text as the find bar has Replace (names
+    as `*.c`, paths as `src/*.c`, folders as `build/`, `!` to leave out): while it's open the panel shows the matches, under their files, in the
+    tree's place, and closing it brings the tree back (and hides the panel again if it was hidden). Enter and the
+    arrows go to the next or previous match, opening its file. `src/FileSearch/FileSearch.cpp`, portable too,
+    searches the files on disk in a thread: UTF-8, ASCII and UTF-16 with a byte-order mark, not binary files or
+    ones over 32 MB, at most 2000 matches. Settings keep the folder, its width and
     whether it's shown, for the next start.
   - **Done:** CMake installs the app: `neatpad`, its desktop entry, its AppStream data
     (`net.catch22.Neatpad.metainfo.xml`, in `src/Neatpad/gtk`) and its icon. ctest checks the entry and the

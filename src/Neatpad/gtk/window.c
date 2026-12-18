@@ -21,6 +21,9 @@ static void editor_free(gpointer data)
     if (editor->recovery)
         recovery_free(editor->recovery);
 
+    if (editor->find_files)
+        find_files_free(editor->find_files);
+
     if (editor->sidebar)
         sidebar_free(editor->sidebar);
 
@@ -288,7 +291,8 @@ static void on_bar_visible(GObject *bar, GParamSpec *spec, gpointer data)
 {
     Editor  *editor = data;
     gboolean below  = gtk_widget_get_visible(GTK_WIDGET(editor->search_bar)) ||
-                     gtk_widget_get_visible(GTK_WIDGET(editor->goto_bar));
+                     gtk_widget_get_visible(GTK_WIDGET(editor->goto_bar)) ||
+                     gtk_widget_get_visible(GTK_WIDGET(editor->files_bar));
 
     (void)bar;
     (void)spec;
@@ -336,6 +340,8 @@ void set_folder(Editor *editor, GFile *folder, gboolean shown)
     gtk_widget_set_visible(editor->folder_button, folder != 0);
     g_simple_action_set_enabled(window_action(editor, "show-folder"), folder != 0);
     g_simple_action_set_enabled(window_action(editor, "go-to-file"), folder != 0);
+    g_simple_action_set_enabled(window_action(editor, "find-in-files"), folder != 0);
+    gtk_search_bar_set_search_mode(editor->files_bar, FALSE);
     gtk_widget_set_visible(sidebar_widget(editor->sidebar), folder && shown);
 }
 
@@ -532,6 +538,7 @@ static const GActionEntry window_actions[] = {
     {"open-folder", action_open_folder, 0, 0, 0, {0}},
     {"show-folder", 0, 0, "false", action_show_folder, {0}},
     {"go-to-file", action_go_to_file, 0, 0, 0, {0}},
+    {"find-in-files", action_find_in_files, 0, 0, 0, {0}},
     {"show-in-files", action_show_in_files, 0, 0, 0, {0}},
     {"encoding", 0, "s", "''", action_encoding, {0}},
 };
@@ -700,6 +707,7 @@ GtkWindow *editor_window_new(GtkApplication *app, GFile *file)
     g_action_map_add_action_entries(G_ACTION_MAP(window), window_actions, G_N_ELEMENTS(window_actions), editor);
     g_simple_action_set_enabled(window_action(editor, "show-folder"), FALSE);
     g_simple_action_set_enabled(window_action(editor, "go-to-file"), FALSE);
+    g_simple_action_set_enabled(window_action(editor, "find-in-files"), FALSE);
 
     // GNOME's scrollbars: overlaid, unless Accessibility says always show them.
     // Ctrl and the wheel zoom, before the view scrolls.
@@ -726,10 +734,12 @@ GtkWindow *editor_window_new(GtkApplication *app, GFile *file)
     adw_toolbar_view_add_top_bar(ADW_TOOLBAR_VIEW(toolbar), GTK_WIDGET(editor->banner));
     adw_toolbar_view_add_bottom_bar(ADW_TOOLBAR_VIEW(toolbar), search_bar(editor));
     adw_toolbar_view_add_bottom_bar(ADW_TOOLBAR_VIEW(toolbar), goto_bar(editor));
+    adw_toolbar_view_add_bottom_bar(ADW_TOOLBAR_VIEW(toolbar), files_bar(editor));
     editor->status_bar = status_bar(editor);
     adw_toolbar_view_add_bottom_bar(ADW_TOOLBAR_VIEW(toolbar), editor->status_bar);
     g_signal_connect(editor->search_bar, "notify::visible", G_CALLBACK(on_bar_visible), editor);
     g_signal_connect(editor->goto_bar, "notify::visible", G_CALLBACK(on_bar_visible), editor);
+    g_signal_connect(editor->files_bar, "notify::visible", G_CALLBACK(on_bar_visible), editor);
 
     // the folder panel beside the text, below the header bar and above the
     // bars at the bottom, hidden until there's a folder; a splitter sizes it,

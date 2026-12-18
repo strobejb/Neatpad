@@ -42,6 +42,15 @@ add_library(TextDocument STATIC
 
 target_include_directories(TextDocument PUBLIC src/TextDocument)
 
+# Finding a folder's files by name, and searching them: portable, for the
+# apps' Go to File and Find in Files
+add_library(FileSearch STATIC
+    src/FileSearch/FileFinder.cpp
+    src/FileSearch/FileSearch.cpp
+)
+
+target_include_directories(FileSearch PUBLIC src/FileSearch)
+
 # The TextView engine: the editor, without its platform's window
 add_library(TextViewEngine STATIC
     src/TextView/TextView.cpp
@@ -144,11 +153,12 @@ if(GTK4_FOUND)
                     ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/mermaid.syntax)
 
         add_executable(neatpad src/Neatpad/gtk/neatpad.c src/Neatpad/gtk/window.c src/Neatpad/gtk/files.c
-                               src/Neatpad/gtk/recent.c src/Neatpad/gtk/search.c src/Neatpad/gtk/statusbar.c
+                               src/Neatpad/gtk/recent.c src/Neatpad/gtk/search.c src/Neatpad/gtk/searchfiles.c
+                               src/Neatpad/gtk/statusbar.c
                                src/Neatpad/gtk/appearance.c src/Neatpad/gtk/syntax.c src/Neatpad/gtk/palette.c
                                src/Neatpad/gtk/preferences.c src/Neatpad/gtk/sidebar.c src/Neatpad/gtk/recovery.c
-                               src/Neatpad/FileFinder.cpp ${CMAKE_CURRENT_BINARY_DIR}/neatpad-resources.c)
-        target_link_libraries(neatpad PRIVATE TextViewGtk PkgConfig::ADWAITA)
+                               ${CMAKE_CURRENT_BINARY_DIR}/neatpad-resources.c)
+        target_link_libraries(neatpad PRIVATE TextViewGtk FileSearch PkgConfig::ADWAITA)
         target_compile_definitions(neatpad PRIVATE NEATPAD_VERSION="${PROJECT_VERSION}")
 
         # Installed as a desktop app, named for its ID as GNOME matches windows by it:
@@ -178,10 +188,10 @@ add_executable(CoreTests
     tests/syntax_tests.cpp
     tests/palette_tests.cpp
     tests/filefinder_tests.cpp
-    src/Neatpad/FileFinder.cpp
+    tests/filesearch_tests.cpp
 )
 
-target_link_libraries(CoreTests PRIVATE TextDocument TextViewEngine)
+target_link_libraries(CoreTests PRIVATE TextDocument TextViewEngine FileSearch)
 # the syntax definitions and palettes Neatpad has, for the tests to read
 target_compile_definitions(CoreTests PRIVATE NEATPAD_SYNTAX_DIR="${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax"
                                              NEATPAD_PALETTE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/palettes")

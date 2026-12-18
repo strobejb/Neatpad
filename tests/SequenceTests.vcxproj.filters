@@ -41,6 +41,9 @@
     <ClCompile Include="filefinder_tests.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="filesearch_tests.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="textview_tests.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -123,7 +126,10 @@
     <ClCompile Include="..\src\TextView\TextPalette.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\src\Neatpad\FileFinder.cpp">
+    <ClCompile Include="..\src\FileSearch\FileFinder.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\FileSearch\FileSearch.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\src\TextView\win32\TextViewWin32.cpp">

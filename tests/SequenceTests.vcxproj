@@ -144,6 +144,7 @@
     <ClCompile Include="syntax_tests.cpp" />
     <ClCompile Include="palette_tests.cpp" />
     <ClCompile Include="filefinder_tests.cpp" />
+    <ClCompile Include="filesearch_tests.cpp" />
     <ClCompile Include="textview_tests.cpp" />
     <ClCompile Include="..\src\Neatpad\win32\Recovery.c">
       <PreprocessorDefinitions>RECOVERY_TESTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
@@ -176,7 +177,8 @@
     <ClCompile Include="..\src\TextView\SyntaxLexer.cpp" />
     <ClCompile Include="..\src\TextView\SyntaxParser.cpp" />
     <ClCompile Include="..\src\TextView\TextPalette.cpp" />
-    <ClCompile Include="..\src\Neatpad\FileFinder.cpp" />
+    <ClCompile Include="..\src\FileSearch\FileFinder.cpp" />
+    <ClCompile Include="..\src\FileSearch\FileSearch.cpp" />
     <ClCompile Include="..\src\TextView\win32\TextViewWin32.cpp" />
     <ClCompile Include="..\src\TextView\win32\TextViewWndProc.cpp" />
     <ClCompile Include="..\src\TextView\win32\Win32Canvas.cpp" />

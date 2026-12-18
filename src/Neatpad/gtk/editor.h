@@ -22,6 +22,8 @@ G_BEGIN_DECLS
 
 #define APP_ID      "net.catch22.Neatpad"
 
+typedef struct FindInFiles FindInFiles;
+
 // What a window holds: kept on the window as "editor"
 typedef struct
 {
@@ -42,6 +44,8 @@ typedef struct
     GtkWidget       *replace_row;
     GtkEntry        *replace_entry;
     GtkSearchBar    *goto_bar;
+    GtkSearchBar    *files_bar;  // Find in Files' bar (searchfiles.c)
+    FindInFiles     *find_files;
     GtkEntry        *goto_entry;
     GtkButton       *goto_button; // Go, or Index File for a line not indexed yet
     GtkLabel        *goto_status; // why the line can't be gone to yet, or at all
@@ -170,6 +174,11 @@ void       action_find_previous(GSimpleAction *action, GVariant *parameter, gpoi
 void       action_go_to_line(GSimpleAction *action, GVariant *parameter, gpointer data);
 GtkWidget *search_bar(Editor *editor);
 GtkWidget *goto_bar(Editor *editor);
+
+// Find in Files (searchfiles.c)
+GtkWidget *files_bar(Editor *editor);
+void       find_files_free(FindInFiles *files);
+void       action_find_in_files(GSimpleAction *action, GVariant *parameter, gpointer data);
 
 // The status bar and the zoom (statusbar.c)
 void        format_count(char *text, size_t length, guint64 count);

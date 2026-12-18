@@ -35,6 +35,10 @@ GtkWidget *sidebar_widget(Sidebar *sidebar);
 void   sidebar_set_folder(Sidebar *sidebar, GFile *folder);
 GFile *sidebar_get_folder(Sidebar *sidebar);
 
+// Another view in the tree's place, as Find in Files' results are while its
+// bar is open; 0 for the tree again. The caller keeps a reference to it.
+void sidebar_show_results(Sidebar *sidebar, GtkWidget *results);
+
 // The window's file, highlighted where the tree shows it
 void sidebar_show_file(Sidebar *sidebar, GFile *file);
 

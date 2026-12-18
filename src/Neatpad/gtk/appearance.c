@@ -141,6 +141,10 @@ const char app_css[] = ".style-switcher { margin: 6px 0; }"
                                 ".neatpad-folder-header menubutton > button:checked,"
                                 ".neatpad-folder-header menubutton > button:focus-visible { opacity: 1; }"
                                 ".neatpad-folder listview { background: none; color: inherit; }"
+                                // Find in Files' matches, in the tree's place
+                                ".neatpad-folder .neatpad-results list { background: none; color: inherit; }"
+                                ".neatpad-results .summary { padding: 6px 12px; }"
+                                ".neatpad-results .file-row { margin-top: 6px; }"
                                 // a row's menu button: there while the pointer is over it, or
                                 // it's the window's file (touch has no hover). It fills the
                                 // row's height without making it taller, and over it only it
