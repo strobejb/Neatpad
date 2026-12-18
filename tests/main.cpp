@@ -3,7 +3,8 @@
 
 //
 //	Run the tests: every group, or the groups named on the command line -
-//	sequence, lines, chars, document, engine, syntax, palette or textview
+//	sequence, lines, chars, document, engine, syntax, palette, filefinder or
+//	textview
 //
 #include "tests.h"
 #include <stdlib.h>
@@ -40,6 +41,7 @@ namespace
 const test_group *const groups[] =
 {
     &sequence_tests, &line_tests, &char_tests, &document_tests, &engine_tests, &syntax_tests, &palette_tests,
+    &filefinder_tests,
 #ifdef NEATPAD_TEXTVIEW_TESTS
     // the Win32 TextView's tests, which SequenceTests.vcxproj builds in
     &textview_tests,

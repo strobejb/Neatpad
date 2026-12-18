@@ -56,6 +56,12 @@
         </child>
         <child>
           <object class="AdwShortcutsItem">
+            <property name="title">Go to File</property>
+            <property name="action-name">win.go-to-file</property>
+          </object>
+        </child>
+        <child>
+          <object class="AdwShortcutsItem">
             <property name="title">Open Folder</property>
             <property name="action-name">win.open-folder</property>
           </object>

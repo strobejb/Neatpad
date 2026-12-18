@@ -351,7 +351,9 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
     can't be dragged), its background the window's colour, as the header bar's and the status bar's, and its text and icons the line numbers' colour,
     unless the palette gives `sidebar` and `sidebar-text` (GitHub's is a shade of its text's background). F9 or the
     status bar's first button (there once a folder is) shows and hides it. Its menu also opens another folder, or the folder in Files
-    (`GtkFileLauncher`). Settings keep the folder, its width and
+    (`GtkFileLauncher`). Go to File (Ctrl+P, or the panel's menu) finds a file in the folder by part of its name, as VS Code's Quick
+    Open does: `src/Neatpad/FileFinder.cpp`, portable C++ for Win32 too, reads the folder (`std::filesystem`, in a
+    thread) and ranks the matches. Settings keep the folder, its width and
     whether it's shown, for the next start.
   - **Done:** CMake installs the app: `neatpad`, its desktop entry, its AppStream data
     (`net.catch22.Neatpad.metainfo.xml`, in `src/Neatpad/gtk`) and its icon. ctest checks the entry and the

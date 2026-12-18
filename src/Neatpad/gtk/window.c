@@ -335,6 +335,7 @@ void set_folder(Editor *editor, GFile *folder, gboolean shown)
     sidebar_set_folder(editor->sidebar, folder);
     gtk_widget_set_visible(editor->folder_button, folder != 0);
     g_simple_action_set_enabled(window_action(editor, "show-folder"), folder != 0);
+    g_simple_action_set_enabled(window_action(editor, "go-to-file"), folder != 0);
     gtk_widget_set_visible(sidebar_widget(editor->sidebar), folder && shown);
 }
 
@@ -530,6 +531,7 @@ static const GActionEntry window_actions[] = {
     {"zoom-reset", action_zoom_reset, 0, 0, 0, {0}},
     {"open-folder", action_open_folder, 0, 0, 0, {0}},
     {"show-folder", 0, 0, "false", action_show_folder, {0}},
+    {"go-to-file", action_go_to_file, 0, 0, 0, {0}},
     {"show-in-files", action_show_in_files, 0, 0, 0, {0}},
     {"encoding", 0, "s", "''", action_encoding, {0}},
 };
@@ -697,6 +699,7 @@ GtkWindow *editor_window_new(GtkApplication *app, GFile *file)
 
     g_action_map_add_action_entries(G_ACTION_MAP(window), window_actions, G_N_ELEMENTS(window_actions), editor);
     g_simple_action_set_enabled(window_action(editor, "show-folder"), FALSE);
+    g_simple_action_set_enabled(window_action(editor, "go-to-file"), FALSE);
 
     // GNOME's scrollbars: overlaid, unless Accessibility says always show them.
     // Ctrl and the wheel zoom, before the view scrolls.

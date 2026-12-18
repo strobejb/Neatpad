@@ -146,6 +146,7 @@ void        action_save(GSimpleAction *action, GVariant *parameter, gpointer dat
 void        action_save_as(GSimpleAction *action, GVariant *parameter, gpointer data);
 void        action_follow(GSimpleAction *action, GVariant *state, gpointer data);
 GMenuModel *encoding_menu(void);
+void        action_go_to_file(GSimpleAction *action, GVariant *parameter, gpointer data);
 
 // Recent files (recent.c)
 void   remember(GFile *file);

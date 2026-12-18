@@ -147,7 +147,7 @@ if(GTK4_FOUND)
                                src/Neatpad/gtk/recent.c src/Neatpad/gtk/search.c src/Neatpad/gtk/statusbar.c
                                src/Neatpad/gtk/appearance.c src/Neatpad/gtk/syntax.c src/Neatpad/gtk/palette.c
                                src/Neatpad/gtk/preferences.c src/Neatpad/gtk/sidebar.c src/Neatpad/gtk/recovery.c
-                               ${CMAKE_CURRENT_BINARY_DIR}/neatpad-resources.c)
+                               src/Neatpad/FileFinder.cpp ${CMAKE_CURRENT_BINARY_DIR}/neatpad-resources.c)
         target_link_libraries(neatpad PRIVATE TextViewGtk PkgConfig::ADWAITA)
         target_compile_definitions(neatpad PRIVATE NEATPAD_VERSION="${PROJECT_VERSION}")
 
@@ -177,6 +177,8 @@ add_executable(CoreTests
     tests/engine_tests.cpp
     tests/syntax_tests.cpp
     tests/palette_tests.cpp
+    tests/filefinder_tests.cpp
+    src/Neatpad/FileFinder.cpp
 )
 
 target_link_libraries(CoreTests PRIVATE TextDocument TextViewEngine)

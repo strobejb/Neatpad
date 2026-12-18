@@ -697,6 +697,7 @@ static GtkWidget *header(Sidebar *sidebar)
 
     // Ctrl+H is the panel's own key, not the application's, so it's given
     g_menu_item_set_attribute(item, "accel", "s", "<Ctrl>h");
+    g_menu_append(main, "_Go to File\xe2\x80\xa6", "win.go-to-file");
     g_menu_append(main, "_Open Folder\xe2\x80\xa6", "win.open-folder");
     g_menu_append_item(main, item);
     g_menu_append(main, "Open in _Files", "sidebar.open-in-files");

@@ -8,6 +8,9 @@
 //				encodings and line endings, unsaved changes, and other programs'
 //				changes to the file, reloaded or followed
 //
+#include <string.h>
+
+#include "../FileFinder.h"
 #include "editor.h"
 
 //
@@ -763,4 +766,303 @@ GMenuModel *encoding_menu(void)
     g_menu_append_section(menu, "Save with Encoding", G_MENU_MODEL(encodings));
     g_object_unref(encodings);
     return G_MENU_MODEL(menu);
+}
+
+//
+//	Go to File (Ctrl+P): the folder's files, found by part of their names, as
+//	FileFinder matches them. The folder is read afresh, in a thread, each time
+//	it's shown; Enter, or a click, opens the file here.
+//
+#define GO_TO_FILE_SHOWN 50     // the most matches listed
+#define GO_TO_FILE_FILES 200000 // the most files read
+
+typedef struct
+{
+    Editor       *editor;
+    AdwDialog    *dialog;
+    GtkEditable  *entry;
+    GtkListBox   *list;
+    char         *folder;
+    FileList     *files;  // once they're read
+    GCancellable *cancel; // reading them
+    volatile int *stop;   // likewise, for FileFinder: the reading's own
+} GoToFile;
+
+// What the thread reads, which it owns
+typedef struct
+{
+    char        *folder;
+    gboolean     hidden;
+    volatile int stop;
+} Reading;
+
+static void reading_free(gpointer data)
+{
+    Reading *reading = data;
+
+    g_free(reading->folder);
+    g_free(reading);
+}
+
+static void read_files(GTask *task, gpointer source, gpointer data, GCancellable *cancel)
+{
+    Reading *reading = data;
+
+    (void)source;
+    (void)cancel;
+
+    g_task_return_pointer(task, filelist_read(reading->folder, reading->hidden, &reading->stop, GO_TO_FILE_FILES),
+                          (GDestroyNotify)filelist_free);
+}
+
+// A path's file name, its matched letters in bold
+static char *name_markup(const char *path, const char *typed)
+{
+    size_t         length  = strlen(path);
+    unsigned char *matched = g_malloc0(length + 1);
+    const char    *slash   = strrchr(path, '/');
+    const char    *name    = slash ? slash + 1 : path;
+    GString       *markup  = g_string_new(0);
+
+    filelist_score(typed, path, matched);
+
+    for (const char *c = name; *c; c = g_utf8_next_char(c))
+    {
+        const char *next = g_utf8_next_char(c);
+        char       *text = g_markup_escape_text(c, next - c);
+
+        g_string_append(markup, matched[c - path] ? "<b>" : "");
+        g_string_append(markup, text);
+        g_string_append(markup, matched[c - path] ? "</b>" : "");
+        g_free(text);
+    }
+
+    g_free(matched);
+    return g_string_free(markup, FALSE);
+}
+
+static GtkWidget *file_row(const char *path, const char *typed)
+{
+    GtkWidget  *row    = gtk_list_box_row_new();
+    GtkWidget  *box    = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
+    GtkWidget  *name   = gtk_label_new(0);
+    const char *slash  = strrchr(path, '/');
+    char       *where  = slash ? g_strndup(path, slash - path) : g_strdup("");
+    GtkWidget  *folder = gtk_label_new(where);
+    char       *markup = name_markup(path, typed);
+
+    gtk_label_set_markup(GTK_LABEL(name), markup);
+    gtk_label_set_xalign(GTK_LABEL(name), 0);
+    gtk_label_set_ellipsize(GTK_LABEL(name), PANGO_ELLIPSIZE_END);
+    gtk_label_set_xalign(GTK_LABEL(folder), 0);
+    gtk_label_set_ellipsize(GTK_LABEL(folder), PANGO_ELLIPSIZE_MIDDLE);
+    gtk_widget_add_css_class(folder, "dim-label");
+    gtk_widget_add_css_class(folder, "caption");
+    gtk_widget_set_visible(folder, *where != 0);
+    gtk_box_append(GTK_BOX(box), name);
+    gtk_box_append(GTK_BOX(box), folder);
+    gtk_list_box_row_set_child(GTK_LIST_BOX_ROW(row), box);
+    g_object_set_data_full(G_OBJECT(row), "path", g_strdup(path), g_free);
+
+    g_free(markup);
+    g_free(where);
+    return row;
+}
+
+// The best matches for what's typed, the best chosen
+static void list_matches(GoToFile *go)
+{
+    const char *typed = gtk_editable_get_text(go->entry);
+    size_t      best[GO_TO_FILE_SHOWN];
+    size_t      count = go->files ? filelist_match(go->files, typed, best, GO_TO_FILE_SHOWN) : 0;
+
+    gtk_list_box_remove_all(go->list);
+
+    for (size_t i = 0; i < count; i++)
+        gtk_list_box_append(go->list, file_row(filelist_path(go->files, best[i]), typed));
+
+    gtk_list_box_select_row(go->list, gtk_list_box_get_row_at_index(go->list, 0));
+}
+
+static void on_files_read(GObject *source, GAsyncResult *result, gpointer data)
+{
+    FileList *files = g_task_propagate_pointer(G_TASK(result), 0);
+    GoToFile *go;
+
+    (void)source;
+
+    // closed since: nothing to show them in
+    if (!files)
+        return;
+
+    go = data;
+    g_clear_object(&go->cancel);
+    go->stop  = 0;
+    go->files = files;
+    list_matches(go);
+}
+
+static void open_row(GoToFile *go, GtkListBoxRow *row)
+{
+    Editor *editor = go->editor;
+    char   *path;
+    GFile  *file;
+
+    if (!row)
+        return;
+
+    path = g_build_filename(go->folder, g_object_get_data(G_OBJECT(row), "path"), NULL);
+    file = g_file_new_for_path(path);
+    adw_dialog_close(go->dialog);
+
+    g_free(editor->recent_uri);
+    editor->recent_uri = g_file_get_uri(file);
+    unless_unsaved(editor, open_recent_now);
+
+    g_object_unref(file);
+    g_free(path);
+}
+
+static void on_go_row_activated(GtkListBox *list, GtkListBoxRow *row, gpointer data)
+{
+    (void)list;
+    open_row(data, row);
+}
+
+static void on_go_activate(GtkSearchEntry *entry, gpointer data)
+{
+    GoToFile *go = data;
+
+    (void)entry;
+    open_row(go, gtk_list_box_get_selected_row(go->list));
+}
+
+// Escape: the entry has it before the dialog
+static void on_go_stop(GtkSearchEntry *entry, gpointer data)
+{
+    GoToFile *go = data;
+
+    (void)entry;
+    adw_dialog_close(go->dialog);
+}
+
+static void on_go_changed(GtkSearchEntry *entry, gpointer data)
+{
+    (void)entry;
+    list_matches(data);
+}
+
+// Up and Down choose a match while the typing goes on
+static gboolean on_go_key(GtkEventControllerKey *keys, guint keyval, guint keycode, GdkModifierType state,
+                          gpointer data)
+{
+    GoToFile      *go       = data;
+    GtkListBoxRow *selected = gtk_list_box_get_selected_row(go->list);
+    int            index    = selected ? gtk_list_box_row_get_index(selected) : -1;
+    GtkListBoxRow *row;
+
+    (void)keys;
+    (void)keycode;
+    (void)state;
+
+    if (keyval == GDK_KEY_Down || keyval == GDK_KEY_KP_Down)
+        index++;
+    else if (keyval == GDK_KEY_Up || keyval == GDK_KEY_KP_Up)
+        index--;
+    else
+        return FALSE;
+
+    row = gtk_list_box_get_row_at_index(go->list, index);
+
+    if (row)
+    {
+        gtk_list_box_select_row(go->list, row);
+        gtk_viewport_scroll_to(GTK_VIEWPORT(gtk_widget_get_parent(GTK_WIDGET(go->list))), GTK_WIDGET(row), 0);
+    }
+
+    return TRUE;
+}
+
+static void on_go_closed(AdwDialog *dialog, gpointer data)
+{
+    GoToFile *go = data;
+
+    (void)dialog;
+
+    if (go->cancel)
+    {
+        *go->stop = 1;
+        g_cancellable_cancel(go->cancel);
+        g_object_unref(go->cancel);
+    }
+
+    if (go->files)
+        filelist_free(go->files);
+
+    g_free(go->folder);
+    g_free(go);
+}
+
+void action_go_to_file(GSimpleAction *action, GVariant *parameter, gpointer data)
+{
+    Editor             *editor  = data;
+    GFile              *folder  = sidebar_get_folder(editor->sidebar);
+    GoToFile           *go      = g_new0(GoToFile, 1);
+    Reading            *reading = g_new0(Reading, 1);
+    GtkWidget          *entry   = gtk_search_entry_new();
+    GtkWidget          *list    = gtk_list_box_new();
+    GtkWidget          *scroll  = gtk_scrolled_window_new();
+    GtkWidget          *header  = adw_header_bar_new();
+    GtkWidget          *toolbar = adw_toolbar_view_new();
+    GtkEventController *keys    = gtk_event_controller_key_new();
+    GTask              *task;
+
+    (void)action;
+    (void)parameter;
+
+    if (!folder)
+        return;
+
+    go->editor = editor;
+    go->folder = g_file_get_path(folder);
+    go->entry  = GTK_EDITABLE(entry);
+    go->list   = GTK_LIST_BOX(list);
+    go->dialog = adw_dialog_new();
+
+    // the entry in the header bar, the matches below it
+    gtk_search_entry_set_placeholder_text(GTK_SEARCH_ENTRY(entry), "Go to File");
+    gtk_widget_set_hexpand(entry, TRUE);
+    g_signal_connect(entry, "search-changed", G_CALLBACK(on_go_changed), go);
+    g_signal_connect(entry, "activate", G_CALLBACK(on_go_activate), go);
+    g_signal_connect(entry, "stop-search", G_CALLBACK(on_go_stop), go);
+    g_signal_connect(keys, "key-pressed", G_CALLBACK(on_go_key), go);
+    gtk_widget_add_controller(entry, keys);
+    adw_header_bar_set_title_widget(ADW_HEADER_BAR(header), entry);
+    adw_header_bar_set_show_end_title_buttons(ADW_HEADER_BAR(header), FALSE);
+
+    gtk_widget_add_css_class(list, "navigation-sidebar");
+    g_signal_connect(list, "row-activated", G_CALLBACK(on_go_row_activated), go);
+    gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(scroll), list);
+    gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scroll), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+
+    adw_toolbar_view_add_top_bar(ADW_TOOLBAR_VIEW(toolbar), header);
+    adw_toolbar_view_set_content(ADW_TOOLBAR_VIEW(toolbar), scroll);
+    adw_dialog_set_child(go->dialog, toolbar);
+    adw_dialog_set_title(go->dialog, "Go to File");
+    adw_dialog_set_content_width(go->dialog, 520);
+    adw_dialog_set_content_height(go->dialog, 440);
+    adw_dialog_set_focus(go->dialog, entry);
+    g_signal_connect(go->dialog, "closed", G_CALLBACK(on_go_closed), go);
+
+    // the folder's files, read in a thread
+    reading->folder = g_strdup(go->folder);
+    reading->hidden = settings.hidden_files;
+    go->stop        = &reading->stop;
+    go->cancel      = g_cancellable_new();
+    task            = g_task_new(0, go->cancel, on_files_read, go);
+    g_task_set_task_data(task, reading, reading_free);
+    g_task_run_in_thread(task, read_files);
+    g_object_unref(task);
+
+    adw_dialog_present(go->dialog, GTK_WIDGET(editor->window));
 }
