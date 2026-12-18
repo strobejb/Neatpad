@@ -234,13 +234,13 @@ void sidebar_show_file(Sidebar *sidebar, GFile *file)
 
 //
 //	Clicks: a file opens, here or (Ctrl) in a window of its own, and a folder
-//	opens or closes
+//	opens or closes, or (Ctrl) is a new window's folder
 //
 static void activate_row(Sidebar *sidebar, GtkTreeListRow *row, gboolean new_window)
 {
     GFileInfo *info = gtk_tree_list_row_get_item(row);
 
-    if (gtk_tree_list_row_is_expandable(row))
+    if (gtk_tree_list_row_is_expandable(row) && !new_window)
         gtk_tree_list_row_set_expanded(row, !gtk_tree_list_row_get_expanded(row));
     else
         sidebar->client.open(file_of(info), new_window, sidebar->client.data);
@@ -324,6 +324,27 @@ static void on_menu_button(GtkButton *button, gpointer data)
               gtk_widget_get_height(widget));
 }
 
+// The pointer over the menu button: its row isn't highlighted as well (menu-hover)
+static void on_menu_hover(GtkEventControllerMotion *motion, double x, double y, gpointer data)
+{
+    GtkWidget *button   = gtk_event_controller_get_widget(GTK_EVENT_CONTROLLER(motion));
+    GtkWidget *expander = gtk_widget_get_ancestor(button, GTK_TYPE_TREE_EXPANDER);
+    GtkWidget *row      = expander ? gtk_widget_get_parent(expander) : 0;
+
+    (void)x;
+    (void)y;
+
+    if (row && data)
+        gtk_widget_add_css_class(row, "menu-hover");
+    else if (row)
+        gtk_widget_remove_css_class(row, "menu-hover");
+}
+
+static void on_menu_unhover(GtkEventControllerMotion *motion, gpointer data)
+{
+    on_menu_hover(motion, 0, 0, data);
+}
+
 // Shown with Ctrl+Alt+R, the window's (win.show-in-files), which does the same
 // for the window's file
 static void append_show_in_files(GMenu *menu, const char *label)
@@ -345,6 +366,7 @@ static GMenuModel *row_menu(gboolean folder)
     {
         g_menu_append(open, "New _File\xe2\x80\xa6", "sidebar.new-file");
         g_menu_append(open, "New F_older\xe2\x80\xa6", "sidebar.new-folder");
+        g_menu_append(open, "Open in New _Window", "sidebar.open-new-window");
         append_show_in_files(open, "Open in _Files");
     }
     else
@@ -368,11 +390,12 @@ static GMenuModel *row_menu(gboolean folder)
 //
 static void on_setup(GtkSignalListItemFactory *factory, GtkListItem *item, gpointer data)
 {
-    GtkWidget  *expander = gtk_tree_expander_new();
-    GtkWidget  *box      = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
-    GtkWidget  *label    = gtk_label_new(0);
-    GtkWidget  *menu     = gtk_button_new_from_icon_name("view-more-symbolic");
-    GtkGesture *click    = gtk_gesture_click_new();
+    GtkWidget          *expander = gtk_tree_expander_new();
+    GtkWidget          *box      = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
+    GtkWidget          *label    = gtk_label_new(0);
+    GtkWidget          *menu     = gtk_button_new_from_icon_name("view-more-symbolic");
+    GtkGesture         *click    = gtk_gesture_click_new();
+    GtkEventController *hover;
 
     (void)factory;
 
@@ -385,6 +408,10 @@ static void on_setup(GtkSignalListItemFactory *factory, GtkListItem *item, gpoin
     gtk_widget_set_tooltip_text(menu, "Menu");
     g_object_set_data(G_OBJECT(menu), "sidebar", data);
     g_signal_connect(menu, "clicked", G_CALLBACK(on_menu_button), item);
+    hover = gtk_event_controller_motion_new();
+    g_signal_connect(hover, "enter", G_CALLBACK(on_menu_hover), GINT_TO_POINTER(1));
+    g_signal_connect(hover, "leave", G_CALLBACK(on_menu_unhover), 0);
+    gtk_widget_add_controller(menu, hover);
     gtk_box_append(GTK_BOX(box), gtk_image_new());
     gtk_box_append(GTK_BOX(box), label);
     gtk_box_append(GTK_BOX(box), menu);
@@ -433,6 +460,9 @@ static void on_unbind(GtkSignalListItemFactory *factory, GtkListItem *item, gpoi
 
     if (row)
         g_signal_handlers_disconnect_by_data(row, expander);
+
+    if (gtk_widget_get_parent(expander))
+        gtk_widget_remove_css_class(gtk_widget_get_parent(expander), "menu-hover");
 
     gtk_tree_expander_set_list_row(GTK_TREE_EXPANDER(expander), 0);
 }
@@ -661,10 +691,21 @@ static GtkWidget *header(Sidebar *sidebar)
     GtkWidget *bar   = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
     GtkWidget *menu  = gtk_menu_button_new();
     GMenu     *model = g_menu_new();
+    GMenu     *main  = g_menu_new();
+    GMenu     *close = g_menu_new();
+    GMenuItem *item  = g_menu_item_new("Show _Hidden Files", "sidebar.hidden");
 
-    g_menu_append(model, "Show _Hidden Files", "sidebar.hidden");
-    g_menu_append(model, "_Open in Files", "sidebar.open-in-files");
-    g_menu_append(model, "_Close Folder", "sidebar.close");
+    // Ctrl+H is the panel's own key, not the application's, so it's given
+    g_menu_item_set_attribute(item, "accel", "s", "<Ctrl>h");
+    g_menu_append(main, "_Open Folder\xe2\x80\xa6", "win.open-folder");
+    g_menu_append_item(main, item);
+    g_menu_append(main, "Open in _Files", "sidebar.open-in-files");
+    g_menu_append(close, "_Close Folder", "sidebar.close");
+    g_menu_append_section(model, 0, G_MENU_MODEL(main));
+    g_menu_append_section(model, 0, G_MENU_MODEL(close));
+    g_object_unref(item);
+    g_object_unref(main);
+    g_object_unref(close);
     gtk_menu_button_set_icon_name(GTK_MENU_BUTTON(menu), "view-more-symbolic");
     gtk_menu_button_set_menu_model(GTK_MENU_BUTTON(menu), G_MENU_MODEL(model));
     gtk_widget_set_tooltip_text(menu, "Folder Menu");

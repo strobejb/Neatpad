@@ -19,7 +19,8 @@ typedef struct Sidebar Sidebar;
 // What the panel asks of its window
 typedef struct
 {
-    void (*open)(GFile *file, gboolean new_window, gpointer data); // a file clicked: Ctrl+click for a new window
+    // a file clicked: Ctrl+click for a new window; a folder only in a new window
+    void (*open)(GFile *file, gboolean new_window, gpointer data);
     void (*close)(gpointer data);                                  // Close Folder
     gpointer data;
 } SidebarClient;

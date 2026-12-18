@@ -2533,6 +2533,17 @@ static void on_sidebar_open(GFile *file, gboolean new_window, gpointer data)
 {
     Editor *editor = data;
 
+    // a folder (Ctrl+click, or its menu): a new window, empty, with the panel
+    // showing it
+    if (new_window && g_file_query_file_type(file, G_FILE_QUERY_INFO_NONE, 0) == G_FILE_TYPE_DIRECTORY)
+    {
+        GtkWindow *window = editor_window_new(gtk_window_get_application(editor->window), 0);
+
+        set_folder(editor_of(window), file, TRUE);
+        gtk_window_present(window);
+        return;
+    }
+
     if (new_window)
     {
         GtkApplication *app    = gtk_window_get_application(editor->window);
@@ -2728,10 +2739,16 @@ static const char app_css[] = ".style-switcher { margin: 6px 0; }"
                                 ".neatpad-folder-header menubutton > button:focus-visible { opacity: 1; }"
                                 ".neatpad-folder listview { background: none; color: inherit; }"
                                 // a row's menu button: there while the pointer is over it, or
-                                // it's the window's file (touch has no hover)
-                                ".neatpad-folder .row-menu { min-height: 0; min-width: 0; padding: 0 2px; opacity: 0; }"
+                                // it's the window's file (touch has no hover). It fills the
+                                // row's height without making it taller, and over it only it
+                                // is highlighted, not the row as well (menu-hover).
+                                ".neatpad-folder .row-menu { min-height: 0; min-width: 0; padding: 4px 6px;"
+                                "  margin: -4px -6px -4px 0; opacity: 0; }"
                                 ".neatpad-folder row:hover .row-menu, .neatpad-folder row:selected .row-menu {"
                                 "  opacity: 1; }"
+                                ".neatpad-folder listview > row.menu-hover:hover { background-color: transparent; }"
+                                ".neatpad-folder listview > row.menu-hover:selected:hover {"
+                                "  background-color: alpha(currentColor, 0.1); }"
                                 ".neatpad-status.below-bar { border-top: 1px solid alpha(@window_fg_color, 0.15); }"
                                 ".neatpad-status { padding: 10px 20px; }"
                                 // the folder panel's button, as small as the text beside it, so
