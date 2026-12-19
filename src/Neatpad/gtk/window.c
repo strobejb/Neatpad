@@ -536,6 +536,8 @@ static const GActionEntry window_actions[] = {
     {"show-in-files", action_show_in_files, 0, 0, 0, {0}},
     {"encoding", 0, "s", "''", action_encoding, {0}},
     {"info", action_info, 0, 0, 0, {0}},
+    {"match-case", 0, 0, "false", action_match_option, {0}},
+    {"whole-word", 0, 0, "false", action_match_option, {0}},
 };
 
 //

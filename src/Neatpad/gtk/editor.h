@@ -39,7 +39,8 @@ typedef struct
     char            *recent_store; // or the unsaved document
     GtkSearchBar    *search_bar;
     GtkSearchEntry  *search_entry;
-    GtkToggleButton *match_case;
+    guint            match;      // the search options, the find bar's and Find in Files': NEATPAD_MATCH_*
+    GtkWidget       *options[2]; // their buttons, one in each bar
     gboolean         filtering; // only the lines that match show, or every match is highlighted
     GtkWidget       *replace_row;
     GtkEntry        *replace_entry;
@@ -196,12 +197,15 @@ void       action_find_next(GSimpleAction *action, GVariant *parameter, gpointer
 void       action_find_previous(GSimpleAction *action, GVariant *parameter, gpointer data);
 void       action_go_to_line(GSimpleAction *action, GVariant *parameter, gpointer data);
 GtkWidget *search_bar(Editor *editor);
+GtkWidget *search_options(Editor *editor, int bar);
+void       action_match_option(GSimpleAction *action, GVariant *state, gpointer data);
 GtkWidget *goto_bar(Editor *editor);
 
 // Find in Files (searchfiles.c)
 GtkWidget *files_bar(Editor *editor);
 void       find_files_free(FindInFiles *files);
 void       action_find_in_files(GSimpleAction *action, GVariant *parameter, gpointer data);
+void       find_files_options_changed(FindInFiles *files);
 
 // The status bar and the zoom (statusbar.c)
 void        format_byte_size(char *text, size_t length, guint64 bytes);

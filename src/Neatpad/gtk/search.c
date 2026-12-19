@@ -23,7 +23,7 @@ static void find(Editor *editor, gboolean backwards)
     if (*text == 0)
         return;
 
-    result = neatpad_text_view_find(editor->view, text, backwards, gtk_toggle_button_get_active(editor->match_case));
+    result = neatpad_text_view_find(editor->view, text, backwards, editor->match);
 
     if (result == NEATPAD_FIND_NOT_FOUND)
         gtk_widget_add_css_class(GTK_WIDGET(editor->search_entry), "error");
@@ -43,7 +43,7 @@ static void replace(Editor *editor)
         return;
 
     neatpad_text_view_replace(editor->view, text, gtk_editable_get_text(GTK_EDITABLE(editor->replace_entry)),
-                              gtk_toggle_button_get_active(editor->match_case), FALSE);
+                              editor->match, FALSE);
     find(editor, FALSE);
 }
 
@@ -57,7 +57,7 @@ static void replace_all(Editor *editor)
         return;
 
     count = neatpad_text_view_replace(editor->view, text, gtk_editable_get_text(GTK_EDITABLE(editor->replace_entry)),
-                                      gtk_toggle_button_get_active(editor->match_case), TRUE);
+                                      editor->match, TRUE);
 
     if (count == 0)
         gtk_widget_add_css_class(GTK_WIDGET(editor->search_entry), "error");
@@ -89,7 +89,7 @@ static void on_search_previous(GtkSearchEntry *entry, gpointer data)
 static void show_matches(Editor *editor)
 {
     neatpad_text_view_show_matches(editor->view, gtk_editable_get_text(GTK_EDITABLE(editor->search_entry)),
-                                   gtk_toggle_button_get_active(editor->match_case),
+                                   editor->match,
                                    editor->filtering);
 }
 
@@ -99,10 +99,54 @@ static void on_search_changed(GtkSearchEntry *entry, gpointer data)
     show_matches(data);
 }
 
-static void on_match_toggled(GtkToggleButton *button, gpointer data)
+//
+//	The search options, Match Case and Match Whole Word: the find bar's and
+//	Find in Files', each bar's options button a menu of them, shown in the
+//	accent colour while one is on
+//
+void action_match_option(GSimpleAction *action, GVariant *state, gpointer data)
 {
-    (void)button;
-    show_matches(data);
+    Editor *editor = data;
+    guint   option = g_str_equal(g_action_get_name(G_ACTION(action)), "match-case") ? NEATPAD_MATCH_CASE
+                                                                                   : NEATPAD_MATCH_WHOLE_WORD;
+
+    g_simple_action_set_state(action, state);
+
+    if (g_variant_get_boolean(state))
+        editor->match |= option;
+    else
+        editor->match &= ~option;
+
+    for (size_t i = 0; i < G_N_ELEMENTS(editor->options); i++)
+    {
+        if (editor->options[i] && editor->match)
+            gtk_widget_add_css_class(editor->options[i], "options-on");
+        else if (editor->options[i])
+            gtk_widget_remove_css_class(editor->options[i], "options-on");
+    }
+
+    // what's shown found again
+    if (gtk_search_bar_get_search_mode(editor->search_bar))
+        show_matches(editor);
+
+    find_files_options_changed(editor->find_files);
+}
+
+GtkWidget *search_options(Editor *editor, int bar)
+{
+    GtkWidget *button = gtk_menu_button_new();
+    GMenu     *menu   = g_menu_new();
+
+    g_menu_append(menu, "Match _Case", "win.match-case");
+    g_menu_append(menu, "Match _Whole Word", "win.whole-word");
+    gtk_menu_button_set_menu_model(GTK_MENU_BUTTON(button), G_MENU_MODEL(menu));
+    gtk_menu_button_set_icon_name(GTK_MENU_BUTTON(button), "emblem-system-symbolic");
+    gtk_widget_set_tooltip_text(button, "Search Options");
+    gtk_widget_add_css_class(button, "search-options");
+    g_object_unref(menu);
+
+    editor->options[bar] = button;
+    return button;
 }
 
 //
@@ -435,7 +479,7 @@ GtkWidget *search_bar(Editor *editor)
     GtkWidget *entry       = gtk_search_entry_new();
     GtkWidget *previous    = gtk_button_new_from_icon_name("go-up-symbolic");
     GtkWidget *next        = gtk_button_new_from_icon_name("go-down-symbolic");
-    GtkWidget *matching    = gtk_toggle_button_new_with_label("Aa");
+    GtkWidget *matching    = search_options(editor, 0);
     GtkWidget *mode        = match_mode(editor);
     GtkWidget *replacement = gtk_entry_new();
     GtkWidget *one         = gtk_button_new_with_mnemonic("_Replace");
@@ -449,7 +493,6 @@ GtkWidget *search_bar(Editor *editor)
     gtk_entry_set_icon_from_icon_name(GTK_ENTRY(replacement), GTK_ENTRY_ICON_PRIMARY, "edit-find-replace-symbolic");
     gtk_widget_set_tooltip_text(previous, "Previous Match");
     gtk_widget_set_tooltip_text(next, "Next Match");
-    gtk_widget_set_tooltip_text(matching, "Match Case");
 
     gtk_box_append(GTK_BOX(find_row), entry);
     gtk_box_append(GTK_BOX(find_row), previous);
@@ -489,7 +532,6 @@ GtkWidget *search_bar(Editor *editor)
     g_signal_connect(replacement, "activate", G_CALLBACK(on_replace_activate), editor);
     g_signal_connect(one, "clicked", G_CALLBACK(on_replace_clicked), editor);
     g_signal_connect(all, "clicked", G_CALLBACK(on_replace_all_clicked), editor);
-    g_signal_connect(matching, "toggled", G_CALLBACK(on_match_toggled), editor);
     g_signal_connect(close, "clicked", G_CALLBACK(on_find_close_clicked), editor);
 
     gtk_widget_set_visible(bar, FALSE);
@@ -498,7 +540,6 @@ GtkWidget *search_bar(Editor *editor)
 
     editor->search_bar    = GTK_SEARCH_BAR(bar);
     editor->search_entry  = GTK_SEARCH_ENTRY(entry);
-    editor->match_case    = GTK_TOGGLE_BUTTON(matching);
     editor->replace_row   = replace_row;
     editor->replace_entry = GTK_ENTRY(replacement);
     return bar;

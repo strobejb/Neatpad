@@ -407,12 +407,12 @@ uint32_t TextView::FindText(const TextViewFind *find)
 	else
 		start = m_cursorPos;
 
-	if(!m_pTextDoc->find_text(find->text, find->length, find->backwards ? docStart : start, find->backwards ? start : docEnd, find->backwards != false, find->matchcase != false, &matchBegin, &matchEnd))
+	if(!m_pTextDoc->find_text(find->text, find->length, find->backwards ? docStart : start, find->backwards ? start : docEnd, find->backwards != false, find->matchcase != false, &matchBegin, &matchEnd, find->wholeword))
 	{
 		if(!find->wrap || docEnd == docStart)
 			return TVFR_NOTFOUND;
 
-		if(!m_pTextDoc->find_text(find->text, find->length, find->backwards ? start : docStart, find->backwards ? docEnd : start, find->backwards != false, find->matchcase != false, &matchBegin, &matchEnd))
+		if(!m_pTextDoc->find_text(find->text, find->length, find->backwards ? start : docStart, find->backwards ? docEnd : start, find->backwards != false, find->matchcase != false, &matchBegin, &matchEnd, find->wholeword))
 			return TVFR_NOTFOUND;
 
 		result = TVFR_FOUNDWRAPPED;
@@ -443,6 +443,7 @@ int32_t TextView::ShowMatches(const TextViewFind *find, bool fFilter)
 	{
 		m_sMatchText.assign(find->text, find->length);
 		m_fMatchCase = find->matchcase;
+		m_fWholeWord = find->wholeword;
 	}
 	else
 	{
@@ -478,7 +479,7 @@ size_w TextView::ReplaceText(const TextViewFind *find, bool fAll)
 		if(!LineFromPos(m_cursorPos, &caretLine) || !LineFromPos(m_scrollVPos, &topLine))
 			return 0;
 
-		if((count = m_pTextDoc->replace_all(find->text, find->length, find->matchcase != false, find->replace, find->replacelength)) == 0)
+		if((count = m_pTextDoc->replace_all(find->text, find->length, find->matchcase != false, find->replace, find->replacelength, find->wholeword)) == 0)
 			return 0;
 
 		ResetLineCache();
@@ -496,7 +497,7 @@ size_w TextView::ReplaceText(const TextViewFind *find, bool fAll)
 	{
 		// the selection holds a match if a match spans it exactly
 		if(!GetSelection(&start, &end) ||
-		   !m_pTextDoc->find_text(find->text, find->length, start, end, false, find->matchcase != false, &matchBegin, &matchEnd) ||
+		   !m_pTextDoc->find_text(find->text, find->length, start, end, false, find->matchcase != false, &matchBegin, &matchEnd, find->wholeword) ||
 		   matchBegin != start || matchEnd != end)
 			return 0;
 

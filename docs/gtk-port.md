@@ -253,7 +253,7 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
   `sidebar.c`, `recovery.c`, `preferences.c` and `palette.c`.
   Step 7, the Pango spike, wasn't needed.
   - **Done:** the first cut. A libadwaita window per document: open, save and save as (GTK's file dialogs), a
-    question before closing or opening over unsaved changes, find (next, previous, match case, wrapping), undo
+    question before closing or opening over unsaved changes, find (next, previous, wrapping), undo
     and redo, and a status bar with the caret's line and column (in characters) and the encoding. Files given on
     the command line each open a window. The widget gained `new_file`, `save_file`, `get_modified`,
     `get_encoding` and `find`, and its column counts characters (`TextView::CursorCharColumn`).
@@ -330,6 +330,12 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
     Win32's two icons, compiled in as a GResource; linked toggle buttons before libadwaita 1.7), with Preferences' context lines round
     them, as Win32's search bar does. Matches regardless of case are highlighted in UTF-8 too: the engine compares
     them as UTF-16, as find does.
+  - **Done:** search options. The find bar and Find in Files share Match Case (Alt+C) and Match Whole Word
+    (Alt+W), a menu under a cog button in each bar, in the accent colour while one is on. A whole word has no word
+    character before it, if it starts with one, nor after it, if it ends with one: a word character is an ASCII
+    letter or digit, an underscore, or any character outside ASCII (`TextDocument::is_word_unit`), the same in
+    find, replace, highlighting, filtering and `FileSearch`. Win32 doesn't offer it yet (`TXM_*` finds pass
+    `wholeword = false`).
   - **Done:** palettes, in place of Win32's colour for each display item: Preferences picks one, as Text Editor
     picks a style scheme. Adwaita (following the style and the accent colour), Classic (Win32 Neatpad's colours),
     GitHub and Solarized are built in, and `.palette` files in `~/.config/catch22/neatpad/palettes` add more. Every

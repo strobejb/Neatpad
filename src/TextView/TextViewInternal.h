@@ -159,6 +159,7 @@ struct TextViewFind
 	bool           backwards;
 	bool           wrap;
 	bool           matchcase;
+	bool           wholeword;
 	const tchar_t *replace;
 	uint32_t       replacelength;
 };
@@ -327,6 +328,7 @@ private:
 	//
 	void		HighlightMatches(tchar_t *szText, int nTextLen, TextRun *attr);
 	void		HighlightMatchesUtf8NoCase(tchar_t *szText, int nTextLen, TextRun *attr);
+	bool		MatchIsWhole(const tchar_t *szText, int nTextLen, int begin, int end);
 
 	// Filtering (TextViewFilter.cpp)
     void          WriteFilterContext(TextPos match);
@@ -531,6 +533,7 @@ private:
 	// The text ShowMatches highlights (none while empty), and whether its case matters
 	std::basic_string<tchar_t> m_sMatchText;
 	bool		m_fMatchCase = false;
+	bool		m_fWholeWord = false;
 
 	// Showing only the lines holding a match: they're written to a temp file
 	// as they're found, which m_pTextDoc shows, read-only, while m_pSourceDoc

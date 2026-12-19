@@ -1179,7 +1179,8 @@ size_w TextDocument::insert_text(TextPos at, const tchar_t *text, uint32_t lengt
 //	text before each one is then still in one piece, so the sequence finds it
 //	at once, however many matches there are.
 //
-size_w TextDocument::replace_all(const tchar_t *text, uint32_t length, bool matchcase, const tchar_t *replace, uint32_t replace_length)
+size_w TextDocument::replace_all(const tchar_t *text, uint32_t length, bool matchcase, const tchar_t *replace, uint32_t replace_length,
+								 bool wholeword)
 {
 	struct match { TextPos begin, end; };
 
@@ -1187,7 +1188,7 @@ size_w TextDocument::replace_all(const tchar_t *text, uint32_t length, bool matc
 	match found;
 	TextPos from;
 
-	while(find_text(text, length, from, TextPos(byte_length()), false, matchcase, &found.begin, &found.end))
+	while(find_text(text, length, from, TextPos(byte_length()), false, matchcase, &found.begin, &found.end, wholeword))
 	{
 		matches.push_back(found);
 		from = found.end;

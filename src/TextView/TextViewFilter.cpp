@@ -221,7 +221,7 @@ bool TextView::FilterSlice()
     do
     {
         m_filterFrom = m_pSourceDoc->filter_lines(m_sMatchText.data(), (uint32_t)m_sMatchText.size(),
-                                                  m_fMatchCase != false, m_filterFrom, FILTER_CHUNK, found);
+                                                  m_fMatchCase != false, m_filterFrom, FILTER_CHUNK, found, m_fWholeWord);
 
     } while (m_filterFrom.byte_offset < m_pSourceDoc->byte_length() &&
              std::chrono::steady_clock::now() - start < std::chrono::milliseconds(FILTER_SLICE_MS));

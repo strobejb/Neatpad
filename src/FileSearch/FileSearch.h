@@ -36,9 +36,19 @@ typedef struct
 // are FileFinder's (hidden ones only if hidden is set) that patterns wants
 // (filesearch_wanted); binary files and files over 32 MB are passed over.
 // UTF-8 and ASCII files are searched, and UTF-16 ones with a byte-order mark.
-// Case is ignored for ASCII letters unless match_case is set. Searching stops
-// after max matches, or as soon as *stop is set, from another thread.
-FileSearch *filesearch_run(const char *folder, const char *text, const char *patterns, int match_case, int hidden,
+// Case is ignored for ASCII letters unless match has FILESEARCH_MATCH_CASE (1,
+// so a flag for match case is it); with FILESEARCH_WHOLE_WORD a match is a whole
+// word, as the editor's find has it: no word character (an ASCII letter or digit,
+// an underscore, or any character outside ASCII) before it if it starts with
+// one, nor after it if it ends with one. Searching stops after max matches, or
+// as soon as *stop is set, from another thread.
+enum
+{
+    FILESEARCH_MATCH_CASE = 1,
+    FILESEARCH_WHOLE_WORD = 2
+};
+
+FileSearch *filesearch_run(const char *folder, const char *text, const char *patterns, int match, int hidden,
                            volatile int *stop, size_t max);
 void        filesearch_free(FileSearch *search);
 

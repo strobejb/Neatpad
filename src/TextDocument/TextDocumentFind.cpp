@@ -254,7 +254,7 @@ bool TextDocument::find_ascii_nocase(const tchar_t *text, uint32_t length, size_
 }
 
 TextPos TextDocument::filter_lines(const tchar_t *text, uint32_t length, bool matchcase, TextPos from, size_w bytes,
-								   const std::function<void(TextPos line_begin, TextPos line_next)> &found)
+								   const std::function<void(TextPos line_begin, TextPos line_next)> &found, bool wholeword)
 {
 	size_w    length_left = byte_length() - min_of(from.byte_offset, byte_length());
 	TextCoord last;
@@ -266,7 +266,7 @@ TextPos TextDocument::filter_lines(const tchar_t *text, uint32_t length, bool ma
 	if(!coord_from_pos(TextPos(from.byte_offset + min_of(bytes, length_left)), &last))
 		return from;
 
-	while(from < last.line_next && find_text(text, length, from, last.line_next, false, matchcase, &begin, &end))
+	while(from < last.line_next && find_text(text, length, from, last.line_next, false, matchcase, &begin, &end, wholeword))
 	{
 		coord_from_pos(begin, &line);
 		found(line.line_begin, line.line_next);
@@ -276,7 +276,61 @@ TextPos TextDocument::filter_lines(const tchar_t *text, uint32_t length, bool ma
 	return last.line_next;
 }
 
-bool TextDocument::find_text(const tchar_t *text, uint32_t length, TextPos from_pos, TextPos to_pos, bool backwards, bool matchcase, TextPos *match_begin, TextPos *match_end)
+//
+//	Whether a match is a whole word: no word character before it, if it starts
+//	with one, and none after it, if it ends with one
+//
+bool TextDocument::is_whole_word(const tchar_t *text, uint32_t length, TextPos begin, TextPos end)
+{
+	uint32_t unit;
+	uint32_t size;
+
+	if(is_word_unit((uint32_t)text[0]) && unit_before(begin.byte_offset, &unit, &size) && is_word_unit(unit))
+		return false;
+
+	// the unit after the match: the one before the end of the next unit
+	if(is_word_unit((uint32_t)text[length - 1]) && end.byte_offset + code_unit_size() <= byte_length() &&
+	   unit_before(end.byte_offset + code_unit_size(), &unit, &size) && is_word_unit(unit))
+		return false;
+
+	return true;
+}
+
+//
+//	Find text, and with wholeword go on past the matches that aren't whole
+//	words: forwards from a unit after the last one's start, or backwards to a
+//	unit before its end
+//
+bool TextDocument::find_text(const tchar_t *text, uint32_t length, TextPos from_pos, TextPos to_pos, bool backwards, bool matchcase, TextPos *match_begin, TextPos *match_end,
+							 bool wholeword)
+{
+	size_w unit = code_unit_size();
+
+	if(from_pos > to_pos)
+	{
+		TextPos tmp = from_pos;
+		from_pos = to_pos;
+		to_pos = tmp;
+	}
+
+	while(find_any(text, length, from_pos, to_pos, backwards, matchcase, match_begin, match_end))
+	{
+		if(!wholeword || is_whole_word(text, length, *match_begin, *match_end))
+			return true;
+
+		if(backwards)
+			to_pos = TextPos(match_end->byte_offset - unit);
+		else
+			from_pos = TextPos(match_begin->byte_offset + unit);
+
+		if(from_pos >= to_pos)
+			break;
+	}
+
+	return false;
+}
+
+bool TextDocument::find_any(const tchar_t *text, uint32_t length, TextPos from_pos, TextPos to_pos, bool backwards, bool matchcase, TextPos *match_begin, TextPos *match_end)
 {
 	const size_w chunkSize = 0x10000;
 

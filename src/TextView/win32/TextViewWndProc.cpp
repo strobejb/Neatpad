@@ -51,6 +51,7 @@ static const TextViewFind *FindFrom(const TEXTVIEWFIND *from, TextViewFind *to)
     to->backwards     = from->backwards != FALSE;
     to->wrap          = from->wrap != FALSE;
     to->matchcase     = from->matchcase != FALSE;
+    to->wholeword     = false;
     to->replace       = from->replace;
     to->replacelength = from->replacelength;
     return to;

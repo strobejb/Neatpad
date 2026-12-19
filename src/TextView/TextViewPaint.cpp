@@ -598,6 +598,26 @@ int	TextView::ApplySelection(TextLayout *layout, TextCoord *line, uint32_t nText
 }
 
 //
+//	Whether a match of the text ShowMatches was given, from begin to end in a
+//	line's text, is one: with whole words only, as TextDocument::find_text says
+//
+bool TextView::MatchIsWhole(const tchar_t *szText, int nTextLen, int begin, int end)
+{
+	if(!m_fWholeWord)
+		return true;
+
+	if(TextDocument::is_word_unit((uint32_t)m_sMatchText.front()) && begin > 0 &&
+	   TextDocument::is_word_unit((uint32_t)szText[begin - 1]))
+		return false;
+
+	if(TextDocument::is_word_unit((uint32_t)m_sMatchText.back()) && end < nTextLen &&
+	   TextDocument::is_word_unit((uint32_t)szText[end]))
+		return false;
+
+	return true;
+}
+
+//
 //	Colour each match of the text ShowMatches was given, left to right, as
 //	finding it would match it: unit for unit, or regardless of case
 //
@@ -619,7 +639,7 @@ void TextView::HighlightMatches(tchar_t *szText, int nTextLen, TextRun *attr)
 			memcmp(szText + i, m_sMatchText.data(), length * sizeof(tchar_t)) == 0 :
 			utf16_equal_nocase((const UTF16 *)(szText + i), (const UTF16 *)m_sMatchText.data(), length);
 
-		if(!match)
+		if(!match || !MatchIsWhole(szText, nTextLen, i, i + length))
 		{
 			i++;
 			continue;
@@ -677,7 +697,8 @@ void TextView::HighlightMatchesUtf8NoCase(tchar_t *szText, int nTextLen, TextRun
 		// a match starts with a character, never part way through one
 		bool first = k == 0 || starts[k - 1] != starts[k];
 
-		if(!first || !utf16_equal_nocase(&line[k], pattern.data(), patternLen))
+		if(!first || !utf16_equal_nocase(&line[k], pattern.data(), patternLen) ||
+		   !MatchIsWhole(szText, nTextLen, starts[k], starts[k + patternLen]))
 		{
 			k++;
 			continue;

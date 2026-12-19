@@ -26,7 +26,6 @@ struct FindInFiles
     GtkEditable     *entry;
     GtkEditable     *patterns;  // the files to search: "*.c, !build/"
     guint            typing;    // a search once the patterns' typing pauses
-    GtkToggleButton *match_case;
     GtkWidget       *results;   // in the folder panel while the bar's open: a summary above the matches
     GtkLabel        *summary;
     GtkListBox      *list;
@@ -47,13 +46,13 @@ typedef struct
     char        *folder;
     char        *text;
     char        *patterns;
-    gboolean     match_case;
+    guint        match; // NEATPAD_MATCH_*, which are FileSearch's FILESEARCH_*
     gboolean     hidden;
     volatile int stop;
 } Searching;
 
 //
-//	Searching, in a thread: each time the text or Match Case changes
+//	Searching, in a thread: each time the text or the search options change
 //
 static void searching_free(gpointer data)
 {
@@ -73,7 +72,7 @@ static void search_files(GTask *task, gpointer source, gpointer data, GCancellab
     (void)cancel;
 
     g_task_return_pointer(task,
-                          filesearch_run(searching->folder, searching->text, searching->patterns, searching->match_case,
+                          filesearch_run(searching->folder, searching->text, searching->patterns, searching->match,
                                          searching->hidden, &searching->stop, MATCHES_MAX),
                           (GDestroyNotify)filesearch_free);
 }
@@ -92,7 +91,7 @@ static void stop_searching(FindInFiles *files)
 static void show_matches(FindInFiles *files)
 {
     neatpad_text_view_show_matches(files->editor->view, gtk_editable_get_text(files->entry),
-                                   gtk_toggle_button_get_active(files->match_case), FALSE);
+                                   files->editor->match, FALSE);
 }
 
 static GtkWidget *file_row(const char *path)
@@ -280,7 +279,7 @@ static void search(FindInFiles *files)
     searching->folder     = g_strdup(files->folder);
     searching->text       = g_strdup(text);
     searching->patterns   = g_strdup(gtk_editable_get_text(files->patterns));
-    searching->match_case = gtk_toggle_button_get_active(files->match_case);
+    searching->match      = files->editor->match;
     searching->hidden     = settings.hidden_files;
     files->stop           = &searching->stop;
     files->cancel         = g_cancellable_new();
@@ -300,7 +299,6 @@ static void jump(FindInFiles *files)
     Editor                *editor = files->editor;
     const FileSearchMatch *match  = filesearch_match(files->found, (size_t)files->current);
     const char            *text   = gtk_editable_get_text(files->entry);
-    gboolean               cased  = gtk_toggle_button_get_active(files->match_case);
 
     files->jumping = FALSE;
 
@@ -313,7 +311,7 @@ static void jump(FindInFiles *files)
     }
 
     for (size_t i = 0; i <= match->nth; i++)
-        neatpad_text_view_find(editor->view, text, FALSE, cased);
+        neatpad_text_view_find(editor->view, text, FALSE, editor->match);
 
     show_matches(files);
 }
@@ -436,10 +434,11 @@ static void on_patterns_activate(GtkEntry *patterns, gpointer data)
     step(files, FALSE);
 }
 
-static void on_match_case(GtkToggleButton *button, gpointer data)
+// Match Case or Match Whole Word changed: the search again, while the bar's open
+void find_files_options_changed(FindInFiles *files)
 {
-    (void)button;
-    search(data);
+    if (files && gtk_search_bar_get_search_mode(files->bar))
+        search(files);
 }
 
 static void on_next(GtkSearchEntry *entry, gpointer data)
@@ -559,14 +558,14 @@ GtkWidget *files_bar(Editor *editor)
     GtkWidget    *patterns = gtk_entry_new();
     GtkWidget    *previous = gtk_button_new_from_icon_name("go-up-symbolic");
     GtkWidget    *next     = gtk_button_new_from_icon_name("go-down-symbolic");
-    GtkWidget    *matching = gtk_toggle_button_new_with_label("Aa");
+    GtkWidget    *matching = search_options(editor, 1);
     GtkWidget    *results  = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
     GtkWidget    *summary  = gtk_label_new("");
     GtkWidget    *scroll   = gtk_scrolled_window_new();
     GtkWidget    *list     = gtk_list_box_new();
     GtkSizeGroup *level    = gtk_size_group_new(GTK_SIZE_GROUP_VERTICAL);
 
-    // as the find bar: the entry, the arrows and Match Case, the close button
+    // as the find bar: the entry, the arrows and the search options, the close button
     // at the end
     gtk_widget_add_css_class(bar, "neatpad-bar");
     gtk_widget_set_size_request(entry, ENTRY_WIDTH, -1);
@@ -574,7 +573,6 @@ GtkWidget *files_bar(Editor *editor)
     gtk_search_entry_set_search_delay(GTK_SEARCH_ENTRY(entry), 300); // a search when typing pauses, as the patterns
     gtk_widget_set_tooltip_text(previous, "Previous Match");
     gtk_widget_set_tooltip_text(next, "Next Match");
-    gtk_widget_set_tooltip_text(matching, "Match Case");
     gtk_box_append(GTK_BOX(row), entry);
     gtk_box_append(GTK_BOX(row), previous);
     gtk_box_append(GTK_BOX(row), next);
@@ -627,7 +625,6 @@ GtkWidget *files_bar(Editor *editor)
     files->bar        = GTK_SEARCH_BAR(bar);
     files->entry      = GTK_EDITABLE(entry);
     files->patterns   = GTK_EDITABLE(patterns);
-    files->match_case = GTK_TOGGLE_BUTTON(matching);
     files->results    = g_object_ref_sink(results);
     files->summary    = GTK_LABEL(summary);
     files->list       = GTK_LIST_BOX(list);
@@ -643,7 +640,6 @@ GtkWidget *files_bar(Editor *editor)
     g_signal_connect(next, "clicked", G_CALLBACK(on_next_clicked), files);
     g_signal_connect(patterns, "changed", G_CALLBACK(on_patterns_changed), files);
     g_signal_connect(patterns, "activate", G_CALLBACK(on_patterns_activate), files);
-    g_signal_connect(matching, "toggled", G_CALLBACK(on_match_case), files);
     g_signal_connect(close, "clicked", G_CALLBACK(on_close_clicked), files);
     g_signal_connect(list, "row-activated", G_CALLBACK(on_row_activated), files);
     g_signal_connect(bar, "notify::search-mode-enabled", G_CALLBACK(on_mode), files);

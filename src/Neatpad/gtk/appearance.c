@@ -186,6 +186,8 @@ const char app_css[] = ".style-switcher { margin: 6px 0; }"
                                 // the document's information: the folder under the name isn't
                                 // bold, as the button's label would be
                                 ".info-heading .dim-label { font-weight: normal; }"
+                                // the search options' button, while one is on
+                                ".search-options.options-on > button { color: @accent_color; }"
                                 // the encodings' separators, as a menu's between its sections
                                 ".info-encodings popover listview > header { padding: 0; min-height: 0; }"
                                 ".info-encodings popover listview > header > separator { margin: 6px 0; }"

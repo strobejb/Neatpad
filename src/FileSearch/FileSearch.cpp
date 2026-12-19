@@ -12,6 +12,7 @@
 #include "Glob.h"
 
 #include <algorithm>
+#include <ctype.h>
 #include <filesystem>
 #include <fstream>
 #include <string.h>
@@ -242,9 +243,26 @@ bool pattern_matches(std::string pattern, const std::string &path)
     return glob(pattern.c_str(), path.c_str() + (name == std::string::npos ? 0 : name + 1), true, true);
 }
 
+// A word character, as TextDocument::is_word_unit has it for UTF-8
+bool is_word(char c)
+{
+    unsigned char unit = (unsigned char)c;
+
+    return unit >= 0x80 || unit == '_' || isalnum(unit);
+}
+
+// Whether a match from at to at + length in a line is a whole word
+bool whole_word(const std::string &line, size_t at, size_t length, const std::string &typed)
+{
+    if (is_word(typed.front()) && at > 0 && is_word(line[at - 1]))
+        return false;
+
+    return !(is_word(typed.back()) && at + length < line.size() && is_word(line[at + length]));
+}
+
 // The matches in one file's text; false once there are max of them
 bool search_text(FileSearch *search, size_t path, const std::string &text, const std::string &typed, bool match_case,
-                 size_t max)
+                 bool whole_words, size_t max)
 {
     auto same = [match_case](char a, char b) {
         return match_case ? a == b : lower(a) == lower(b);
@@ -269,6 +287,13 @@ bool search_text(FileSearch *search, size_t path, const std::string &text, const
 
             if (at == line.end())
                 break;
+
+            // part of a word: the next match may start inside it
+            if (whole_words && !whole_word(line, (size_t)(at - line.begin()), typed.size(), typed))
+            {
+                ++at;
+                continue;
+            }
 
             if (search->found.size() >= max)
             {
@@ -333,7 +358,7 @@ int filesearch_wanted(const char *patterns, const char *path)
     return !includes || included;
 }
 
-FileSearch *filesearch_run(const char *folder, const char *text, const char *patterns, int match_case, int hidden,
+FileSearch *filesearch_run(const char *folder, const char *text, const char *patterns, int match, int hidden,
                            volatile int *stop, size_t max)
 {
     FileSearch *search = new FileSearch;
@@ -362,7 +387,8 @@ FileSearch *filesearch_run(const char *folder, const char *text, const char *pat
         std::string contents;
 
         if (read_text(root / path_of(search->paths[i].c_str()), contents) &&
-            !search_text(search, i, contents, text, match_case != 0, max))
+            !search_text(search, i, contents, text, (match & FILESEARCH_MATCH_CASE) != 0,
+                         (match & FILESEARCH_WHOLE_WORD) != 0, max))
             break;
     }
 

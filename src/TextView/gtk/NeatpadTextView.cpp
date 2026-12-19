@@ -847,8 +847,7 @@ void neatpad_text_view_index_file(NeatpadTextView *view, gboolean index)
     view_of(view)->IndexFile(index != FALSE);
 }
 
-NeatpadFindResult neatpad_text_view_find(NeatpadTextView *view, const char *text, gboolean backwards,
-                                         gboolean match_case)
+NeatpadFindResult neatpad_text_view_find(NeatpadTextView *view, const char *text, gboolean backwards, guint match)
 {
     TextViewFind find = {};
 
@@ -858,7 +857,8 @@ NeatpadFindResult neatpad_text_view_find(NeatpadTextView *view, const char *text
     find.length    = (uint32_t)strlen(text);
     find.backwards = backwards != FALSE;
     find.wrap      = true;
-    find.matchcase = match_case != FALSE;
+    find.matchcase = (match & NEATPAD_MATCH_CASE) != 0;
+    find.wholeword = (match & NEATPAD_MATCH_WHOLE_WORD) != 0;
 
     switch (view_of(view)->FindText(&find))
     {
@@ -873,8 +873,8 @@ NeatpadFindResult neatpad_text_view_find(NeatpadTextView *view, const char *text
     }
 }
 
-guint64 neatpad_text_view_replace(NeatpadTextView *view, const char *text, const char *replacement,
-                                  gboolean match_case, gboolean all)
+guint64 neatpad_text_view_replace(NeatpadTextView *view, const char *text, const char *replacement, guint match,
+                                  gboolean all)
 {
     TextViewFind find = {};
 
@@ -882,7 +882,8 @@ guint64 neatpad_text_view_replace(NeatpadTextView *view, const char *text, const
 
     find.text          = text;
     find.length        = (uint32_t)strlen(text);
-    find.matchcase     = match_case != FALSE;
+    find.matchcase     = (match & NEATPAD_MATCH_CASE) != 0;
+    find.wholeword     = (match & NEATPAD_MATCH_WHOLE_WORD) != 0;
     find.replace       = replacement;
     find.replacelength = (uint32_t)strlen(replacement);
 
@@ -907,7 +908,7 @@ void neatpad_text_view_set_long_line(NeatpadTextView *view, guint column)
     gtk_widget_queue_draw(GTK_WIDGET(view));
 }
 
-void neatpad_text_view_show_matches(NeatpadTextView *view, const char *text, gboolean match_case, gboolean filter)
+void neatpad_text_view_show_matches(NeatpadTextView *view, const char *text, guint match, gboolean filter)
 {
     TextViewFind find = {};
 
@@ -915,7 +916,8 @@ void neatpad_text_view_show_matches(NeatpadTextView *view, const char *text, gbo
 
     find.text      = text;
     find.length    = text ? (uint32_t)strlen(text) : 0;
-    find.matchcase = match_case != FALSE;
+    find.matchcase = (match & NEATPAD_MATCH_CASE) != 0;
+    find.wholeword = (match & NEATPAD_MATCH_WHOLE_WORD) != 0;
 
     view_of(view)->ShowMatches(find.length ? &find : 0, filter != FALSE);
     gtk_widget_queue_draw(GTK_WIDGET(view));

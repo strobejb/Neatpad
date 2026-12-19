@@ -2180,6 +2180,53 @@ void textdocument_save_keeps_the_files_other_streams()
 }
 #endif
 
+void textdocument_finds_whole_words()
+{
+    const DocTestEncoding encodings[] = { DOC_ASCII, DOC_UTF16LE_BOM };
+
+    for(size_t e = 0; e < sizeof(encodings) / sizeof(encodings[0]); e++)
+    {
+        TextDocument doc;
+        seqfilechar  path[TEST_PATH_MAX];
+        TextPos      begin;
+        TextPos      end;
+        size_w       unit = encodings[e] == DOC_UTF16LE_BOM ? 2 : 1;
+        size_w       match;
+        size_w       length;
+
+        //                                 0         1         2         3
+        //                                 0123456789012345678901234567890123
+        CHECK(write_textdocument_file("concat cat_x cats (cat) Cat cat", encodings[e], path));
+        CHECK(doc.init(path));
+
+        // forwards, past the matches inside words
+        CHECK(doc.find_text(TSTR("cat"), 3, TextPos(0), TextPos(doc.byte_length()), false, true, &begin, &end, true));
+        CHECK(begin.byte_offset == 19 * unit && end.byte_offset == 22 * unit);
+        CHECK(doc.find_text(TSTR("cat"), 3, end, TextPos(doc.byte_length()), false, true, &begin, &end, true));
+        CHECK(begin.byte_offset == 28 * unit);
+
+        // backwards, and regardless of case
+        CHECK(doc.find_text(TSTR("cat"), 3, TextPos(0), TextPos(27 * unit), true, false, &begin, &end, true));
+        CHECK(begin.byte_offset == 24 * unit);
+
+        // a match ending in punctuation can be followed by anything
+        CHECK(doc.find_text(TSTR("(ca"), 3, TextPos(0), TextPos(doc.byte_length()), false, true, &begin, &end, true) == false);
+        CHECK(doc.find_text(TSTR("cat)"), 4, TextPos(0), TextPos(doc.byte_length()), false, true, &begin, &end, true));
+        CHECK(begin.byte_offset == 19 * unit);
+
+        // as before without whole words
+        CHECK(doc_find(doc, TSTR("cat"), 3, 0, doc.byte_length(), false, true, &match, &length));
+        CHECK(match == 3 * unit);
+
+        // only whole words replaced
+        CHECK(doc.replace_all(TSTR("cat"), 3, false, TSTR("dog"), 3, true) == 3);
+        CHECK(read_document(doc) == TSTR("concat cat_x cats (dog) dog dog"));
+
+        doc.clear();
+        delete_file(path);
+    }
+}
+
 void textdocument_replaces_every_match_in_one_undo_step()
 {
     TextDocument doc;
@@ -2417,6 +2464,7 @@ const test_case tests[] =
     { "textdocument_edits_by_coord", textdocument_edits_by_coord },
     { "textdocument_change_excludes_header", textdocument_change_excludes_header },
     { "textdocument_find_text_searches_raw_sequence", textdocument_find_text_searches_raw_sequence },
+    { "textdocument_finds_whole_words", textdocument_finds_whole_words },
     { "textdocument_find_text_matches_ascii_case_insensitive", textdocument_find_text_matches_ascii_case_insensitive },
     { "textdocument_find_text_matches_unicode_case_insensitive_across_encodings", textdocument_find_text_matches_unicode_case_insensitive_across_encodings },
     { "textdocument_find_text_converts_query_to_document_encoding", textdocument_find_text_converts_query_to_document_encoding },

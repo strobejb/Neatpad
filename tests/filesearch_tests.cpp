@@ -184,6 +184,25 @@ void filesearch_searches_ignored_files_last()
     fs::remove_all(folder);
 }
 
+void filesearch_finds_whole_words()
+{
+    fs::path    folder = make_folder({{"a.txt", "concat cat_x (cat) Cat caf\xc3\xa9" "cat\n"}});
+    FileSearch *found  = search(folder, "cat", FILESEARCH_WHOLE_WORD);
+
+    // not within words, nor next to a character outside ASCII; regardless of case
+    CHECK(filesearch_count(found) == 2);
+    CHECK(described(found, 0) == "a.txt:0:0:concat cat_x ([cat]) Cat caf\xc3\xa9" "cat");
+    CHECK(described(found, 1) == "a.txt:0:1:concat cat_x (cat) [Cat] caf\xc3\xa9" "cat");
+    filesearch_free(found);
+
+    // and with its case
+    found = search(folder, "cat", FILESEARCH_WHOLE_WORD | FILESEARCH_MATCH_CASE);
+    CHECK(filesearch_count(found) == 1);
+    filesearch_free(found);
+
+    fs::remove_all(folder);
+}
+
 const test_case tests[] =
 {
     { "filesearch_finds_text_in_every_file", filesearch_finds_text_in_every_file },
@@ -193,6 +212,7 @@ const test_case tests[] =
     { "filesearch_wants_files_by_pattern", filesearch_wants_files_by_pattern },
     { "filesearch_searches_only_the_files_wanted", filesearch_searches_only_the_files_wanted },
     { "filesearch_searches_ignored_files_last", filesearch_searches_ignored_files_last },
+    { "filesearch_finds_whole_words", filesearch_finds_whole_words },
 };
 }
 

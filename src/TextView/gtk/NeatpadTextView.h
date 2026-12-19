@@ -97,6 +97,14 @@ gboolean neatpad_text_view_get_doc_stats(NeatpadTextView *view, NeatpadDocStats 
 void neatpad_text_view_get_index_info(NeatpadTextView *view, guint *percent, gboolean *indexing, guint64 *lines);
 void neatpad_text_view_index_file(NeatpadTextView *view, gboolean index);
 
+// How find, replace and show_matches match: NEATPAD_MATCH_CASE (TRUE, so a
+// gboolean for match case is one) and NEATPAD_MATCH_WHOLE_WORD, or 0
+enum
+{
+    NEATPAD_MATCH_CASE       = 1,
+    NEATPAD_MATCH_WHOLE_WORD = 2
+};
+
 // Find text from the caret, wrapping round the end, and select it
 typedef enum
 {
@@ -105,12 +113,11 @@ typedef enum
     NEATPAD_FIND_WRAPPED
 } NeatpadFindResult;
 
-NeatpadFindResult neatpad_text_view_find(NeatpadTextView *view, const char *text, gboolean backwards,
-                                         gboolean match_case);
+NeatpadFindResult neatpad_text_view_find(NeatpadTextView *view, const char *text, gboolean backwards, guint match);
 
 // Replace the selection if it's a match for text, or every match: how many
-guint64 neatpad_text_view_replace(NeatpadTextView *view, const char *text, const char *replacement,
-                                  gboolean match_case, gboolean all);
+guint64 neatpad_text_view_replace(NeatpadTextView *view, const char *text, const char *replacement, guint match,
+                                  gboolean all);
 
 // Line endings in the selection, or the whole document, made one kind: TXL_CRLF,
 // TXL_LF or TXL_CR, or 0 for the document's own (normalizing them). FALSE if
@@ -124,7 +131,7 @@ void neatpad_text_view_set_long_line(NeatpadTextView *view, guint column);
 // shows only the lines that match, with context lines round them, read-only,
 // found in the background. Saving and the document's details are still the
 // whole document's.
-void neatpad_text_view_show_matches(NeatpadTextView *view, const char *text, gboolean match_case, gboolean filter);
+void neatpad_text_view_show_matches(NeatpadTextView *view, const char *text, guint match, gboolean filter);
 
 // Lines shown before and after each filtered match: 0 for matches only
 void neatpad_text_view_set_filter_context(NeatpadTextView *view, guint lines);
