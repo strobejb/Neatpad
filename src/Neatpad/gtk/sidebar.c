@@ -115,6 +115,30 @@ static GListModel *child_model(gpointer item, gpointer data)
     return folder_model(data, file_of(info));
 }
 
+// A file's symbolic icon, from the icon theme, as its type gives it. Only
+// symbolic ones, which take the text's colour: a type the theme has none for
+// (XML, in Adwaita) is a plain page, not another theme's coloured icon.
+static void set_symbolic_icon(GtkImage *image, GFileInfo *info)
+{
+    GIcon             *given = g_file_info_get_symbolic_icon(info);
+    GPtrArray         *names = g_ptr_array_new();
+    const char *const *all   = G_IS_THEMED_ICON(given) ? g_themed_icon_get_names(G_THEMED_ICON(given)) : 0;
+    GIcon             *icon;
+
+    for (size_t i = 0; all && all[i]; i++)
+    {
+        if (g_str_has_suffix(all[i], "-symbolic"))
+            g_ptr_array_add(names, (gpointer)all[i]);
+    }
+
+    g_ptr_array_add(names, "text-x-generic-symbolic");
+    icon = g_themed_icon_new_from_names((char **)names->pdata, (int)names->len);
+    gtk_image_set_from_gicon(image, icon);
+
+    g_object_unref(icon);
+    g_ptr_array_free(names, TRUE);
+}
+
 //
 //	Each row: an expander for a folder, its icon and its name. An open folder
 //	shows an open folder's icon, and the folders the window's file is in are
@@ -137,7 +161,7 @@ static void show_icon(Sidebar *sidebar, GtkTreeExpander *expander)
     if (is_folder(info) && gtk_tree_list_row_get_expanded(row))
         gtk_image_set_from_icon_name(GTK_IMAGE(icon), "folder-open-symbolic");
     else
-        gtk_image_set_from_gicon(GTK_IMAGE(icon), g_file_info_get_symbolic_icon(info));
+        set_symbolic_icon(GTK_IMAGE(icon), info);
 
     if (on_path)
         gtk_widget_add_css_class(box, "on-path");
