@@ -203,16 +203,34 @@ static GtkWidget *store_row(Editor *editor, RecoveryStore *store)
     return row;
 }
 
-// Open Folder, at the top of the recent files
+// Open Folder, at the top of the recent files, with its shortcut at the
+// right, as a menu shows one
 static GtkWidget *open_folder_row(void)
 {
-    GtkWidget *row   = gtk_list_box_row_new();
-    GtkWidget *box   = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
-    GtkWidget *label = gtk_label_new("Open Folder\xe2\x80\xa6");
+    GtkWidget       *row      = gtk_list_box_row_new();
+    GtkWidget       *box      = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+    GtkWidget       *label    = gtk_label_new("Open Folder\xe2\x80\xa6");
+    GtkApplication  *app      = GTK_APPLICATION(g_application_get_default());
+    char           **accels   = gtk_application_get_accels_for_action(app, "win.open-folder");
+    guint            key      = 0;
+    GdkModifierType  modifier = 0;
 
     gtk_label_set_xalign(GTK_LABEL(label), 0);
+    gtk_widget_set_hexpand(label, TRUE);
     gtk_box_append(GTK_BOX(box), gtk_image_new_from_icon_name("folder-open-symbolic"));
     gtk_box_append(GTK_BOX(box), label);
+
+    if (accels[0] && gtk_accelerator_parse(accels[0], &key, &modifier))
+    {
+        char      *keys     = gtk_accelerator_get_label(key, modifier);
+        GtkWidget *shortcut = gtk_label_new(keys);
+
+        gtk_widget_add_css_class(shortcut, "dim-label");
+        gtk_box_append(GTK_BOX(box), shortcut);
+        g_free(keys);
+    }
+
+    g_strfreev(accels);
     gtk_widget_set_margin_top(box, 4);
     gtk_widget_set_margin_bottom(box, 4);
     gtk_list_box_row_set_child(GTK_LIST_BOX_ROW(row), box);

@@ -197,6 +197,12 @@ char *display_folder(GFile *file)
     return folder;
 }
 
+// One of the window's own actions, to enable or disable
+static GSimpleAction *window_action(Editor *editor, const char *name)
+{
+    return G_SIMPLE_ACTION(g_action_map_lookup_action(G_ACTION_MAP(editor->window), name));
+}
+
 void update_title(Editor *editor)
 {
     gboolean modified = neatpad_text_view_get_modified(editor->view);
@@ -204,6 +210,7 @@ void update_title(Editor *editor)
     char    *title    = g_strdup_printf("%s%s", modified ? "\xe2\x80\xa2 " : "", name);
     char    *folder   = editor->file ? display_folder(editor->file) : g_strdup("");
 
+    g_simple_action_set_enabled(window_action(editor, "discard"), modified);
     adw_window_title_set_title(editor->title, title);
     adw_window_title_set_subtitle(editor->title, folder);
     gtk_window_set_title(editor->window, title);
@@ -263,26 +270,8 @@ static void on_banner_clicked(AdwBanner *banner, gpointer data)
         unless_discarding(editor, "Follow File?", "_Follow", follow_now);
     else if (editor->notice == NOTICE_FOLLOWING)
         reload_now(editor);
-    else if (editor->notice == NOTICE_RECOVERED_UNTITLED || editor->notice == NOTICE_RESTORED_UNTITLED)
-    {
-        neatpad_text_view_new_file(editor->view);
-        recovery_reset(editor->recovery);
-        choose_syntax(editor);
-        hide_notice(editor);
-        update_title(editor);
-        update_status(editor);
-    }
-    else if (editor->file && !g_file_query_exists(editor->file, 0))
-    {
-        toast(editor, "The saved file is unavailable. Your recovered changes are still open.");
-    }
-    else if (editor->file)
-    {
-        GFile *file = g_object_ref(editor->file);
-
-        load(editor, file);
-        g_object_unref(file);
-    }
+    else
+        discard_now(editor);
 }
 
 // The status bar has a line above it when the find or go-to bar is open
@@ -329,11 +318,6 @@ static void action_close(GSimpleAction *action, GVariant *parameter, gpointer da
 //	then shown and hidden with F9. Settings remember the last folder, to come
 //	back as Neatpad starts.
 //
-static GSimpleAction *window_action(Editor *editor, const char *name)
-{
-    return G_SIMPLE_ACTION(g_action_map_lookup_action(G_ACTION_MAP(editor->window), name));
-}
-
 void set_folder(Editor *editor, GFile *folder, gboolean shown)
 {
     sidebar_set_folder(editor->sidebar, folder);
@@ -518,6 +502,7 @@ static void on_sidebar_close(gpointer data)
 }
 
 static const GActionEntry window_actions[] = {
+    {"new", action_new, 0, 0, 0, {0}},
     {"new-window", action_new_window, 0, 0, 0, {0}},
     {"open", action_open, 0, 0, 0, {0}},
     {"open-recent", action_open_recent, "s", 0, 0, {0}},
@@ -525,6 +510,7 @@ static const GActionEntry window_actions[] = {
     {"convert-line-endings", action_convert_line_endings, "s", 0, 0, {0}},
     {"save", action_save, 0, 0, 0, {0}},
     {"save-as", action_save_as, 0, 0, 0, {0}},
+    {"discard", action_discard, 0, 0, 0, {0}},
     {"find", action_find, 0, 0, 0, {0}},
     {"replace", action_replace, 0, 0, 0, {0}},
     {"find-next", action_find_next, 0, 0, 0, {0}},
@@ -575,10 +561,12 @@ static GMenuModel *primary_menu(void)
     g_menu_append(window, "_New Window", "win.new-window");
     g_menu_append(file, "_Save", "win.save");
     g_menu_append(file, "Save _As\xe2\x80\xa6", "win.save-as");
+    g_menu_append(file, "_Discard Changes\xe2\x80\xa6", "win.discard");
     g_menu_append(file, "_Follow File", "win.follow");
     g_menu_append(search, "_Find\xe2\x80\xa6", "win.find");
     g_menu_append(search, "_Replace\xe2\x80\xa6", "win.replace");
     g_menu_append(search, "_Go to Line\xe2\x80\xa6", "win.go-to-line");
+    g_menu_append(search, "Find in F_iles\xe2\x80\xa6", "win.find-in-files");
     // Document: the status bar panes' menus, here too for when the status bar
     // is hidden
     g_menu_append_submenu(document, "_Line Endings", endings);

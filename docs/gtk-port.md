@@ -264,7 +264,8 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
     files (GNOME's list, those Neatpad opened or saved), each with its folder and a button to remove it, as Text
     Editor shows them. The main menu has Find, Replace and Go to Line in a
     section. The view has a context menu as on Win32, without its two edit-control items that do nothing.
-    Replace is a second row in the find bar; Go to Line (Ctrl+I, as Text Editor) is a bar of its own.
+    Replace is a second row in the find bar; Go to Line (Ctrl+G, as on Win32, or Ctrl+I, as Text Editor) is a bar
+    of its own. Ctrl+N is a new document in the window, as Win32's New, and Ctrl+Shift+N a new window.
   - **Done:** the style and preferences. The text takes the colours of GtkSourceView's Adwaita and Adwaita Dark
     schemes (`neatpad_text_view_set_scheme`), with the selection in the accent colour (libadwaita 1.6; Adwaita
     blue before), and follows libadwaita's style. The main menu starts with a style switcher (follow the system,
@@ -278,7 +279,9 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
     pause (1.5 seconds, or 10 at most), and before a save replaces what it refers to. A store is locked (`flock`)
     while a window has it, and marked `clean` when there's nothing to restore. With Restore Session (on by
     default) a window closes with its unsaved changes kept as a session, as Win32 Neatpad and GNOME Text Editor do.
-    Without it, closing asks to save or discard. A file's kept changes come back as it opens, however it's opened.
+    Without it, closing asks to save or discard. Discard Changes (the main menu, as Text Editor's) goes back to
+    the file as saved, or an empty document, and drops what was kept. A file's kept changes come back as it opens,
+    however it's opened.
     Started without files, Neatpad opens the document last worked on: the newest of the kept changes and the recent
     files. Started with files, it opens just those. Unsaved documents the recent files don't bring back (untitled,
     or for a file not listed) head the recent list, to restore or discard.
@@ -347,7 +350,9 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
     changes, and Ctrl+click opens it in a window of its own (a folder, in a new window's panel); the window's file is highlighted, and the folders it's
     in have their icons in the panel's text colour. An open folder shows an open folder's icon. A row's context menu (a right
     click, or its ⋮ button, shown as the pointer is over it) makes a new file (and opens it) or folder in a folder, opens a file here or in a new window, opens a folder in
-    Files or shows a file there (Ctrl+Alt+R shows the window's file), and copies the path. It sits
+    Files or shows a file there (Ctrl+Alt+R shows the window's file), and copies the path. The panel's own
+    menu is the open folder's, its sections in the same order, with Go to File and Find in Files above them and
+    the panel's own commands below. It sits
     between the header bar and the status bar, in a `GtkPaned` whose splitter sizes it (libadwaita's split views
     can't be dragged), its background the window's colour, as the header bar's and the status bar's, and its text and icons the line numbers' colour,
     unless the palette gives `sidebar` and `sidebar-text` (GitHub's is a shade of its text's background). F9 or the
@@ -360,7 +365,9 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
     tree's place, and closing it brings the tree back (and hides the panel again if it was hidden). Enter and the
     arrows go to the next or previous match, opening its file. `src/FileSearch/FileSearch.cpp`, portable too,
     searches the files on disk in a thread: UTF-8, ASCII and UTF-16 with a byte-order mark, not binary files or
-    ones over 32 MB, at most 2000 matches. Settings keep the folder, its width and
+    ones over 32 MB, at most 2000 matches. Both list what `.gitignore` leaves out last and dimmed, Find in Files under a heading of
+    its own, rather than hiding it. They apply `.gitignore`s as git does: each in its folder, those of the
+    repository the folder is in above it, and in a repository inside it (a folder with `.git`) only its own. Settings keep the folder, its width and
     whether it's shown, for the next start.
   - **Done:** CMake installs the app: `neatpad`, its desktop entry, its AppStream data
     (`net.catch22.Neatpad.metainfo.xml`, in `src/Neatpad/gtk`) and its icon. ctest checks the entry and the

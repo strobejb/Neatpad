@@ -9,6 +9,12 @@
         <property name="title">General</property>
         <child>
           <object class="AdwShortcutsItem">
+            <property name="title">New Document</property>
+            <property name="action-name">win.new</property>
+          </object>
+        </child>
+        <child>
+          <object class="AdwShortcutsItem">
             <property name="title">New Window</property>
             <property name="action-name">win.new-window</property>
           </object>

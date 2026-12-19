@@ -145,6 +145,8 @@ const char app_css[] = ".style-switcher { margin: 6px 0; }"
                                 ".neatpad-folder .neatpad-results list { background: none; color: inherit; }"
                                 ".neatpad-results .summary { padding: 6px 12px; }"
                                 ".neatpad-results .file-row { margin-top: 6px; }"
+                                ".neatpad-results .ignored-heading { margin-top: 12px; }"
+                                ".neatpad-results .ignored, .neatpad-goto .ignored { opacity: 0.6; }"
                                 // a row's menu button: there while the pointer is over it, or
                                 // it's the window's file (touch has no hover). It fills the
                                 // row's height without making it taller, and over it only it

@@ -133,6 +133,120 @@ void filefinder_finds_the_best_first()
     fs::remove_all(folder);
 }
 
+// The paths read, each with a '!' after it if it's ignored
+std::vector<std::string> ignored_of(FileList *list)
+{
+    std::vector<std::string> paths;
+
+    for(size_t i = 0; i < filelist_count(list); i++)
+        paths.push_back(std::string(filelist_path(list, i)) + (filelist_ignored(list, i) ? "!" : ""));
+
+    std::sort(paths.begin(), paths.end());
+    return paths;
+}
+
+void filefinder_marks_what_gitignore_lists()
+{
+    fs::path folder = make_folder({"a.c", "a.o", "build/b.c", "build/deep/c.c", "src/build/d.c", "src/gen/e.c",
+                                   "src/keep.o", "top.log", "src/top.log", "src/win32/f.c", "x/Win32/g.c"});
+
+    // with a byte-order mark, CRLF, comments, and a folder taken back
+    std::ofstream(folder / ".gitignore", std::ios::binary)
+        << "\xef\xbb\xbf# outputs\r\nbuild/\r\n*.o\r\n!src/keep.o\r\n\r\n/top.log\r\n"
+        << "src/**/gen/\r\nWin32/\r\n!src/**/win32/\r\n";
+
+    FileList *list = filelist_read(folder.u8string().c_str(), 0, 0, 100);
+
+    std::vector<std::string> expected = {"a.c", "a.o!", "build/b.c!", "build/deep/c.c!", "src/build/d.c!",
+                                         "src/gen/e.c!", "src/keep.o", "src/top.log", "src/win32/f.c",
+                                         "top.log!", "x/Win32/g.c!"};
+
+    CHECK(ignored_of(list) == expected);
+
+    // matched last, however well
+    size_t best[16];
+    size_t count = filelist_match(list, "c", best, 16);
+
+    CHECK(count > 2 && !filelist_ignored(list, best[0]) && filelist_ignored(list, best[count - 1]));
+    filelist_free(list);
+    fs::remove_all(folder);
+}
+
+void write_file(const fs::path &path, const char *text)
+{
+    fs::create_directories(path.parent_path());
+    std::ofstream(path, std::ios::binary) << text;
+}
+
+void filefinder_applies_gitignores_in_folders()
+{
+    fs::path folder = make_folder({"a.tmp", "t/a.tmp", "t/b.c", "t/deep/c.tmp", "t/deep/keep.c", "u/keep.c"});
+
+    // a folder's rules apply in it only, a deeper one's over a higher one's
+    write_file(folder / ".gitignore", "keep.c\n");
+    write_file(folder / "t" / ".gitignore", "*.tmp\n/b.c\n");
+    write_file(folder / "t" / "deep" / ".gitignore", "!keep.c\n");
+
+    FileList *list = filelist_read(folder.u8string().c_str(), 0, 0, 100);
+
+    CHECK(ignored_of(list) == std::vector<std::string>({"a.tmp", "t/a.tmp!", "t/b.c!", "t/deep/c.tmp!",
+                                                         "t/deep/keep.c", "u/keep.c!"}));
+    filelist_free(list);
+    fs::remove_all(folder);
+}
+
+void filefinder_applies_the_repositorys_gitignores_above()
+{
+    fs::path top = make_folder({"src/a.c", "src/a.o", "src/gen/b.c", "src/sub/c.c", "src/sub/d.log"});
+
+    // opened at src/sub, in a repository whose top is above it
+    fs::create_directories(top / ".git");
+    write_file(top / ".gitignore", "*.o\n/src/gen/\n");
+    write_file(top / "src" / ".gitignore", "sub/*.log\n");
+
+    FileList *list = filelist_read((top / "src").u8string().c_str(), 0, 0, 100);
+
+    CHECK(ignored_of(list) == std::vector<std::string>({"a.c", "a.o!", "gen/b.c!", "sub/c.c", "sub/d.log!"}));
+    filelist_free(list);
+
+    list = filelist_read((top / "src" / "sub").u8string().c_str(), 0, 0, 100);
+    CHECK(ignored_of(list) == std::vector<std::string>({"c.c", "d.log!"}));
+    filelist_free(list);
+    fs::remove_all(top);
+}
+
+void filefinder_applies_each_repositorys_own_gitignore()
+{
+    // a folder of repositories, none of its own, and one inside another
+    fs::path folder = make_folder({"one/build/a.c", "one/b.c", "two/build/c.c", "two/d.log", "two/lib/build/e.c",
+                                   "two/lib/f.log", "loose/build/g.c"});
+
+    fs::create_directories(folder / "one" / ".git");
+    fs::create_directories(folder / "two" / ".git");
+    fs::create_directories(folder / "two" / "lib" / ".git");
+    write_file(folder / "one" / ".gitignore", "build/\n");
+    write_file(folder / "two" / ".gitignore", "*.log\n");
+    write_file(folder / "two" / "lib" / ".gitignore", "build/\n");
+
+    FileList *list = filelist_read(folder.u8string().c_str(), 0, 0, 100);
+
+    CHECK(ignored_of(list) == std::vector<std::string>({"loose/build/g.c", "one/b.c", "one/build/a.c!",
+                                                         "two/build/c.c", "two/d.log!", "two/lib/build/e.c!",
+                                                         "two/lib/f.log"}));
+    filelist_free(list);
+    fs::remove_all(folder);
+}
+
+void filefinder_reads_without_gitignore()
+{
+    fs::path  folder = make_folder({"build/a.c"});
+    FileList *list   = filelist_read(folder.u8string().c_str(), 0, 0, 100);
+
+    CHECK(filelist_count(list) == 1 && !filelist_ignored(list, 0));
+    filelist_free(list);
+    fs::remove_all(folder);
+}
+
 const test_case tests[] =
 {
     { "filefinder_scores_letters_in_order", filefinder_scores_letters_in_order },
@@ -141,6 +255,11 @@ const test_case tests[] =
     { "filefinder_reads_a_folder", filefinder_reads_a_folder },
     { "filefinder_stops_when_asked", filefinder_stops_when_asked },
     { "filefinder_finds_the_best_first", filefinder_finds_the_best_first },
+    { "filefinder_marks_what_gitignore_lists", filefinder_marks_what_gitignore_lists },
+    { "filefinder_applies_gitignores_in_folders", filefinder_applies_gitignores_in_folders },
+    { "filefinder_applies_the_repositorys_gitignores_above", filefinder_applies_the_repositorys_gitignores_above },
+    { "filefinder_applies_each_repositorys_own_gitignore", filefinder_applies_each_repositorys_own_gitignore },
+    { "filefinder_reads_without_gitignore", filefinder_reads_without_gitignore },
 };
 }
 

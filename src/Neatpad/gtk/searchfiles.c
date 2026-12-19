@@ -157,11 +157,29 @@ static GtkWidget *match_row(const FileSearchMatch *match, int index)
     return row;
 }
 
-// The matches found, under their files, and how many there are
+// Above the files .gitignore lists, which come last
+static GtkWidget *ignored_row(void)
+{
+    GtkWidget *row   = gtk_list_box_row_new();
+    GtkWidget *label = gtk_label_new("Ignored by .gitignore");
+
+    gtk_label_set_xalign(GTK_LABEL(label), 0);
+    gtk_widget_add_css_class(label, "dim-label");
+    gtk_widget_add_css_class(label, "caption-heading");
+    gtk_list_box_row_set_child(GTK_LIST_BOX_ROW(row), label);
+    gtk_list_box_row_set_activatable(GTK_LIST_BOX_ROW(row), FALSE);
+    gtk_list_box_row_set_selectable(GTK_LIST_BOX_ROW(row), FALSE);
+    gtk_widget_add_css_class(row, "ignored-heading");
+    return row;
+}
+
+// The matches found, under their files, and how many there are; those in
+// files .gitignore lists last, under a heading of their own, dimmed
 static void list_matches(FindInFiles *files)
 {
-    size_t      count = files->found ? filesearch_count(files->found) : 0;
-    const char *last  = 0;
+    size_t      count   = files->found ? filesearch_count(files->found) : 0;
+    const char *last    = 0;
+    gboolean    ignored = FALSE;
     char       *summary;
 
     gtk_list_box_remove_all(files->list);
@@ -172,9 +190,23 @@ static void list_matches(FindInFiles *files)
         const FileSearchMatch *match = filesearch_match(files->found, i);
         GtkWidget             *row   = match_row(match, (int)i);
 
-        if (!last || strcmp(last, match->path) != 0)
-            gtk_list_box_append(files->list, file_row(match->path));
+        if (match->ignored && !ignored)
+            gtk_list_box_append(files->list, ignored_row());
 
+        if (!last || strcmp(last, match->path) != 0)
+        {
+            GtkWidget *file = file_row(match->path);
+
+            if (match->ignored)
+                gtk_widget_add_css_class(file, "ignored");
+
+            gtk_list_box_append(files->list, file);
+        }
+
+        if (match->ignored)
+            gtk_widget_add_css_class(row, "ignored");
+
+        ignored = match->ignored;
         gtk_list_box_append(files->list, row);
         g_ptr_array_add(files->rows, row);
         last = match->path;

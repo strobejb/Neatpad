@@ -28,15 +28,16 @@ typedef struct
     const char *text;   // the line, its indent left out, shortened if it's long
     size_t      start;  // the match in text, in bytes
     size_t      length;
+    int         ignored; // the folder's .gitignore lists the file
 } FileSearchMatch;
 
 // Every match for text in the folder's files, in path order and then line
-// order. The files are FileFinder's (hidden ones only if hidden is set) that
-// patterns wants (filesearch_wanted); binary files and files over 32 MB are
-// passed over. UTF-8 and ASCII files are searched, and UTF-16 ones with a
-// byte-order mark. Case is ignored for ASCII letters unless match_case is
-// set. Searching stops after max matches, or as soon as *stop is set, from
-// another thread.
+// order, but with the files .gitignore lists after all the others. The files
+// are FileFinder's (hidden ones only if hidden is set) that patterns wants
+// (filesearch_wanted); binary files and files over 32 MB are passed over.
+// UTF-8 and ASCII files are searched, and UTF-16 ones with a byte-order mark.
+// Case is ignored for ASCII letters unless match_case is set. Searching stops
+// after max matches, or as soon as *stop is set, from another thread.
 FileSearch *filesearch_run(const char *folder, const char *text, const char *patterns, int match_case, int hidden,
                            volatile int *stop, size_t max);
 void        filesearch_free(FileSearch *search);

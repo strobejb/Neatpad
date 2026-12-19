@@ -282,8 +282,11 @@ static void on_activate(GtkListView *list, guint position, gpointer data)
 }
 
 //
-//	A row's context menu: for a folder, new files and folders in it; for a file,
-//	where to open it. Both open it in Files, and copy its path.
+//	A row's context menu, and the panel's own, which is the open folder's: the
+//	same sections in the same order. A folder's new files and folders, then
+//	where to open it (a file's first), then outside Neatpad: Files, and its
+//	path. The panel's adds finding at its top and the panel's settings at its
+//	end.
 //
 static void show_menu(Sidebar *sidebar, GtkListItem *item, GtkWidget *widget, double x, double y)
 {
@@ -358,32 +361,65 @@ static void append_show_in_files(GMenu *menu, const char *label)
     g_object_unref(item);
 }
 
+static void append_section(GMenu *menu, GMenu *section)
+{
+    g_menu_append_section(menu, 0, G_MENU_MODEL(section));
+    g_object_unref(section);
+}
+
+// New File and New Folder, in a folder
+static GMenu *creating_section(void)
+{
+    GMenu *section = g_menu_new();
+
+    g_menu_append(section, "New _File\xe2\x80\xa6", "sidebar.new-file");
+    g_menu_append(section, "New F_older\xe2\x80\xa6", "sidebar.new-folder");
+    return section;
+}
+
+// Files, and the path. Files has Ctrl+Alt+R in a row's menu: the window's
+// file's, which is often the row's.
+static GMenu *outside_section(gboolean folder, gboolean panel)
+{
+    GMenu *section = g_menu_new();
+
+    if (panel)
+        g_menu_append(section, "Open in Fi_les", "sidebar.show-in-files");
+    else
+        append_show_in_files(section, folder ? "Open in Fi_les" : "Show in Fi_les");
+
+    g_menu_append(section, "_Copy Path", "sidebar.copy-path");
+    return section;
+}
+
 static GMenuModel *row_menu(gboolean folder)
 {
-    GMenu *menu    = g_menu_new();
-    GMenu *open    = g_menu_new();
-    GMenu *copying = g_menu_new();
+    GMenu *menu = g_menu_new();
+    GMenu *open = g_menu_new();
 
     if (folder)
-    {
-        g_menu_append(open, "New _File\xe2\x80\xa6", "sidebar.new-file");
-        g_menu_append(open, "New F_older\xe2\x80\xa6", "sidebar.new-folder");
-        g_menu_append(open, "Open in New _Window", "sidebar.open-new-window");
-        append_show_in_files(open, "Open in _Files");
-    }
+        append_section(menu, creating_section());
     else
-    {
         g_menu_append(open, "_Open", "sidebar.open");
-        g_menu_append(open, "Open in New _Window", "sidebar.open-new-window");
-        append_show_in_files(open, "Show in _Files");
-    }
 
-    g_menu_append(copying, "_Copy Path", "sidebar.copy-path");
-    g_menu_append_section(menu, 0, G_MENU_MODEL(open));
-    g_menu_append_section(menu, 0, G_MENU_MODEL(copying));
-    g_object_unref(open);
-    g_object_unref(copying);
+    g_menu_append(open, "Open in New _Window", "sidebar.open-new-window");
+    append_section(menu, open);
+    append_section(menu, outside_section(folder, FALSE));
     return G_MENU_MODEL(menu);
+}
+
+// The panel's menu is for the open folder: its commands' row is that
+static void on_panel_menu(GtkMenuButton *button, GParamSpec *spec, gpointer data)
+{
+    Sidebar *sidebar = data;
+
+    (void)spec;
+
+    if (gtk_menu_button_get_active(button) && sidebar->folder)
+    {
+        g_set_object(&sidebar->target, sidebar->folder);
+        g_clear_object(&sidebar->target_row);
+    }
 }
 
 //
@@ -529,21 +565,12 @@ static void show_in_files(Sidebar *sidebar, GFile *file, gboolean folder)
     g_object_unref(launcher);
 }
 
-static void action_open_in_files(GSimpleAction *action, GVariant *parameter, gpointer data)
-{
-    Sidebar *sidebar = data;
-
-    (void)action;
-    (void)parameter;
-    show_in_files(sidebar, sidebar->folder, TRUE);
-}
-
 //
 //	The context menu's commands, for its row
 //
 static gboolean target_is_folder(Sidebar *sidebar)
 {
-    return gtk_tree_list_row_is_expandable(sidebar->target_row);
+    return !sidebar->target_row || gtk_tree_list_row_is_expandable(sidebar->target_row);
 }
 
 static void action_open(GSimpleAction *action, GVariant *parameter, gpointer data)
@@ -659,7 +686,7 @@ static void action_new(GSimpleAction *action, GVariant *parameter, gpointer data
 
     item->panel      = g_object_ref(sidebar->widget);
     item->folder     = g_object_ref(sidebar->target);
-    item->row        = g_object_ref(sidebar->target_row);
+    item->row        = sidebar->target_row ? g_object_ref(sidebar->target_row) : 0;
     item->new_folder = strcmp(g_action_get_name(G_ACTION(action)), "new-folder") == 0;
     item->name       = GTK_EDITABLE(name);
 
@@ -678,7 +705,6 @@ static void action_new(GSimpleAction *action, GVariant *parameter, gpointer data
 
 static const GActionEntry actions[] = {
     {"hidden", 0, 0, "false", action_hidden, {0}},
-    {"open-in-files", action_open_in_files, 0, 0, 0, {0}},
     {"close", action_close, 0, 0, 0, {0}},
     {"open", action_open, 0, 0, 0, {0}},
     {"open-new-window", action_open, 0, 0, 0, {0}},
@@ -691,28 +717,32 @@ static const GActionEntry actions[] = {
 // The folder's name, and its menu, in a slim row above the tree
 static GtkWidget *header(Sidebar *sidebar)
 {
-    GtkWidget *bar   = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
-    GtkWidget *menu  = gtk_menu_button_new();
-    GMenu     *model = g_menu_new();
-    GMenu     *main  = g_menu_new();
-    GMenu     *close = g_menu_new();
-    GMenuItem *item  = g_menu_item_new("Show _Hidden Files", "sidebar.hidden");
+    GtkWidget *bar     = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
+    GtkWidget *menu    = gtk_menu_button_new();
+    GMenu     *model   = g_menu_new();
+    GMenu     *finding = g_menu_new();
+    GMenu     *panel   = g_menu_new();
+    GMenuItem *item    = g_menu_item_new("Show _Hidden Files", "sidebar.hidden");
+
+    // finding in the folder; then the folder's own sections, as a folder
+    // row's; then the panel's: which folder, and what it shows
+    g_menu_append(finding, "_Go to File\xe2\x80\xa6", "win.go-to-file");
+    g_menu_append(finding, "Find in F_iles\xe2\x80\xa6", "win.find-in-files");
 
     // Ctrl+H is the panel's own key, not the application's, so it's given
     g_menu_item_set_attribute(item, "accel", "s", "<Ctrl>h");
-    g_menu_append(main, "_Go to File\xe2\x80\xa6", "win.go-to-file");
-    g_menu_append(main, "Find in F_iles\xe2\x80\xa6", "win.find-in-files");
-    g_menu_append(main, "_Open Folder\xe2\x80\xa6", "win.open-folder");
-    g_menu_append_item(main, item);
-    g_menu_append(main, "Open in _Files", "sidebar.open-in-files");
-    g_menu_append(close, "_Close Folder", "sidebar.close");
-    g_menu_append_section(model, 0, G_MENU_MODEL(main));
-    g_menu_append_section(model, 0, G_MENU_MODEL(close));
+    g_menu_append(panel, "Op_en Folder\xe2\x80\xa6", "win.open-folder");
+    g_menu_append_item(panel, item);
+    g_menu_append(panel, "Clo_se Folder", "sidebar.close");
     g_object_unref(item);
-    g_object_unref(main);
-    g_object_unref(close);
+
+    append_section(model, finding);
+    append_section(model, creating_section());
+    append_section(model, outside_section(TRUE, TRUE));
+    append_section(model, panel);
     gtk_menu_button_set_icon_name(GTK_MENU_BUTTON(menu), "view-more-symbolic");
     gtk_menu_button_set_menu_model(GTK_MENU_BUTTON(menu), G_MENU_MODEL(model));
+    g_signal_connect(menu, "notify::active", G_CALLBACK(on_panel_menu), sidebar);
     gtk_widget_set_tooltip_text(menu, "Folder Menu");
     gtk_widget_add_css_class(menu, "flat");
     g_object_unref(model);

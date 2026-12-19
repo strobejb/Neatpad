@@ -657,6 +657,38 @@ void reload_now(Editor *editor)
     g_object_unref(file);
 }
 
+// The document's unsaved changes dropped: the file as saved, or, without a
+// file, an empty document. Its recovery store goes too.
+void discard_now(Editor *editor)
+{
+    if (editor->file && !g_file_query_exists(editor->file, 0))
+    {
+        toast(editor, "The saved file is unavailable. Your changes are still open.");
+    }
+    else if (editor->file)
+    {
+        reload_now(editor);
+    }
+    else
+    {
+        new_now(editor);
+    }
+}
+
+// An empty, untitled document in the window's place
+void new_now(Editor *editor)
+{
+    neatpad_text_view_new_file(editor->view);
+    recovery_reset(editor->recovery);
+    set_following(editor, FALSE);
+    g_clear_object(&editor->file);
+    watch_file(editor);
+    choose_syntax(editor);
+    hide_notice(editor);
+    update_title(editor);
+    update_status(editor);
+}
+
 void follow_now(Editor *editor)
 {
     char *path = g_file_get_path(editor->file);
@@ -710,6 +742,15 @@ void unless_discarding(Editor *editor, const char *heading, const char *verb, Ed
     adw_dialog_present(dialog, GTK_WIDGET(editor->window));
 }
 
+// New (Ctrl+N): an empty document in the window, once its own is saved or
+// discarded, as Win32 Neatpad's File > New
+void action_new(GSimpleAction *action, GVariant *parameter, gpointer data)
+{
+    (void)action;
+    (void)parameter;
+    unless_unsaved(data, new_now);
+}
+
 void action_open(GSimpleAction *action, GVariant *parameter, gpointer data)
 {
     (void)action;
@@ -729,6 +770,14 @@ void action_save_as(GSimpleAction *action, GVariant *parameter, gpointer data)
     (void)action;
     (void)parameter;
     save_as(data, 0);
+}
+
+// Discard Changes: back to the file as saved, after asking
+void action_discard(GSimpleAction *action, GVariant *parameter, gpointer data)
+{
+    (void)action;
+    (void)parameter;
+    unless_discarding(data, "Discard Changes?", "_Discard", discard_now);
 }
 
 // win.follow, a check item: follow the file's end, or stop
@@ -878,8 +927,16 @@ static void list_matches(GoToFile *go)
 
     gtk_list_box_remove_all(go->list);
 
+    // the files .gitignore lists are last, dimmed
     for (size_t i = 0; i < count; i++)
-        gtk_list_box_append(go->list, file_row(filelist_path(go->files, best[i]), typed));
+    {
+        GtkWidget *row = file_row(filelist_path(go->files, best[i]), typed);
+
+        if (filelist_ignored(go->files, best[i]))
+            gtk_widget_add_css_class(row, "ignored");
+
+        gtk_list_box_append(go->list, row);
+    }
 
     gtk_list_box_select_row(go->list, gtk_list_box_get_row_at_index(go->list, 0));
 }
@@ -1041,6 +1098,7 @@ void action_go_to_file(GSimpleAction *action, GVariant *parameter, gpointer data
     adw_header_bar_set_show_end_title_buttons(ADW_HEADER_BAR(header), FALSE);
 
     gtk_widget_add_css_class(list, "navigation-sidebar");
+    gtk_widget_add_css_class(list, "neatpad-goto");
     g_signal_connect(list, "row-activated", G_CALLBACK(on_go_row_activated), go);
     gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(scroll), list);
     gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scroll), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);

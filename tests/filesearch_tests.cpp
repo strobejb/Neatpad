@@ -171,6 +171,19 @@ void filesearch_searches_only_the_files_wanted()
     fs::remove_all(folder);
 }
 
+void filesearch_searches_ignored_files_last()
+{
+    fs::path folder = make_folder({{"build/a.c", "word\n"}, {"z.c", "word\n"}, {".gitignore", "build/\n"}});
+
+    FileSearch *found = filesearch_run(folder.u8string().c_str(), "word", "", 0, 0, 0, 100);
+
+    CHECK(filesearch_count(found) == 2);
+    CHECK(described(found, 0) == "z.c:0:0:[word]" && !filesearch_match(found, 0)->ignored);
+    CHECK(described(found, 1) == "build/a.c:0:0:[word]" && filesearch_match(found, 1)->ignored);
+    filesearch_free(found);
+    fs::remove_all(folder);
+}
+
 const test_case tests[] =
 {
     { "filesearch_finds_text_in_every_file", filesearch_finds_text_in_every_file },
@@ -179,6 +192,7 @@ const test_case tests[] =
     { "filesearch_shortens_long_lines", filesearch_shortens_long_lines },
     { "filesearch_wants_files_by_pattern", filesearch_wants_files_by_pattern },
     { "filesearch_searches_only_the_files_wanted", filesearch_searches_only_the_files_wanted },
+    { "filesearch_searches_ignored_files_last", filesearch_searches_ignored_files_last },
 };
 }
 

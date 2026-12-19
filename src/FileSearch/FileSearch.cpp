@@ -9,12 +9,14 @@
 //
 #include "FileSearch.h"
 #include "FileFinder.h"
+#include "Glob.h"
 
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <string.h>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace fs = std::filesystem;
@@ -45,6 +47,7 @@ struct Match
 struct FileSearch
 {
     std::vector<std::string>     paths;
+    std::vector<char>            ignored; // for each path
     std::vector<Match>           found;
     std::vector<FileSearchMatch> matches;
     size_t                       files     = 0;
@@ -205,41 +208,6 @@ void shown_line(const std::string &line, size_t start, size_t length, Match &mat
         match.text += "\xe2\x80\xa6";
 }
 
-// A pattern matching all of text, ignoring case: '*' any characters, '?' one
-bool glob(const char *pattern, const char *text)
-{
-    const char *star  = 0; // the last '*', and the text it began at
-    const char *after = 0;
-
-    while (*text)
-    {
-        if (*pattern == '*')
-        {
-            star  = pattern++;
-            after = text;
-        }
-        else if (*pattern && (*pattern == '?' || lower(*pattern) == lower(*text)))
-        {
-            pattern++;
-            text++;
-        }
-        else if (star)
-        {
-            pattern = star + 1;
-            text    = ++after;
-        }
-        else
-        {
-            return false;
-        }
-    }
-
-    while (*pattern == '*')
-        pattern++;
-
-    return *pattern == 0;
-}
-
 // One pattern, without its '!', against a path: see filesearch_wanted
 bool pattern_matches(std::string pattern, const std::string &path)
 {
@@ -258,7 +226,7 @@ bool pattern_matches(std::string pattern, const std::string &path)
         {
             for (size_t start = 0, end; (end = path.find('/', start)) != std::string::npos; start = end + 1)
             {
-                if (glob(pattern.c_str(), path.substr(start, end - start).c_str()))
+                if (glob(pattern.c_str(), path.substr(start, end - start).c_str(), true, true))
                     return true;
             }
 
@@ -269,9 +237,9 @@ bool pattern_matches(std::string pattern, const std::string &path)
     }
 
     if (top || pattern.find('/') != std::string::npos)
-        return glob(pattern.c_str(), path.c_str());
+        return glob(pattern.c_str(), path.c_str(), true, true);
 
-    return glob(pattern.c_str(), path.c_str() + (name == std::string::npos ? 0 : name + 1));
+    return glob(pattern.c_str(), path.c_str() + (name == std::string::npos ? 0 : name + 1), true, true);
 }
 
 // The matches in one file's text; false once there are max of them
@@ -372,13 +340,22 @@ FileSearch *filesearch_run(const char *folder, const char *text, const char *pat
     FileList   *files  = *text ? filelist_read(folder, hidden, stop, (size_t)-1) : 0;
     fs::path    root   = path_of(folder);
 
+    std::vector<std::pair<bool, std::string>> wanted; // ignored, path
+
     for (size_t i = 0; files && i < filelist_count(files); i++)
     {
         if (filesearch_wanted(patterns, filelist_path(files, i)))
-            search->paths.push_back(filelist_path(files, i));
+            wanted.push_back({filelist_ignored(files, i) != 0, filelist_path(files, i)});
     }
 
-    std::sort(search->paths.begin(), search->paths.end());
+    // in path order, the ignored files after the rest
+    std::sort(wanted.begin(), wanted.end());
+
+    for (auto &file : wanted)
+    {
+        search->ignored.push_back(file.first);
+        search->paths.push_back(std::move(file.second));
+    }
 
     for (size_t i = 0; i < search->paths.size() && !(stop && *stop); i++)
     {
@@ -393,7 +370,7 @@ FileSearch *filesearch_run(const char *folder, const char *text, const char *pat
     for (const Match &match : search->found)
     {
         search->matches.push_back({search->paths[match.path].c_str(), match.line, match.nth, match.text.c_str(),
-                                   match.start, match.length});
+                                   match.start, match.length, search->ignored[match.path]});
     }
 
     if (files)

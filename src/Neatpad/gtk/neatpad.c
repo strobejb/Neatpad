@@ -29,7 +29,7 @@ static void action_about(GSimpleAction *action, GVariant *parameter, gpointer da
     about = adw_about_dialog_new();
     adw_about_dialog_set_application_name(ADW_ABOUT_DIALOG(about), "Neatpad");
     adw_about_dialog_set_application_icon(ADW_ABOUT_DIALOG(about), APP_ID);
-    adw_about_dialog_set_developer_name(ADW_ABOUT_DIALOG(about), "J Brown\nCatch22 Solutions");
+    adw_about_dialog_set_developer_name(ADW_ABOUT_DIALOG(about), "James Brown");
     adw_about_dialog_set_version(ADW_ABOUT_DIALOG(about), NEATPAD_VERSION);
     adw_about_dialog_set_copyright(ADW_ABOUT_DIALOG(about), "\u00a9 1999\u20132026 James Brown, Catch22 Solutions");
     adw_about_dialog_set_website(ADW_ABOUT_DIALOG(about), "https://www.catch22.net/projects/neatpad");
@@ -77,7 +77,8 @@ static void on_startup(GApplication *app, gpointer data)
         const char *action;
         const char *keys[4];
     } accels[] = {
-        {"win.new-window", {"<Ctrl>n", 0}},
+        {"win.new", {"<Ctrl>n", 0}},
+        {"win.new-window", {"<Ctrl><Shift>n", 0}},
         {"win.open", {"<Ctrl>o", 0}},
         {"win.open-folder", {"<Ctrl><Shift>o", 0}},
         {"win.show-folder", {"F9", 0}},
@@ -89,9 +90,9 @@ static void on_startup(GApplication *app, gpointer data)
         {"win.save-as", {"<Ctrl><Shift>s", 0}},
         {"win.find", {"<Ctrl>f", 0}},
         {"win.replace", {"<Ctrl>h", 0}},
-        {"win.find-next", {"<Ctrl>g", "F3", 0}},
+        {"win.find-next", {"F3", 0}},
         {"win.find-previous", {"<Ctrl><Shift>g", "<Shift>F3", 0}},
-        {"win.go-to-line", {"<Ctrl>i", 0}},
+        {"win.go-to-line", {"<Ctrl>g", "<Ctrl>i", 0}},
         {"win.close", {"<Ctrl>w", 0}},
         {"app.preferences", {"<Ctrl>comma", 0}},
         {"win.zoom-in", {"<Ctrl>plus", "<Ctrl>equal", "<Ctrl>KP_Add", 0}},
