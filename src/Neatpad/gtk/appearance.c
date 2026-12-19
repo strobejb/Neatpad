@@ -183,6 +183,12 @@ const char app_css[] = ".style-switcher { margin: 6px 0; }"
                                 ".neatpad-bar toggle-group > toggle { min-height: 32px; }"
                                 ".zoom-row > button:not(.circular) { min-width: 64px; }"
                                 ".recent-files { min-width: 300px; }"
+                                // the document's information: the folder under the name isn't
+                                // bold, as the button's label would be
+                                ".info-heading .dim-label { font-weight: normal; }"
+                                // the encodings' separators, as a menu's between its sections
+                                ".info-encodings popover listview > header { padding: 0; min-height: 0; }"
+                                ".info-encodings popover listview > header > separator { margin: 6px 0; }"
                                 ".recent-files row { padding: 4px 4px 4px 10px; }"
                                 // the banner in the warning colour, as Text Editor's info bar,
                                 // paler in the background, as libadwaita's banner is

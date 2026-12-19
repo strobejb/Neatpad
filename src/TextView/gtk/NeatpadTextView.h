@@ -173,6 +173,10 @@ gboolean neatpad_text_view_get_window_colour(NeatpadTextView *view, const char *
 int neatpad_text_view_choose_syntax(NeatpadTextView *view, const char *const *definitions, int count,
                                     const char *filename);
 
+// Colours the text by a syntax definition, whatever the file's name, or by
+// none (0): FALSE if it can't be read
+gboolean neatpad_text_view_set_syntax(NeatpadTextView *view, const char *definition);
+
 // What's wrong with a syntax definition, such as "12: unknown kind 'coment'",
 // or NULL if it can be used (g_free it)
 char *neatpad_text_view_check_syntax(const char *definition);

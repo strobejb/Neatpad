@@ -36,7 +36,7 @@ static const char *line_format_name(guint format)
 }
 
 // 1,234 KB to a decimal place, or bytes, as Win32's FormatByteSize
-static void format_byte_size(char *text, size_t length, guint64 bytes)
+void format_byte_size(char *text, size_t length, guint64 bytes)
 {
     static const struct
     {
@@ -163,6 +163,7 @@ void update_status(Editor *editor)
     gtk_button_set_label(GTK_BUTTON(editor->zoom_reset), text);
     gtk_label_set_text(editor->encoding, neatpad_text_view_get_encoding(editor->view));
     update_encoding_state(editor);
+    update_info(editor);
 }
 
 static gboolean toggle_indexing(gpointer data)
@@ -173,16 +174,17 @@ static gboolean toggle_indexing(gpointer data)
     editor->index_idle = 0;
     neatpad_text_view_get_index_info(editor->view, 0, &indexing, 0);
     neatpad_text_view_index_file(editor->view, !indexing);
-    update_index(editor);
+    update_status(editor);
     return G_SOURCE_REMOVE;
 }
 
 //
-//	The label calls this from its click gesture. Changing its links replaces
+//	The status bar's and the information's index links. A label calls this
+//	from its click gesture. Changing its links replaces
 //	its controllers, which mustn't happen while they're running, so the link
 //	is followed once the click is done.
 //
-static gboolean on_index_link(GtkLabel *label, const char *uri, gpointer data)
+gboolean on_index_link(GtkLabel *label, const char *uri, gpointer data)
 {
     Editor *editor = data;
 

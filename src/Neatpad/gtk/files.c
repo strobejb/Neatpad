@@ -145,6 +145,7 @@ gboolean load(Editor *editor, GFile *file)
         set_following(editor, FALSE);
         g_set_object(&editor->file, file);
         watch_file(editor);
+        editor->language_picked = FALSE;
         choose_syntax(editor);
         remember(file);
     }
@@ -175,6 +176,7 @@ static gboolean restore_store(Editor *editor, const char *store)
         editor->file = g_file_new_for_path(filename);
 
     watch_file(editor);
+    editor->language_picked = FALSE;
     choose_syntax(editor);
     update_title(editor);
     update_status(editor);
@@ -683,6 +685,7 @@ void new_now(Editor *editor)
     set_following(editor, FALSE);
     g_clear_object(&editor->file);
     watch_file(editor);
+    editor->language_picked = FALSE;
     choose_syntax(editor);
     hide_notice(editor);
     update_title(editor);

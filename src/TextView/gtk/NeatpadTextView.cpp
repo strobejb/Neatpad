@@ -1053,6 +1053,13 @@ int neatpad_text_view_choose_syntax(NeatpadTextView *view, const char *const *de
     return view_of(view)->ChooseSyntax(definitions, count, filename);
 }
 
+gboolean neatpad_text_view_set_syntax(NeatpadTextView *view, const char *definition)
+{
+    g_return_val_if_fail(NEATPAD_IS_TEXT_VIEW(view), FALSE);
+
+    return view_of(view)->SetSyntax(definition);
+}
+
 char *neatpad_text_view_check_syntax(const char *definition)
 {
     SyntaxDefinition read;

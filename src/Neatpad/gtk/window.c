@@ -27,6 +27,13 @@ static void editor_free(gpointer data)
     if (editor->sidebar)
         sidebar_free(editor->sidebar);
 
+    // the document's information closes with the window
+    if (editor->info)
+    {
+        g_signal_handlers_disconnect_by_data(editor->info, editor);
+        gtk_window_destroy(GTK_WINDOW(editor->info));
+    }
+
     if (editor->monitor)
     {
         g_signal_handlers_disconnect_by_data(editor->monitor, editor);
@@ -39,6 +46,7 @@ static void editor_free(gpointer data)
     g_clear_object(&editor->file);
     g_free(editor->recent_uri);
     g_free(editor->recent_store);
+    g_free(editor->language);
     g_free(editor);
 }
 
@@ -527,6 +535,7 @@ static const GActionEntry window_actions[] = {
     {"find-in-files", action_find_in_files, 0, 0, 0, {0}},
     {"show-in-files", action_show_in_files, 0, 0, 0, {0}},
     {"encoding", 0, "s", "''", action_encoding, {0}},
+    {"info", action_info, 0, 0, 0, {0}},
 };
 
 //
@@ -541,13 +550,9 @@ static GMenuModel *primary_menu(void)
     GMenu     *window  = g_menu_new();
     GMenu     *file    = g_menu_new();
     GMenu     *search  = g_menu_new();
-    GMenu      *view      = g_menu_new();
-    GMenu      *document  = g_menu_new();
-    GMenuModel *endings   = line_endings_menu();
-    GMenuModel *encodings = encoding_menu();
-    GMenu      *general   = g_menu_new();
-    GMenuItem  *styles    = g_menu_item_new(0, 0);
-    GMenuItem  *zoom      = g_menu_item_new(0, 0);
+    GMenu     *general = g_menu_new();
+    GMenuItem *styles  = g_menu_item_new(0, 0);
+    GMenuItem *zoom    = g_menu_item_new(0, 0);
 
     // the style switcher and the zoom, widgets of their own (style_switcher,
     // zoom_row)
@@ -567,11 +572,6 @@ static GMenuModel *primary_menu(void)
     g_menu_append(search, "_Replace\xe2\x80\xa6", "win.replace");
     g_menu_append(search, "_Go to Line\xe2\x80\xa6", "win.go-to-line");
     g_menu_append(search, "Find in F_iles\xe2\x80\xa6", "win.find-in-files");
-    // Document: the status bar panes' menus, here too for when the status bar
-    // is hidden
-    g_menu_append_submenu(document, "_Line Endings", endings);
-    g_menu_append_submenu(document, "_Encoding", encodings);
-    g_menu_append_submenu(view, "_Document", G_MENU_MODEL(document));
 
     g_menu_append(general, "_Preferences", "app.preferences");
 #if ADW_CHECK_VERSION(1, 8, 0)
@@ -585,7 +585,6 @@ static GMenuModel *primary_menu(void)
     g_menu_append_section(menu, 0, G_MENU_MODEL(window));
     g_menu_append_section(menu, 0, G_MENU_MODEL(file));
     g_menu_append_section(menu, 0, G_MENU_MODEL(search));
-    g_menu_append_section(menu, 0, G_MENU_MODEL(view));
     g_menu_append_section(menu, 0, G_MENU_MODEL(general));
 
     g_object_unref(style);
@@ -593,10 +592,6 @@ static GMenuModel *primary_menu(void)
     g_object_unref(window);
     g_object_unref(file);
     g_object_unref(search);
-    g_object_unref(view);
-    g_object_unref(document);
-    g_object_unref(endings);
-    g_object_unref(encodings);
     g_object_unref(general);
     return G_MENU_MODEL(menu);
 }
@@ -639,6 +634,7 @@ static GtkWidget *header_bar(Editor *editor)
 
     adw_header_bar_pack_start(ADW_HEADER_BAR(header), open);
     adw_header_bar_pack_end(ADW_HEADER_BAR(header), menu);
+    adw_header_bar_pack_end(ADW_HEADER_BAR(header), info_button());
     return header;
 }
 

@@ -154,7 +154,7 @@ if(GTK4_FOUND)
 
         add_executable(neatpad src/Neatpad/gtk/neatpad.c src/Neatpad/gtk/window.c src/Neatpad/gtk/files.c
                                src/Neatpad/gtk/recent.c src/Neatpad/gtk/search.c src/Neatpad/gtk/searchfiles.c
-                               src/Neatpad/gtk/statusbar.c
+                               src/Neatpad/gtk/statusbar.c src/Neatpad/gtk/info.c
                                src/Neatpad/gtk/appearance.c src/Neatpad/gtk/syntax.c src/Neatpad/gtk/palette.c
                                src/Neatpad/gtk/preferences.c src/Neatpad/gtk/sidebar.c src/Neatpad/gtk/recovery.c
                                ${CMAKE_CURRENT_BINARY_DIR}/neatpad-resources.c)

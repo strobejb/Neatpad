@@ -65,19 +65,43 @@ static void load_user_syntax(GPtrArray *texts, GHashTable *names)
     g_free(folder);
 }
 
-// Colour the document by the first syntax definition its file's name matches,
-// if any: the user's own, in ~/.config/catch22/neatpad/syntax, then the built-in
-// ones (src/TextView/syntax, compiled in), but those a user's file of the same
-// name replaces. The user's are read each time, so an edit to one applies to
-// the next file opened.
-void choose_syntax(Editor *editor)
+// A definition's language line's name, such as "C": 0 if it has none
+static char *language_of(const char *definition)
+{
+    char **lines = g_strsplit(definition, "\n", -1);
+    char  *name  = 0;
+
+    for (char **line = lines; *line && !name; line++)
+    {
+        if (g_str_has_prefix(*line, "language") && g_ascii_isspace((*line)[8]))
+        {
+            name = g_strstrip(g_strdup(*line + 8));
+
+            // a name with spaces is quoted: "HTML and XML"
+            if (name[0] == '"' && strlen(name) > 1 && g_str_has_suffix(name, "\""))
+            {
+                memmove(name, name + 1, strlen(name) - 2);
+                name[strlen(name) - 2] = 0;
+            }
+        }
+    }
+
+    g_strfreev(lines);
+    return name;
+}
+
+//
+//	The syntax definitions, in the order they're tried: the user's own, in
+//	~/.config/catch22/neatpad/syntax, then the built-in ones (src/TextView/syntax,
+//	compiled in), but those a user's file of the same name replaces. The user's
+//	are read each time, so an edit to one applies to the next file opened.
+//	texts holds the user's, which definitions refers to.
+//
+static void load_definitions(GPtrArray *texts, GPtrArray *definitions)
 {
     static GPtrArray *builtins; // their text: GResource data stays put, and ends with a NUL
     static GPtrArray *builtinNames;
-    GPtrArray        *texts       = g_ptr_array_new_with_free_func(g_free);
-    GHashTable       *names       = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, NULL);
-    GPtrArray        *definitions = g_ptr_array_new();
-    char             *path        = editor->file ? g_file_get_path(editor->file) : NULL;
+    GHashTable       *names = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, NULL);
 
     // the built-in ones, loaded once
     if (!builtins)
@@ -115,11 +139,98 @@ void choose_syntax(Editor *editor)
             g_ptr_array_add(definitions, g_ptr_array_index(builtins, i));
     }
 
-    neatpad_text_view_choose_syntax(editor->view, (const char *const *)definitions->pdata, (int)definitions->len,
-                                    path);
+    g_hash_table_unref(names);
+}
+
+// Colour the document as the language named, by its definition, or by none:
+// FALSE if no definition is for it
+static gboolean use_language(Editor *editor, const char *language)
+{
+    GPtrArray *texts       = g_ptr_array_new_with_free_func(g_free);
+    GPtrArray *definitions = g_ptr_array_new();
+    gboolean   found       = FALSE;
+
+    load_definitions(texts, definitions);
+
+    for (guint i = 0; i < definitions->len && language && !found; i++)
+    {
+        const char *definition = g_ptr_array_index(definitions, i);
+        char       *name       = language_of(definition);
+
+        found = g_strcmp0(name, language) == 0 && neatpad_text_view_set_syntax(editor->view, definition);
+        g_free(name);
+    }
+
+    if (!found)
+        neatpad_text_view_set_syntax(editor->view, 0);
+
+    gtk_widget_queue_draw(GTK_WIDGET(editor->view));
+    g_ptr_array_unref(definitions);
+    g_ptr_array_unref(texts);
+    return found;
+}
+
+// Colour the document by the first syntax definition its file's name matches,
+// if any. A language the user picked stays, unless the name is one a
+// definition is for: it's forgotten as another document replaces this one.
+void choose_syntax(Editor *editor)
+{
+    GPtrArray *texts       = g_ptr_array_new_with_free_func(g_free);
+    GPtrArray *definitions = g_ptr_array_new();
+    char      *path        = editor->file ? g_file_get_path(editor->file) : NULL;
+    int        chosen;
+
+    load_definitions(texts, definitions);
+    chosen = neatpad_text_view_choose_syntax(editor->view, (const char *const *)definitions->pdata,
+                                             (int)definitions->len, path);
+
+    if (chosen >= 0 || !editor->language_picked)
+    {
+        g_free(editor->language);
+        editor->language        = chosen >= 0 ? language_of(g_ptr_array_index(definitions, chosen)) : 0;
+        editor->language_picked = FALSE;
+    }
+    else if (!use_language(editor, editor->language))
+    {
+        g_clear_pointer(&editor->language, g_free);
+        editor->language_picked = FALSE;
+    }
 
     g_ptr_array_unref(definitions);
-    g_hash_table_unref(names);
     g_ptr_array_unref(texts);
     g_free(path);
+}
+
+// The languages there are definitions for, in name order (g_strfreev it)
+char **syntax_languages(void)
+{
+    GPtrArray *texts       = g_ptr_array_new_with_free_func(g_free);
+    GPtrArray *definitions = g_ptr_array_new();
+    GPtrArray *languages   = g_ptr_array_new();
+
+    load_definitions(texts, definitions);
+
+    for (guint i = 0; i < definitions->len; i++)
+    {
+        char *name = language_of(g_ptr_array_index(definitions, i));
+
+        if (name && !g_ptr_array_find_with_equal_func(languages, name, g_str_equal, 0))
+            g_ptr_array_add(languages, name);
+        else
+            g_free(name);
+    }
+
+    g_ptr_array_sort_values(languages, (GCompareFunc)g_utf8_collate);
+    g_ptr_array_add(languages, 0);
+    g_ptr_array_unref(definitions);
+    g_ptr_array_unref(texts);
+    return (char **)g_ptr_array_free(languages, FALSE);
+}
+
+// The user picks the language: 0 for none, plain text
+void pick_language(Editor *editor, const char *language)
+{
+    g_free(editor->language);
+    editor->language        = use_language(editor, language) ? g_strdup(language) : 0;
+    editor->language_picked = TRUE;
 }

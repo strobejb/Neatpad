@@ -312,7 +312,16 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
     Lines and its column, and Change Indicators. Recent files can be cleared, and Ctrl+Shift+R opens the
     previous one, as on Win32. A new document's line endings are the platform's: LF off Windows.
   - **Done:** the line endings and encoding panes of the status bar are menu buttons: Line Endings, and Save
-    with Encoding (Save As's encodings, the document's checked; Save As, with the one chosen). The main menu's Document submenu has both menus too, for when the status bar is hidden.
+    with Encoding (Save As's encodings, the document's checked; Save As, with the one chosen).
+  - **Done:** the document's information (`info.c`), a window of its own from the header bar's (i) button
+    (`win.info`), not modal, closed with Esc or with its document's window. It's laid out as GNOME's properties
+    dialogs (cards of rows): the file's name and folder (a click copies the path), then the language, the encoding
+    (picked to Save As with it) and the line endings (picked to convert them; Normalize while they're mixed; Show
+    All Line Endings), as combo rows, then the size, the lines (counted so far, with the index link until they all
+    are) and the characters. It isn't a popover: GTK loses a popover's grab once a popup inside it has closed, so
+    it then stays open. The language can be picked, for a file whose name
+    no definition matches (`neatpad_text_view_set_syntax`): it stays until another document replaces this one,
+    and over Save As unless the new name is one a definition is for.
   - **Done:** Extra Line Spacing in Preferences, as Win32's option. The selection margin is always shown, and the
     change indicators are drawn in it. Preferences is grouped as
     Appearance, Margin, Highlighting, Indentation, Filter and Behavior, with Restore Defaults at the bottom (not the

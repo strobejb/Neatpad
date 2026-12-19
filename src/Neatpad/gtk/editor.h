@@ -58,6 +58,23 @@ typedef struct
     GtkWidget       *zoom_reset; // the main menu's zoom, between - and +
     GtkLabel        *line_format;
     GtkLabel        *encoding;
+    GtkWidget       *info; // the document's information (info.c), while it's shown, and its rows
+    GtkLabel        *info_name;
+    GtkLabel        *info_folder;
+    GtkWidget       *info_copy;        // the name and folder: copies the path
+    GtkWidget       *info_language;    // combo rows
+    GtkWidget       *info_line_format;
+    GtkWidget       *info_encoding;
+    GtkWidget       *info_normalize;   // shown while the line endings are mixed
+    GtkWidget       *info_show_all;
+    GtkLabel        *info_size;
+    GtkLabel        *info_lines;
+    GtkLabel        *info_index;
+    GtkLabel        *info_chars;
+    gboolean         info_updating;    // its rows being set, not picked
+    AdwToastOverlay *info_toasts;
+    char            *language;        // the syntax colouring's, or 0
+    gboolean         language_picked; // by the user, not by the file's name
     int              zoom; // percent of the font's size
     double           zoom_rest; // a fine-grained wheel's turn, short of a notch
     GFile           *file; // 0 until opened or saved
@@ -167,7 +184,9 @@ void   action_open_recent(GSimpleAction *action, GVariant *parameter, gpointer d
 void   action_open_previous(GSimpleAction *action, GVariant *parameter, gpointer data);
 
 // Syntax colouring (syntax.c)
-void choose_syntax(Editor *editor);
+void   choose_syntax(Editor *editor);
+char **syntax_languages(void);
+void   pick_language(Editor *editor, const char *language);
 
 // Find, replace and go to line (search.c)
 void       on_goto_index_changed(NeatpadTextView *view, gpointer data);
@@ -185,7 +204,9 @@ void       find_files_free(FindInFiles *files);
 void       action_find_in_files(GSimpleAction *action, GVariant *parameter, gpointer data);
 
 // The status bar and the zoom (statusbar.c)
+void        format_byte_size(char *text, size_t length, guint64 bytes);
 void        format_count(char *text, size_t length, guint64 count);
+gboolean    on_index_link(GtkLabel *label, const char *uri, gpointer data);
 void        update_status(Editor *editor);
 void        action_convert_line_endings(GSimpleAction *action, GVariant *parameter, gpointer data);
 gboolean    on_zoom_scroll(GtkEventControllerScroll *controller, double dx, double dy, gpointer data);
@@ -196,6 +217,11 @@ GMenuModel *line_endings_menu(void);
 GtkWidget  *zoom_row(Editor *editor);
 GtkWidget  *status_bar(Editor *editor);
 void        action_show_line_endings(GSimpleAction *action, GVariant *state, gpointer data);
+
+// The document's information (info.c)
+void       update_info(Editor *editor);
+void       action_info(GSimpleAction *action, GVariant *parameter, gpointer data);
+GtkWidget *info_button(void);
 
 // The style, the palette and the fonts (appearance.c)
 void       apply_style(void);
