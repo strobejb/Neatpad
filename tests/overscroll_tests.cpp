@@ -7,7 +7,7 @@
 //	pages to
 //
 #include "tests.h"
-#include "../src/OverScroll/OverScroll.h"
+#include "../src/Neatpad/win32/chrome/OverScroll.h"
 
 namespace
 {

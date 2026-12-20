@@ -50,7 +50,7 @@
     <ClCompile Include="overscroll_tests.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\src\OverScroll\OverScroll.c">
+    <ClCompile Include="..\src\Neatpad\win32\chrome\OverScroll.c">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="test_helpers.cpp">

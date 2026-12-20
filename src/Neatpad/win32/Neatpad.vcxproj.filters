@@ -7,24 +7,30 @@
     <Filter Include="Header Files">
       <UniqueIdentifier>{C96F333E-A970-4EF3-9E71-B13AC2FDD70F}</UniqueIdentifier>
     </Filter>
+    <Filter Include="chrome">
+      <UniqueIdentifier>{6C2B8E41-3D7A-4F95-A0E8-1B9C5D2F7A63}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Resource Files">
       <UniqueIdentifier>{9748A69C-BCDA-4A65-B924-C4D5B0BBF51D}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="chrome\Chrome.c">
+      <Filter>chrome</Filter>
+    </ClCompile>
+    <ClCompile Include="chrome\ChromeMenu.c">
+      <Filter>chrome</Filter>
+    </ClCompile>
+    <ClCompile Include="chrome\ChromeStatusBar.c">
+      <Filter>chrome</Filter>
+    </ClCompile>
+    <ClCompile Include="chrome\OverScroll.c">
+      <Filter>chrome</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\FileSearch\FileFinder.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\..\FileSearch\FileSearch.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="Chrome.c">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="ChromeMenu.c">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="ChromeStatusBar.c">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="Language.c">
@@ -83,8 +89,14 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="Chrome.h">
-      <Filter>Header Files</Filter>
+    <ClInclude Include="chrome\Chrome.h">
+      <Filter>chrome</Filter>
+    </ClInclude>
+    <ClInclude Include="chrome\OverScroll.h">
+      <Filter>chrome</Filter>
+    </ClInclude>
+    <ClInclude Include="chrome\OverScrollDefs.h">
+      <Filter>chrome</Filter>
     </ClInclude>
     <ClInclude Include="Neatpad.h">
       <Filter>Header Files</Filter>

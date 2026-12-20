@@ -17,7 +17,7 @@
 #include <shlobj.h>
 #include "resource.h"
 #include "Neatpad.h"
-#include "Chrome.h"
+#include "chrome/Chrome.h"
 #include "../../TextView/TextView.h"
 
 #pragma comment(lib, "comctl32.lib")

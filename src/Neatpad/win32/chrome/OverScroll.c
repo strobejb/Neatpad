@@ -26,7 +26,7 @@
 #include <commctrl.h>
 #include <limits.h>
 #include "OverScroll.h"
-#include "userdefs.h"
+#include "OverScrollDefs.h"
 
 #pragma comment(lib, "comctl32.lib")
 

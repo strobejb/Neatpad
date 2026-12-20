@@ -24,7 +24,7 @@
 #include "TextViewWin32.h"
 #include "../TextView.h"
 #include "../TextViewInternal.h"
-#include "../../OverScroll/OverScroll.h"
+#include "../../Neatpad/win32/chrome/OverScroll.h"
 
 #if !defined(UNICODE)
 #error "Please build as Unicode only!"

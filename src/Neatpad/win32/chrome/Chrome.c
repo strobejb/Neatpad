@@ -14,8 +14,8 @@
 #include <windows.h>
 #include <dwmapi.h>
 #include <tchar.h>
-#include "../../TextView/TextView.h"
-#include "Neatpad.h"
+#include "../../../TextView/TextView.h"
+#include "../Neatpad.h"
 #include "Chrome.h"
 
 #pragma comment(lib, "dwmapi.lib")

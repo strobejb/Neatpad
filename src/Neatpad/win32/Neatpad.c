@@ -17,7 +17,7 @@
 #include <commctrl.h>
 #include <uxtheme.h>
 #include "Neatpad.h"
-#include "Chrome.h"
+#include "chrome/Chrome.h"
 #include "../../TextDocument/codepages.h"
 #include "../../TextView/TextView.h"
 #include "resource.h"

@@ -24,7 +24,7 @@
 #include <tchar.h>
 #include <stdlib.h>
 #include "../../TextView/TextView.h"
-#include "../../OverScroll/OverScroll.h"
+#include "chrome/OverScroll.h"
 #include "Neatpad.h"
 #include "resource.h"
 

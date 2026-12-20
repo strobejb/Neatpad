@@ -17,7 +17,7 @@
 #include "Win32Canvas.h"
 #include "racursor.h"
 #include "../TextViewInternal.h"
-#include "../../OverScroll/OverScroll.h"
+#include "../../Neatpad/win32/chrome/OverScroll.h"
 
 #ifndef SPI_GETCARETWIDTH
 #define SPI_GETCARETWIDTH 0x2006

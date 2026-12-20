@@ -17,7 +17,7 @@
 #include <commctrl.h>
 #include <uxtheme.h>
 #include "neatpad.h"
-#include "Chrome.h"
+#include "chrome/Chrome.h"
 
 
 

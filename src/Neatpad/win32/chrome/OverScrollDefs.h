@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 //
-//	MODULE:		userdefs.h
+//	MODULE:		OverScrollDefs.h
 //
 //	PURPOSE:	What OverScroll builds with: set a feature to 0 to leave it out,
 //				and the sizes and times its bars use unless told otherwise

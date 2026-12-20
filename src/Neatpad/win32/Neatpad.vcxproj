@@ -155,9 +155,10 @@
   <ItemGroup>
     <ClCompile Include="..\..\FileSearch\FileFinder.cpp" />
     <ClCompile Include="..\..\FileSearch\FileSearch.cpp" />
-    <ClCompile Include="Chrome.c" />
-    <ClCompile Include="ChromeMenu.c" />
-    <ClCompile Include="ChromeStatusBar.c" />
+    <ClCompile Include="chrome\Chrome.c" />
+    <ClCompile Include="chrome\ChromeMenu.c" />
+    <ClCompile Include="chrome\ChromeStatusBar.c" />
+    <ClCompile Include="chrome\OverScroll.c" />
     <ClCompile Include="Language.c" />
     <ClCompile Include="Neatpad.c" />
     <ClCompile Include="NeatUtils.c" />
@@ -179,7 +180,9 @@
     <ClCompile Include="Utf8.c" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="Chrome.h" />
+    <ClInclude Include="chrome\Chrome.h" />
+    <ClInclude Include="chrome\OverScroll.h" />
+    <ClInclude Include="chrome\OverScrollDefs.h" />
     <ClInclude Include="Neatpad.h" />
     <ClInclude Include="resource.h" />
   </ItemGroup>
@@ -204,9 +207,6 @@
   <ItemGroup>
     <ProjectReference Include="..\..\TextDocument\TextDocument.vcxproj">
       <Project>{841A9BB3-5A3C-45B6-A1F7-CDA3F8F55FE2}</Project>
-    </ProjectReference>
-    <ProjectReference Include="..\..\OverScroll\OverScroll.vcxproj">
-      <Project>{3F1C6A2E-8B47-4D59-9E0A-7C25D41B6F83}</Project>
     </ProjectReference>
     <ProjectReference Include="..\..\TextView\TextView.vcxproj">
       <Project>{9D2C0B3C-26B9-4F43-B950-4550B8D21850}</Project>

@@ -19,8 +19,6 @@ Project("{BC8A1FFA-BEE3-4634-8014-F334798102B3}") = "Neatpad", "src\Neatpad\win3
 		{5E7AC3D0-6E3B-4BF1-9DD6-B68A47376C83} = {5E7AC3D0-6E3B-4BF1-9DD6-B68A47376C83}
 	EndProjectSection
 EndProject
-Project("{BC8A1FFA-BEE3-4634-8014-F334798102B3}") = "OverScroll", "src\OverScroll\OverScroll.vcxproj", "{3F1C6A2E-8B47-4D59-9E0A-7C25D41B6F83}"
-EndProject
 Project("{BC8A1FFA-BEE3-4634-8014-F334798102B3}") = "SequenceTests", "tests\SequenceTests.vcxproj", "{B73C407F-80B7-4F1A-9C7A-0423C196E032}"
 EndProject
 Global
@@ -71,14 +69,6 @@ Global
 		{B73C407F-80B7-4F1A-9C7A-0423C196E032}.Debug|x64.Build.0 = Debug|x64
 		{B73C407F-80B7-4F1A-9C7A-0423C196E032}.Release|x64.ActiveCfg = Release|x64
 		{B73C407F-80B7-4F1A-9C7A-0423C196E032}.Release|x64.Build.0 = Release|x64
-		{3F1C6A2E-8B47-4D59-9E0A-7C25D41B6F83}.Debug|Win32.ActiveCfg = Debug|Win32
-		{3F1C6A2E-8B47-4D59-9E0A-7C25D41B6F83}.Debug|Win32.Build.0 = Debug|Win32
-		{3F1C6A2E-8B47-4D59-9E0A-7C25D41B6F83}.Release|Win32.ActiveCfg = Release|Win32
-		{3F1C6A2E-8B47-4D59-9E0A-7C25D41B6F83}.Release|Win32.Build.0 = Release|Win32
-		{3F1C6A2E-8B47-4D59-9E0A-7C25D41B6F83}.Debug|x64.ActiveCfg = Debug|x64
-		{3F1C6A2E-8B47-4D59-9E0A-7C25D41B6F83}.Debug|x64.Build.0 = Debug|x64
-		{3F1C6A2E-8B47-4D59-9E0A-7C25D41B6F83}.Release|x64.ActiveCfg = Release|x64
-		{3F1C6A2E-8B47-4D59-9E0A-7C25D41B6F83}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

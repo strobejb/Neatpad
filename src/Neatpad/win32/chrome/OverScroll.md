@@ -102,9 +102,9 @@ Each bar sends its window (an attached control's parent) `WM_NOTIFY` with
 `CDRF_SKIPDEFAULT` to draw it yourself. `uItemState` has `CDIS_HOT` under the
 pointer and `CDIS_SELECTED` while dragged.
 
-## userdefs.h
+## OverScrollDefs.h
 
-`userdefs.h` leaves features out (`OVERSB_ATTACH`, `OVERSB_CUSTOMDRAW`) and
+`OverScrollDefs.h` leaves features out (`OVERSB_ATTACH`, `OVERSB_CUSTOMDRAW`) and
 holds the sizes and times: the widths, how near the pointer wakes a bar, the
 thumb's least length, the idle time, the fade, and the paging repeat.
 
