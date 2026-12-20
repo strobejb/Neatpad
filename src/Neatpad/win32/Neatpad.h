@@ -220,6 +220,15 @@ void ShowGotoFile(HWND hwndMain);
 BOOL GotoFileMessage(MSG *msg);
 
 //
+//	FindInFiles.c functions: Find in Files (Ctrl+Shift+F), a bar like the search bar
+//
+void ShowFindInFiles(HWND hwndMain);
+void HideFindInFiles(void);
+int  FindInFilesLayout(HDWP hdwp, int width, int bottom);
+BOOL FindInFilesMessage(MSG *msg);
+void FindInFilesThemeChanged(void);
+
+//
 //	Syntax.c functions
 //
 void LoadSyntaxDefinitions(HWND hwndTextView);
@@ -249,6 +258,8 @@ void SidebarToggleHidden(void);
 BOOL SidebarIsVisible(void);
 BOOL SidebarHasFocus(void);
 BOOL SidebarMessage(MSG *msg);
+void SidebarShowResults(HWND hwndResults);
+void SidebarColours(COLORREF *back, COLORREF *dim, COLORREF *text);
 void SidebarThemeChanged(void);
 
 //

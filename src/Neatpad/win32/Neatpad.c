@@ -789,6 +789,10 @@ UINT CommandHandler(HWND hwnd, UINT nCtrlId, UINT nCtrlCode, HWND hwndFrom)
 		SidebarCommand(hwnd, nCtrlId);
 		return 0;
 
+	case IDM_EDIT_FINDINFILES:
+		ShowFindInFiles(hwnd);
+		return 0;
+
 	case IDM_FILE_GOTOFILE:
 		ShowGotoFile(hwnd);
 		return 0;
@@ -1106,6 +1110,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 		}
 
 		height -= GotoBarLayout(hdwp, width, height);
+		height -= FindInFilesLayout(hdwp, width, height);
 
 		// the notification bar across the top
 		if(NotifyBarIsVisible())
@@ -1315,7 +1320,7 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPrev, LPSTR lpCmdLine, int iShowC
 	{
 		if(!GotoFileMessage(&msg) && !SidebarMessage(&msg) && !TranslateAccelerator(g_hwndMain, hAccel, &msg))
 		{
-			if((!SearchBarIsVisible() || !IsDialogMessage(g_hwndSearchBar, &msg)) && !GotoBarMessage(&msg) &&
+			if((!SearchBarIsVisible() || !IsDialogMessage(g_hwndSearchBar, &msg)) && !GotoBarMessage(&msg) && !FindInFilesMessage(&msg) &&
 				(!IsWindow(g_hwndSearchDlg) || !IsDialogMessage(g_hwndSearchDlg, &msg)))
 			{
 				TranslateMessage(&msg);

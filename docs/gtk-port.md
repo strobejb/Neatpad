@@ -445,7 +445,10 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
 - **Done:** Go to File on Win32 (`GotoFile.c`), as the GTK app's: Ctrl+P, File > Go to File or the folder panel's
   menu, a popup over the top of the text as VS Code's Quick Open, the folder read in a thread each time it shows,
   the best 50 matches with the letters that matched in bold, and the files `.gitignore` lists last and dimmed.
-- **Next:** Find in Files on Win32, in the folder panel's place. Perhaps a COPR spec for Fedora, from the same install rules. Smaller
+- **Done:** Find in Files on Win32 (`FindInFiles.c`), as the GTK app's: Ctrl+Shift+F, Edit > Find in Files or the
+  folder panel's menu, a bar in the search bar's place with the files to include below the text, and the matches in
+  the folder panel's place while it's open (`SidebarShowResults`), under their files, the ignored ones last.
+- **Next:** Perhaps a COPR spec for Fedora, from the same install rules. Smaller
   gaps, as wanted: input-method preedit.
 
 ## Open decisions

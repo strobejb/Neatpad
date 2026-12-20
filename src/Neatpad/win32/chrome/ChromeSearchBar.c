@@ -27,7 +27,7 @@
 
 #if NEATPAD_CHROME && CHROME_SEARCHBAR
 
-#define CHROME_BARS 2
+#define CHROME_BARS 3
 
 static HWND          g_hwndChromeBars[CHROME_BARS];
 static BOOL          g_fSearchBarChrome; // the bars are in the palette's colours
@@ -220,6 +220,11 @@ static LRESULT DrawToolbar(NMTBCUSTOMDRAW *draw)
         RoundedFill(draw->nmcd.hdc, &rect, g_searchColours.pushed, max(4, (rect.bottom - rect.top) / 6));
     else if (draw->nmcd.uItemState & CDIS_HOT)
         RoundedFill(draw->nmcd.hdc, &rect, g_searchColours.hot, max(4, (rect.bottom - rect.top) / 6));
+
+    // an option on: the search options' button, tinted with the accent, as GNOME's
+    else if (button.fsState & TBSTATE_CHECKED)
+        RoundedFill(draw->nmcd.hdc, &rect, Mix(g_searchColours.back, g_searchColours.link, 30),
+                    max(4, (rect.bottom - rect.top) / 6));
 
     ImageList_Draw(images, button.iBitmap, draw->nmcd.hdc, (rect.left + rect.right - cx) / 2,
                    (rect.top + rect.bottom - cy) / 2, ILD_TRANSPARENT);

@@ -546,6 +546,7 @@ void ToggleGotoBar(HWND hwndParent)
 
     // one bar at a time
     HideSearchBar();
+    HideFindInFiles();
 
     ShowWindow(g_hwndGotoBar, SW_SHOW);
     SendMessage(hwndParent, WM_SIZE, 0, 0);

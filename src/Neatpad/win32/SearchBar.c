@@ -58,6 +58,7 @@ static UINT SearchBarFind(BOOL backwards);
 static void SearchBarReplace(BOOL fAll);
 static void SearchBarShowMatches(void);
 static void ShowSearchOptionsMenu(HWND hwnd);
+static void ShowSearchOptionsState(void);
 static COLORREF SearchModeBlend(COLORREF a, COLORREF b, int amount);
 static void DrawSearchRoundedRect(HDC hdc, RECT rect, COLORREF fill, COLORREF border, int radius);
 
@@ -754,9 +755,11 @@ HWND ShowSearchBar(HWND hwndParent)
 
 	// one bar at a time
 	HideGotoBar();
+	HideFindInFiles();
 
 	ShowWindow(g_hwndSearchBar, SW_SHOW);
 	SendMessage(hwndParent, WM_SIZE, 0, 0);
+	ShowSearchOptionsState();
 	SearchBarShowMatches();
 
 	hwndEdit = GetDlgItem(g_hwndSearchBar, IDC_EDIT1);
@@ -812,6 +815,14 @@ BOOL SearchBarIsVisible(void)
 	return g_hwndSearchBar && IsWindowVisible(g_hwndSearchBar);
 }
 
+// The options button shows when Match case or Match whole word is on
+static void ShowSearchOptionsState(void)
+{
+	BOOL on = g_fSearchMatchCase || g_fSearchWholeWord;
+
+	SendMessage(g_hwndOptionsTB, TB_SETSTATE, IDC_SEARCH_OPTIONS, MAKELONG(TBSTATE_ENABLED | (on ? TBSTATE_CHECKED : 0), 0));
+}
+
 static void ShowSearchOptionsMenu(HWND hwnd)
 {
 	HMENU hmenu;
@@ -835,12 +846,14 @@ static void ShowSearchOptionsMenu(HWND hwnd)
 	case IDM_SEARCH_MATCHCASE:
 		g_fSearchMatchCase = !g_fSearchMatchCase;
 		SaveRegSettings();
+		ShowSearchOptionsState();
 		SearchBarShowMatches();
 		break;
 
 	case IDM_SEARCH_WHOLEWORD:
 		g_fSearchWholeWord = !g_fSearchWholeWord;
 		SaveRegSettings();
+		ShowSearchOptionsState();
 		SearchBarShowMatches();
 		break;
 

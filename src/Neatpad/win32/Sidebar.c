@@ -59,6 +59,7 @@ enum
     IDM_SIDEBAR_HIDDEN,
     IDM_SIDEBAR_CLOSE,
     IDM_SIDEBAR_GOTOFILE,
+    IDM_SIDEBAR_FINDINFILES,
 };
 
 // what a folder holds, as the tree shows it
@@ -70,6 +71,7 @@ typedef struct
 
 static HWND  g_hwndPanel;
 static HWND  g_hwndTreeBox; // holds the tree, and cuts off its own scrollbar
+static HWND  g_hwndResults; // Find in Files' matches, in the tree's place while its bar is open
 static HWND  g_hwndTree;
 static HFONT g_hPanelFont;
 static BOOL  g_fDragging;
@@ -80,6 +82,8 @@ static HIMAGELIST g_hIcons;
 // the palette's colours: the panel's background, and its splitter line
 static COLORREF g_rgbPanel    = RGB(255, 255, 255);
 static COLORREF g_rgbSplitter = RGB(227, 227, 227);
+static COLORREF g_rgbDim      = RGB(128, 128, 128); // the line numbers' colour
+static COLORREF g_rgbText     = RGB(64, 64, 64);    // the tree's text
 static int      g_nTreeTheme  = -1; // the tree's theme: 1 dark, 0 light, -1 not set
 
 // the window's file, whose folders' icons are in the text's colour
@@ -825,6 +829,7 @@ static void ShowItemMenu(HTREEITEM item, POINT pt)
     {
         AppendMenu(hMenu, MF_SEPARATOR, 0, 0);
         AppendMenu(hMenu, MF_STRING, IDM_SIDEBAR_GOTOFILE, _T("&Go to File...\tCtrl+P"));
+        AppendMenu(hMenu, MF_STRING, IDM_SIDEBAR_FINDINFILES, _T("Find in F&iles...\tCtrl+Shift+F"));
         AppendMenu(hMenu, MF_STRING, IDM_SIDEBAR_OPENFOLDER, _T("Open Folder...\tCtrl+Shift+O"));
         AppendMenu(hMenu, MF_STRING | (g_fSidebarHidden ? MF_CHECKED : 0), IDM_SIDEBAR_HIDDEN,
                    _T("Show &Hidden Files\tCtrl+H"));
@@ -867,6 +872,10 @@ static void ShowItemMenu(HTREEITEM item, POINT pt)
 
     case IDM_SIDEBAR_GOTOFILE:
         ShowGotoFile(g_hwndMain);
+        break;
+
+    case IDM_SIDEBAR_FINDINFILES:
+        ShowFindInFiles(g_hwndMain);
         break;
 
     case IDM_SIDEBAR_CLOSE:
@@ -997,6 +1006,10 @@ static LRESULT CALLBACK SidebarProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
     // pixels as it's resized, old lines and all
     case WM_SIZE:
         MoveWindow(g_hwndTreeBox, 0, 0, max(0, LOWORD(lParam) - SPLITTER_WIDTH), HIWORD(lParam), TRUE);
+
+        if (g_hwndResults)
+            MoveWindow(g_hwndResults, 0, 0, max(0, LOWORD(lParam) - SPLITTER_WIDTH), HIWORD(lParam), TRUE);
+
         SetRect(&rect, max(0, LOWORD(lParam) - SPLITTER_WIDTH), 0, LOWORD(lParam), HIWORD(lParam));
         InvalidateRect(hwnd, &rect, FALSE);
         return 0;
@@ -1203,6 +1216,8 @@ static void ColourPanel(COLORREF *dim, COLORREF *bright)
 
     g_rgbPanel    = back;
     g_rgbSplitter = Mix(back, numbers, 35);
+    g_rgbDim      = numbers;
+    g_rgbText     = text;
     InvalidateRect(g_hwndPanel, 0, TRUE);
 
     *dim    = numbers;
@@ -1262,6 +1277,44 @@ void SidebarThemeChanged(void)
     // GNOME's roomier rows, as high as for 16px icons whatever size they are
     TreeView_SetItemHeight(g_hwndTree, max(tm.tmHeight, MulDiv(16, dpi, 96)) + MulDiv(8, dpi, 96));
     TreeView_SetIndent(g_hwndTree, size + MulDiv(6, dpi, 96));
+
+    // Find in Files' matches, in the same colours
+    FindInFilesThemeChanged();
+}
+
+//
+//	Find in Files: its matches in the tree's place while its bar is open
+//	(hwndResults), or the tree again (0)
+//
+void SidebarShowResults(HWND hwndResults)
+{
+    RECT rect;
+
+    if (g_hwndPanel == 0)
+        return;
+
+    if (g_hwndResults && g_hwndResults != hwndResults)
+        ShowWindow(g_hwndResults, SW_HIDE);
+
+    g_hwndResults = hwndResults;
+
+    if (hwndResults)
+    {
+        GetClientRect(g_hwndPanel, &rect);
+        SetParent(hwndResults, g_hwndPanel);
+        MoveWindow(hwndResults, 0, 0, max(0, rect.right - SPLITTER_WIDTH), rect.bottom, TRUE);
+        ShowWindow(hwndResults, SW_SHOW);
+    }
+
+    ShowWindow(g_hwndTreeBox, hwndResults ? SW_HIDE : SW_SHOW);
+}
+
+// The panel's colours: its background, the dim text (the line numbers'), and its text
+void SidebarColours(COLORREF *back, COLORREF *dim, COLORREF *text)
+{
+    *back = g_rgbPanel;
+    *dim  = g_rgbDim;
+    *text = g_rgbText;
 }
 
 //

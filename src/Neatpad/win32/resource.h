@@ -126,6 +126,13 @@
 #define IDC_GOTO_LABEL                  1058
 #define IDC_GOTO_LINE                   1059
 #define IDC_GOTO_STATUS                 1060
+#define IDD_FINDFILESBAR                168
+#define IDC_FIF_OPTIONS                 1083
+#define IDC_FIF_TEXT                    1084
+#define IDC_FIF_PREVIOUS                1085
+#define IDC_FIF_NEXT                    1086
+#define IDC_FIF_PATTERNS                1087
+#define IDM_EDIT_FINDINFILES            40070
 #define IDC_NOTIFY_TEXT                 1061
 #define IDC_NOTIFY_RELOAD               1062
 #define IDC_NOTIFY_TAIL                 1063
@@ -208,9 +215,9 @@
 // 
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
-#define _APS_NEXT_RESOURCE_VALUE        168
-#define _APS_NEXT_COMMAND_VALUE         40070
-#define _APS_NEXT_CONTROL_VALUE         1083
+#define _APS_NEXT_RESOURCE_VALUE        169
+#define _APS_NEXT_COMMAND_VALUE         40071
+#define _APS_NEXT_CONTROL_VALUE         1088
 #define _APS_NEXT_SYMED_VALUE           101
 #endif
 #endif
