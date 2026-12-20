@@ -175,6 +175,7 @@
     <ClCompile Include="GotoBar.c" />
     <ClCompile Include="GotoFile.c" />
     <ClCompile Include="FindInFiles.c" />
+    <ClCompile Include="StatusMenus.c" />
     <ClCompile Include="SearchBar.c" />
     <ClCompile Include="Sidebar.c" />
     <ClCompile Include="SidebarIcons.c" />

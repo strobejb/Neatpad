@@ -472,6 +472,15 @@ BOOL NeatpadSaveFile(HWND hwnd)
 //
 BOOL NeatpadSaveFileAs(HWND hwnd)
 {
+	return NeatpadSaveFileAsWith(hwnd, 0);
+}
+
+//
+//	Save As, with an encoding chosen already: the status bar's encoding menu,
+//	as GNOME's Save with Encoding. initial is 0 for the file's own.
+//
+BOOL NeatpadSaveFileAsWith(HWND hwnd, const SAVEOPTIONS *initial)
+{
 	TCHAR szFileName[MAX_PATH];
 	TCHAR szFileTitle[MAX_PATH] = _T("");
 	SAVEOPTIONS options;
@@ -480,6 +489,9 @@ BOOL NeatpadSaveFileAs(HWND hwnd)
 	// File > New clears the title but leaves the old file name behind
 	lstrcpy(szFileName, g_szFileTitle[0] ? g_szFileName : _T(""));
 	CurrentSaveOptions(&options);
+
+	if(initial)
+		options = *initial;
 
 	if(!ShowSaveFileDlg(hwnd, szFileName, szFileTitle, &options))
 		return FALSE;

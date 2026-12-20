@@ -437,7 +437,11 @@ static void SetZoom(LONG nZoom)
 	{
 		g_nZoom = nZoom;
 		ApplyFonts();
-		SetStatusBarText(g_hwndStatusbar, STATUS_PART_ZOOM, 0, _T(" %d%%"), g_nZoom);
+		// shown only while it isn't 100%, as GNOME's: an empty pane takes no room
+		if(g_nZoom == 100)
+			SetStatusBarText(g_hwndStatusbar, STATUS_PART_ZOOM, 0, _T(""));
+		else
+			SetStatusBarText(g_hwndStatusbar, STATUS_PART_ZOOM, 0, _T(" %d%%"), g_nZoom);
 	}
 }
 
@@ -620,8 +624,8 @@ UINT NotifyHandler(HWND hwnd, NMHDR *nmhdr)
 	case NM_CLICK:
 		if(nmhdr->hwndFrom == g_hwndStatusbar && ((NMMOUSE *)nmhdr)->dwItemSpec == STATUS_PART_INDEX)
 			ToggleIndexing();
-		else if(nmhdr->hwndFrom == g_hwndStatusbar && ((NMMOUSE *)nmhdr)->dwItemSpec == STATUS_PART_LANGUAGE)
-			ShowLanguageMenu(hwnd);
+		else if(nmhdr->hwndFrom == g_hwndStatusbar)
+			StatusBarClick(hwnd, (int)((NMMOUSE *)nmhdr)->dwItemSpec);
 		break;
 
 	default:
@@ -903,6 +907,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 		g_hwndTextView  = CreateTextView(hwnd);
 		g_hwndStatusbar = CreateStatusBar(hwnd);
 		ChromeInit(hwnd, g_hwndStatusbar);
+		ChromeStatusBarClickable(1 << STATUS_PART_ZOOM | 1 << STATUS_PART_LINEFMT | 1 << STATUS_PART_ENCODING | 1 << STATUS_PART_LANGUAGE);
 		g_hwndSearchBar = CreateSearchBar(hwnd);
 		g_hwndNotifyBar = CreateNotifyBar(hwnd);
 		CreateSidebar(hwnd);

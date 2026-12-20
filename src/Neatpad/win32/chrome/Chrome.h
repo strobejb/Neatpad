@@ -66,6 +66,10 @@ HBRUSH   ChromeSysColourBrush(int index);
 // A bar's label: the folder panel's text colour, or COLOR_BTNTEXT without the chrome
 COLORREF ChromeLabelColour(void);
 
+// The status bar's panes that open a menu or act on a click, as bits (1 << part):
+// a rounded fill under the pointer, and while pressed, as GNOME's
+void ChromeStatusBarClickable(UINT parts);
+
 #else
 
 #define ChromeInit(hwndMain, hwndStatusbar)
@@ -75,6 +79,7 @@ COLORREF ChromeLabelColour(void);
 #define ChromeSysColour(index) GetSysColor(index)
 #define ChromeSysColourBrush(index) GetSysColorBrush(index)
 #define ChromeLabelColour() GetSysColor(COLOR_BTNTEXT)
+#define ChromeStatusBarClickable(parts)
 
 #endif
 

@@ -448,6 +448,9 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
 - **Done:** Find in Files on Win32 (`FindInFiles.c`), as the GTK app's: Ctrl+Shift+F, Edit > Find in Files or the
   folder panel's menu, a bar in the search bar's place with the files to include below the text, and the matches in
   the folder panel's place while it's open (`SidebarShowResults`), under their files, the ignored ones last.
+- **Done:** the Win32 status bar's panes as GNOME's (`StatusMenus.c`): the line endings' menu (View > Line
+  Endings' items), the encoding's (Save with Encoding: Save As with the one picked), the language's, and the zoom
+  pane resets it. With the chrome they have a rounded fill under the pointer and while pressed.
 - **Next:** Perhaps a COPR spec for Fedora, from the same install rules. Smaller
   gaps, as wanted: input-method preedit.
 

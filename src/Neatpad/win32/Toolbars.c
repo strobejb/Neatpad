@@ -282,7 +282,7 @@ HWND CreateStatusBar (HWND hwndParent)
 	SetStatusBarText(hwndSB, STATUS_PART_CURSOR,   0,  _T(" Ln %d, Col %d"), 1, 1);
 	SetStatusBarText(hwndSB, STATUS_PART_MESSAGE,  0,  _T(""));
 	SetStatusBarText(hwndSB, STATUS_PART_DOCSTATS, 0,  _T(""));
-	SetStatusBarText(hwndSB, STATUS_PART_ZOOM,     0,  _T(" 100%%"));
+	SetStatusBarText(hwndSB, STATUS_PART_ZOOM,     0,  _T(""));
 	SetStatusBarText(hwndSB, STATUS_PART_LINEFMT,  0,  _T(" CRLF"));
 	SetStatusBarText(hwndSB, STATUS_PART_ENCODING, 0, _T(" ASCII"));
 

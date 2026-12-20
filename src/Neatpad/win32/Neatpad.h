@@ -147,6 +147,7 @@ BOOL NeatpadOpenFile(HWND hwnd, TCHAR *szFile);
 void ShowFileFormat(HWND hwndMain);
 BOOL NeatpadSaveFile(HWND hwnd);
 BOOL NeatpadSaveFileAs(HWND hwnd);
+BOOL NeatpadSaveFileAsWith(HWND hwnd, const SAVEOPTIONS *initial);
 BOOL NeatpadReloadFile(HWND hwnd);
 BOOL NeatpadTailFile(HWND hwnd);
 BOOL NeatpadStopTail(HWND hwnd);
@@ -238,6 +239,11 @@ void LoadSyntaxDefinitions(HWND hwndTextView);
 //
 void UpdateLanguagePane(void);
 void ShowLanguageMenu(HWND hwnd);
+
+//
+//	StatusMenus.c functions: the status bar's panes, clicked
+//
+void StatusBarClick(HWND hwnd, int part);
 
 //
 //	Utf8.c functions: text and paths for FileSearch, which has them in UTF-8

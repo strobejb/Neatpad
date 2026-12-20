@@ -10,6 +10,9 @@
 //				them. It's still the common control, its panes set as before
 //				(Toolbars.c): only its painting is replaced. A link pane is
 //				still drawn by its parent (WM_DRAWITEM), in ChromeLinkColour.
+//				The panes that act on a click (ChromeStatusBarClickable) have a
+//				rounded fill under the pointer, and while pressed or their menu
+//				is open, as the menu bar's items; otherwise they look the same.
 //
 #define STRICT
 
@@ -22,6 +25,58 @@
 
 static HWND          g_hwndChromeStatus;
 static CHROMECOLOURS g_statusColours;
+static UINT          g_nClickable;    // the panes that act on a click, as bits
+static int           g_nHot     = -1; // the pane under the pointer
+static int           g_nPressed = -1; // the pane pressed, until its menu closes
+
+// A pane's fill: under the pointer, or pressed
+static void FillPane(HDC hdc, const RECT *pane, COLORREF colour)
+{
+    RECT    rect = *pane;
+    int     dpi  = GetDeviceCaps(hdc, LOGPIXELSX);
+    int     radius;
+    HGDIOBJ oldPen;
+    HGDIOBJ oldBrush;
+
+    InflateRect(&rect, -MulDiv(1, dpi, 96), -MulDiv(3, dpi, 96));
+    rect.top += 1; // below the dividing line
+    radius    = MulDiv(5, dpi, 96);
+
+    oldPen   = SelectObject(hdc, GetStockObject(DC_PEN));
+    oldBrush = SelectObject(hdc, GetStockObject(DC_BRUSH));
+    SetDCPenColor(hdc, colour);
+    SetDCBrushColor(hdc, colour);
+    RoundRect(hdc, rect.left, rect.top, rect.right, rect.bottom, radius * 2, radius * 2);
+    SelectObject(hdc, oldBrush);
+    SelectObject(hdc, oldPen);
+}
+
+// The clickable pane at a point in the status bar, or -1
+static int PaneAt(HWND hwnd, int x, int y)
+{
+    int   parts = (int)SendMessage(hwnd, SB_GETPARTS, 0, 0);
+    POINT pt    = {x, y};
+    RECT  rect;
+    int   i;
+
+    for (i = 0; i < parts && i < 32; i++)
+    {
+        if ((g_nClickable & (1u << i)) && LOWORD(SendMessage(hwnd, SB_GETTEXTLENGTH, i, 0)) != 0 &&
+            SendMessage(hwnd, SB_GETRECT, i, (LPARAM)&rect) && PtInRect(&rect, pt))
+            return i;
+    }
+
+    return -1;
+}
+
+static void SetHot(HWND hwnd, int pane)
+{
+    if (pane != g_nHot)
+    {
+        g_nHot = pane;
+        InvalidateRect(hwnd, 0, FALSE);
+    }
+}
 
 static void Paint(HWND hwnd, HDC hdc)
 {
@@ -54,6 +109,11 @@ static void Paint(HWND hwnd, HDC hdc)
 
         if (!SendMessage(hwnd, SB_GETRECT, i, (LPARAM)&rect))
             continue;
+
+        if (i == g_nPressed)
+            FillPane(hdc, &rect, g_statusColours.pushed);
+        else if (i == g_nHot && g_nPressed < 0)
+            FillPane(hdc, &rect, g_statusColours.hot);
 
         // a link pane: its parent draws it, as the control would ask it to
         if (HIWORD(length) & SBT_OWNERDRAW)
@@ -124,6 +184,43 @@ static LRESULT CALLBACK StatusProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lP
         Paint(hwnd, (HDC)wParam);
         return 0;
 
+    case WM_MOUSEMOVE:
+    {
+        TRACKMOUSEEVENT tme = {sizeof(tme), TME_LEAVE, hwnd, 0};
+
+        SetHot(hwnd, PaneAt(hwnd, (short)LOWORD(lParam), (short)HIWORD(lParam)));
+        TrackMouseEvent(&tme);
+        break;
+    }
+
+    case WM_MOUSELEAVE:
+        SetHot(hwnd, -1);
+        break;
+
+    // pressed until the click's done: the control's NM_CLICK comes as the
+    // button's released, and a pane's menu opens and closes within it
+    case WM_LBUTTONDOWN:
+        g_nPressed = PaneAt(hwnd, (short)LOWORD(lParam), (short)HIWORD(lParam));
+        InvalidateRect(hwnd, 0, FALSE);
+        break;
+
+    case WM_LBUTTONUP:
+    {
+        LRESULT result;
+        POINT   pt;
+
+        UpdateWindow(hwnd);
+        result     = DefSubclassProc(hwnd, msg, wParam, lParam);
+        g_nPressed = -1;
+
+        // the pointer may have left while a menu was open
+        GetCursorPos(&pt);
+        ScreenToClient(hwnd, &pt);
+        g_nHot = -2;
+        SetHot(hwnd, PaneAt(hwnd, pt.x, pt.y));
+        return result;
+    }
+
     case WM_NCDESTROY:
         RemoveWindowSubclass(hwnd, StatusProc, 0);
         g_hwndChromeStatus = 0;
@@ -151,6 +248,11 @@ void ChromeStatusBarApply(const CHROMECOLOURS *colours)
         InvalidateRect(g_hwndChromeStatus, 0, FALSE);
 }
 
+void ChromeStatusBarClickable(UINT parts)
+{
+    g_nClickable = parts;
+}
+
 #else
 
 void ChromeStatusBarInit(HWND hwndStatusbar)
@@ -158,6 +260,10 @@ void ChromeStatusBarInit(HWND hwndStatusbar)
 }
 
 void ChromeStatusBarApply(const CHROMECOLOURS *colours)
+{
+}
+
+void ChromeStatusBarClickable(UINT parts)
 {
 }
 
