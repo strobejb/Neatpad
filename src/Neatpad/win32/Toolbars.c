@@ -17,6 +17,7 @@
 #include <commctrl.h>
 #include <uxtheme.h>
 #include "neatpad.h"
+#include "Chrome.h"
 
 
 
@@ -221,7 +222,7 @@ BOOL DrawStatusBarLink(const DRAWITEMSTRUCT *dis)
 	GetTextExtentPoint32(dis->hDC, _T(" "), 1, &space);
 	rect.left += space.cx;
 
-	SetTextColor(dis->hDC, GetSysColor(COLOR_HOTLIGHT));
+	SetTextColor(dis->hDC, ChromeLinkColour());
 	SetBkMode(dis->hDC, TRANSPARENT);
 	DrawText(dis->hDC, text, -1, &rect, DT_SINGLELINE | DT_VCENTER | DT_LEFT | DT_NOPREFIX);
 

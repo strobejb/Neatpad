@@ -155,6 +155,9 @@
   <ItemGroup>
     <ClCompile Include="..\..\FileSearch\FileFinder.cpp" />
     <ClCompile Include="..\..\FileSearch\FileSearch.cpp" />
+    <ClCompile Include="Chrome.c" />
+    <ClCompile Include="ChromeMenu.c" />
+    <ClCompile Include="ChromeStatusBar.c" />
     <ClCompile Include="Language.c" />
     <ClCompile Include="Neatpad.c" />
     <ClCompile Include="NeatUtils.c" />
@@ -176,6 +179,7 @@
     <ClCompile Include="Utf8.c" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="Chrome.h" />
     <ClInclude Include="Neatpad.h" />
     <ClInclude Include="resource.h" />
   </ItemGroup>

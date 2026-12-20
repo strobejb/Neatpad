@@ -18,6 +18,15 @@
     <ClCompile Include="..\..\FileSearch\FileSearch.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="Chrome.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="ChromeMenu.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="ChromeStatusBar.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="Language.c">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -74,6 +83,9 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="Chrome.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="Neatpad.h">
       <Filter>Header Files</Filter>
     </ClInclude>

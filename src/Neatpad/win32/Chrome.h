@@ -1,0 +1,76 @@
+// Copyright (c) 2004-2026 James Brown, Catch22 Solutions
+// SPDX-License-Identifier: MIT
+
+//
+//	MODULE:		Chrome.h
+//
+//	PURPOSE:	The window's chrome in the palette's colours, round the text:
+//				the title bar (Chrome.c), the status bar (ChromeStatusBar.c)
+//				and the menu bar and menus (ChromeMenu.c). Neatpad opts in
+//				with ChromeInit and ChromeApplyPalette, and nothing else.
+//
+//				Off, nothing is subclassed and the windows look as Windows
+//				draws them: build without NEATPAD_CHROME (or a part's own
+//				switch below), or set the registry value Chrome to 0.
+//
+#ifndef NEATPAD_CHROME_INCLUDED
+#define NEATPAD_CHROME_INCLUDED
+
+#include <windows.h>
+
+// The whole chrome, and each part of it
+#ifndef NEATPAD_CHROME
+#define NEATPAD_CHROME 1
+#endif
+
+#define CHROME_TITLE 1
+#define CHROME_STATUSBAR 1
+#define CHROME_MENU 1
+
+// The palette's colours for the chrome
+typedef struct
+{
+    COLORREF back;    // the panels' background: the palette's sidebar colour, or the text's
+    COLORREF text;    // the text's colour
+    COLORREF subtext; // quieter text, as the folder panel's
+    COLORREF dim;     // the line numbers' colour
+    COLORREF line;    // a dividing line
+    COLORREF hot;     // under the pointer
+    COLORREF pushed;  // pressed, or a menu open
+    COLORREF link;    // a link's text
+    BOOL     dark;    // a dark background
+} CHROMECOLOURS;
+
+#if NEATPAD_CHROME
+
+// In WM_CREATE, once the status bar's made
+void ChromeInit(HWND hwndMain, HWND hwndStatusbar);
+
+// As the palette changes, or the system's colours
+void ChromeApplyPalette(void);
+
+// The colour of a status bar link: COLOR_HOTLIGHT, without the chrome
+COLORREF ChromeLinkColour(void);
+
+#else
+
+#define ChromeInit(hwndMain, hwndStatusbar)
+#define ChromeApplyPalette()
+#define ChromeLinkColour() GetSysColor(COLOR_HOTLIGHT)
+
+#endif
+
+//
+//	Shared by the chrome's files
+//
+
+BOOL ChromeEnabled(void);
+void ChromeColours(CHROMECOLOURS *colours);
+
+void ChromeStatusBarInit(HWND hwndStatusbar);
+void ChromeStatusBarApply(const CHROMECOLOURS *colours);
+
+void ChromeMenuInit(HWND hwndMain);
+void ChromeMenuApply(const CHROMECOLOURS *colours);
+
+#endif

@@ -17,6 +17,7 @@
 #include <shlobj.h>
 #include "resource.h"
 #include "Neatpad.h"
+#include "Chrome.h"
 #include "../../TextView/TextView.h"
 
 #pragma comment(lib, "comctl32.lib")
@@ -730,6 +731,7 @@ void ApplyAppearancePalette()
 {
     ApplyEditorPalette(g_hwndTextView, g_nPalette, g_nAppearanceStyle);
     SidebarThemeChanged();
+    ChromeApplyPalette();
 }
 
 void ApplyRegSettings()

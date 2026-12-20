@@ -17,6 +17,7 @@
 #include <commctrl.h>
 #include <uxtheme.h>
 #include "Neatpad.h"
+#include "Chrome.h"
 #include "../../TextDocument/codepages.h"
 #include "../../TextView/TextView.h"
 #include "resource.h"
@@ -850,6 +851,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 	case WM_CREATE:
 		g_hwndTextView  = CreateTextView(hwnd);
 		g_hwndStatusbar = CreateStatusBar(hwnd);
+		ChromeInit(hwnd, g_hwndStatusbar);
 		g_hwndSearchBar = CreateSearchBar(hwnd);
 		g_hwndNotifyBar = CreateNotifyBar(hwnd);
 		CreateSidebar(hwnd);

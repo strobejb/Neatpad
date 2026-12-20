@@ -433,6 +433,11 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
   colours. The text view's bars are OverScroll's, in the palette's colours, with 12px at its right as GTK's, which
   the bar sits over; the folder panel's tree has one too (`OverSB_AttachControl`), its own bar cut off by a box
   round it. The thumb's arithmetic is tested in `SequenceTests`.
+- **Done:** the Win32 chrome in the palette's colours (`Chrome.c`, `ChromeStatusBar.c`, `ChromeMenu.c`), opted
+  into with two calls and turned off with `NEATPAD_CHROME` or the registry's `Chrome` value 0: the title bar dark
+  on a dark palette, and on Windows 11 in the panels' colours (DWM's attributes); the status bar painted as GNOME's,
+  over the common control; the menu bar drawn through the frame's undocumented `WM_UAHDRAWMENU` messages, and the
+  popup menus Windows' dark ones through uxtheme's unnamed `SetPreferredAppMode`, where they're there.
 - **Next:** Go to File and Find in Files on Win32, in the folder panel's place. Perhaps a COPR spec for Fedora, from the same install rules. Smaller
   gaps, as wanted: input-method preedit.
 
