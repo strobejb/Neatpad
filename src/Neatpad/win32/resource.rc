@@ -39,8 +39,6 @@ BEGIN
         MENUITEM "&Discard Changes...",         IDM_FILE_DISCARD
         MENUITEM "&Follow File",                IDM_FILE_FOLLOW
         MENUITEM SEPARATOR
-        MENUITEM "Show in E&xplorer\tCtrl+Alt+R", IDM_FILE_SHOWINEXPLORER
-        MENUITEM SEPARATOR
         POPUP "&Recent"
         BEGIN
             MENUITEM "(Empty)",                     IDM_RECENT_EMPTY, GRAYED

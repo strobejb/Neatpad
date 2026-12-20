@@ -1313,7 +1313,7 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPrev, LPSTR lpCmdLine, int iShowC
 	//
 	while(GetMessage(&msg, NULL, 0, 0) > 0)
 	{
-		if(!GotoFileMessage(&msg) && !TranslateAccelerator(g_hwndMain, hAccel, &msg))
+		if(!GotoFileMessage(&msg) && !SidebarMessage(&msg) && !TranslateAccelerator(g_hwndMain, hAccel, &msg))
 		{
 			if((!SearchBarIsVisible() || !IsDialogMessage(g_hwndSearchBar, &msg)) && !GotoBarMessage(&msg) &&
 				(!IsWindow(g_hwndSearchDlg) || !IsDialogMessage(g_hwndSearchDlg, &msg)))

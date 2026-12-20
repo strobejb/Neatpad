@@ -248,6 +248,7 @@ void SidebarCommand(HWND hwnd, UINT id);
 void SidebarToggleHidden(void);
 BOOL SidebarIsVisible(void);
 BOOL SidebarHasFocus(void);
+BOOL SidebarMessage(MSG *msg);
 void SidebarThemeChanged(void);
 
 //

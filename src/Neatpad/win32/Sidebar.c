@@ -806,20 +806,20 @@ static void ShowItemMenu(HTREEITEM item, POINT pt)
 
     if (folder)
     {
-        AppendMenu(hMenu, MF_STRING, IDM_SIDEBAR_NEWFILE, _T("New &File"));
-        AppendMenu(hMenu, MF_STRING, IDM_SIDEBAR_NEWFOLDER, _T("New Fol&der"));
+        AppendMenu(hMenu, MF_STRING, IDM_SIDEBAR_NEWFILE, _T("New &File\tCtrl+N"));
+        AppendMenu(hMenu, MF_STRING, IDM_SIDEBAR_NEWFOLDER, _T("New Fol&der\tCtrl+Shift+N"));
         AppendMenu(hMenu, MF_SEPARATOR, 0, 0);
-        AppendMenu(hMenu, MF_STRING, IDM_SIDEBAR_EXPLORER, _T("Open in &Explorer"));
+        AppendMenu(hMenu, MF_STRING, IDM_SIDEBAR_EXPLORER, _T("Open in &Explorer\tCtrl+Alt+R"));
     }
     else
     {
-        AppendMenu(hMenu, MF_STRING, IDM_SIDEBAR_OPEN, _T("&Open"));
-        AppendMenu(hMenu, MF_STRING, IDM_SIDEBAR_NEWWINDOW, _T("Open in &New Window"));
+        AppendMenu(hMenu, MF_STRING, IDM_SIDEBAR_OPEN, _T("&Open\tEnter"));
+        AppendMenu(hMenu, MF_STRING, IDM_SIDEBAR_NEWWINDOW, _T("Open in &New Window\tCtrl+Enter"));
         AppendMenu(hMenu, MF_SEPARATOR, 0, 0);
-        AppendMenu(hMenu, MF_STRING, IDM_SIDEBAR_EXPLORER, _T("Show in &Explorer"));
+        AppendMenu(hMenu, MF_STRING, IDM_SIDEBAR_EXPLORER, _T("Show in &Explorer\tCtrl+Alt+R"));
     }
 
-    AppendMenu(hMenu, MF_STRING, IDM_SIDEBAR_COPYPATH, _T("Copy &Path"));
+    AppendMenu(hMenu, MF_STRING, IDM_SIDEBAR_COPYPATH, _T("Copy &Path\tCtrl+Shift+C"));
 
     if (root)
     {
@@ -1333,6 +1333,73 @@ HWND CreateSidebar(HWND hwndParent)
 BOOL SidebarIsVisible(void)
 {
     return g_hwndPanel && g_fSidebarShown && g_szSidebarFolder[0];
+}
+
+//
+//	In the message loop, before the main window's shortcuts: the tree's own
+//	keys, as its context menu shows them, while it has the focus. Ctrl+N and
+//	Ctrl+Shift+N make a file or folder here, not a document or a window.
+//
+BOOL SidebarMessage(MSG *msg)
+{
+    HTREEITEM item;
+    TCHAR     path[MAX_PATH];
+    BOOL      ctrl  = GetKeyState(VK_CONTROL) < 0;
+    BOOL      shift = GetKeyState(VK_SHIFT) < 0;
+    BOOL      alt   = GetKeyState(VK_MENU) < 0;
+    BOOL      folder;
+
+    if ((msg->message != WM_KEYDOWN && msg->message != WM_SYSKEYDOWN) || msg->hwnd != g_hwndTree || !ctrl)
+        return FALSE;
+
+    item = TreeView_GetSelection(g_hwndTree);
+
+    if (item == 0)
+        item = TreeView_GetRoot(g_hwndTree);
+
+    if (item == 0 || !ItemPath(item, path))
+        return FALSE;
+
+    folder = IsFolderItem(item);
+
+    switch (msg->wParam)
+    {
+    // Ctrl+Enter: in a new window
+    case VK_RETURN:
+        if (shift || alt)
+            return FALSE;
+
+        OpenItem(item, TRUE);
+        return TRUE;
+
+    // in the folder, or the file's folder
+    case 'N':
+        if (alt)
+            return FALSE;
+
+        if (!folder && TreeView_GetParent(g_hwndTree, item))
+            item = TreeView_GetParent(g_hwndTree, item);
+
+        BeginNewItem(item, shift);
+        return TRUE;
+
+    case 'C':
+        if (!shift || alt)
+            return FALSE;
+
+        CopyPath(path);
+        return TRUE;
+
+    // the selected item, where the main window's shows the window's file
+    case 'R':
+        if (!alt || shift)
+            return FALSE;
+
+        ShowInExplorer(path, folder);
+        return TRUE;
+    }
+
+    return FALSE;
 }
 
 BOOL SidebarHasFocus(void)
