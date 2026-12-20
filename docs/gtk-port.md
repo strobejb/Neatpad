@@ -442,7 +442,10 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
 - **Done:** Go to Line on Win32 is a bar in the search bar's place (`GotoBar.c`), as the GTK app's: Ctrl+G or
   Ctrl+I, a line number, Go (or Index File for a line not indexed yet), what it has to say beside it, and Escape
   back to the text. The Go To dialog is gone.
-- **Next:** Go to File and Find in Files on Win32, in the folder panel's place. Perhaps a COPR spec for Fedora, from the same install rules. Smaller
+- **Done:** Go to File on Win32 (`GotoFile.c`), as the GTK app's: Ctrl+P, File > Go to File or the folder panel's
+  menu, a popup over the top of the text as VS Code's Quick Open, the folder read in a thread each time it shows,
+  the best 50 matches with the letters that matched in bold, and the files `.gitignore` lists last and dimmed.
+- **Next:** Find in Files on Win32, in the folder panel's place. Perhaps a COPR spec for Fedora, from the same install rules. Smaller
   gaps, as wanted: input-method preedit.
 
 ## Open decisions

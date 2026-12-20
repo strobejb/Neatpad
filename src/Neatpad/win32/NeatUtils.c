@@ -16,7 +16,9 @@
 #include <shellapi.h>
 #include <tchar.h>
 #include <uxtheme.h>
+#include <commctrl.h>
 #include "neatpad.h"
+#include "resource.h"
 
 
 BOOL CheckMenuCommand(HMENU hMenu, int nCommandId, BOOL fChecked)
@@ -345,3 +347,26 @@ BOOL EnableDialogTheme(HWND hwnd)
 		return ret;
 	}
 }*/
+
+//
+//	The window's icons at its DPI: the class's are 32 and 16 pixels, which
+//	Windows stretches past 100%, so they look small and soft at 150%
+//
+void SetWindowIcons(HWND hwnd)
+{
+	UINT  dpi = GetDpiForWindow(hwnd);
+	HICON big = 0;
+	HICON smallIcon = 0;
+	HICON old;
+
+	LoadIconWithScaleDown(GetModuleHandle(0), MAKEINTRESOURCEW(IDI_ICON1),
+		GetSystemMetricsForDpi(SM_CXICON, dpi), GetSystemMetricsForDpi(SM_CYICON, dpi), &big);
+	LoadIconWithScaleDown(GetModuleHandle(0), MAKEINTRESOURCEW(IDI_ICON1),
+		GetSystemMetricsForDpi(SM_CXSMICON, dpi), GetSystemMetricsForDpi(SM_CYSMICON, dpi), &smallIcon);
+
+	if(big && (old = (HICON)SendMessage(hwnd, WM_SETICON, ICON_BIG, (LPARAM)big)) != 0)
+		DestroyIcon(old);
+
+	if(smallIcon && (old = (HICON)SendMessage(hwnd, WM_SETICON, ICON_SMALL, (LPARAM)smallIcon)) != 0)
+		DestroyIcon(old);
+}

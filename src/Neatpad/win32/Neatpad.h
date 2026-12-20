@@ -212,6 +212,12 @@ int  GotoBarLayout(HDWP hdwp, int width, int bottom);
 BOOL GotoBarMessage(MSG *msg);
 
 //
+//	GotoFile.c functions: Go to File (Ctrl+P), the folder's files found by name
+//
+void ShowGotoFile(HWND hwndMain);
+BOOL GotoFileMessage(MSG *msg);
+
+//
 //	Syntax.c functions
 //
 void LoadSyntaxDefinitions(HWND hwndTextView);
@@ -290,6 +296,7 @@ int                SidebarFileIcon(const TCHAR *name);
     void  SetStatusBarText(HWND hwndSB, UINT nPart, UINT uStyle, TCHAR *fmt, ...);
     void  SetStatusBarLink(HWND hwndSB, UINT nPart, TCHAR *text);
     void  FormatCount(TCHAR *buf, int cch, unsigned __int64 value);
+    void  SetWindowIcons(HWND hwnd);
     BOOL  DrawStatusBarLink(const DRAWITEMSTRUCT *dis);
     BOOL  StatusBarLinkAt(HWND hwndSB, POINT pt);
     void  UpdateStatusBarFileInfo(void);

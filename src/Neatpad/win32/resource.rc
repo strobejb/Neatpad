@@ -31,6 +31,7 @@ BEGIN
         MENUITEM "&New\tCtrl+N",                IDM_FILE_NEW
         MENUITEM "&Open...\tCtrl+O",            IDM_FILE_OPEN
         MENUITEM "Open &Folder...\tCtrl+Shift+O", IDM_FILE_OPENFOLDER
+        MENUITEM "&Go to File...\tCtrl+P",      IDM_FILE_GOTOFILE
         MENUITEM "&Save\tCtrl+S",               IDM_FILE_SAVE
         MENUITEM "Save &As...",                 IDM_FILE_SAVEAS
         MENUITEM SEPARATOR
@@ -190,6 +191,7 @@ BEGIN
     "N",            IDM_FILE_NEW,           VIRTKEY, CONTROL, NOINVERT
     "O",            IDM_FILE_OPEN,          VIRTKEY, CONTROL, NOINVERT
     "O",            IDM_FILE_OPENFOLDER,    VIRTKEY, SHIFT, CONTROL, NOINVERT
+    "P",            IDM_FILE_GOTOFILE,      VIRTKEY, CONTROL, NOINVERT
     "R",            IDM_FILE_SHOWINEXPLORER, VIRTKEY, CONTROL, ALT, NOINVERT
     VK_F9,          IDM_VIEW_FOLDERPANEL,   VIRTKEY, NOINVERT
     "R",            IDM_RECENT_PREVIOUS,    VIRTKEY, SHIFT, CONTROL, NOINVERT

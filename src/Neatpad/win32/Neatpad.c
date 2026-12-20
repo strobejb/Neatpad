@@ -747,6 +747,10 @@ UINT CommandHandler(HWND hwnd, UINT nCtrlId, UINT nCtrlCode, HWND hwndFrom)
 		SidebarCommand(hwnd, nCtrlId);
 		return 0;
 
+	case IDM_FILE_GOTOFILE:
+		ShowGotoFile(hwnd);
+		return 0;
+
 	case IDM_EDIT_GOTO:
 		ToggleGotoBar(hwnd);
 		return 0;
@@ -849,6 +853,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 	switch(msg)
 	{
 	case WM_CREATE:
+		SetWindowIcons(hwnd);
 		g_hwndTextView  = CreateTextView(hwnd);
 		g_hwndStatusbar = CreateStatusBar(hwnd);
 		ChromeInit(hwnd, g_hwndStatusbar);
@@ -895,6 +900,10 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 			ZoomByWheel(GET_WHEEL_DELTA_WPARAM(wParam));
 
 		return 0;
+
+	case 0x02E0: // WM_DPICHANGED
+		SetWindowIcons(hwnd);
+		break;
 
 	case WM_DESTROY:
         SaveWindowPosition(hwnd);
@@ -1251,7 +1260,7 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPrev, LPSTR lpCmdLine, int iShowC
 	//
 	while(GetMessage(&msg, NULL, 0, 0) > 0)
 	{
-		if(!TranslateAccelerator(g_hwndMain, hAccel, &msg))
+		if(!GotoFileMessage(&msg) && !TranslateAccelerator(g_hwndMain, hAccel, &msg))
 		{
 			if((!SearchBarIsVisible() || !IsDialogMessage(g_hwndSearchBar, &msg)) && !GotoBarMessage(&msg) &&
 				(!IsWindow(g_hwndSearchDlg) || !IsDialogMessage(g_hwndSearchDlg, &msg)))

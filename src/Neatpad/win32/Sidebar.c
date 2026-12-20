@@ -58,6 +58,7 @@ enum
     IDM_SIDEBAR_OPENFOLDER,
     IDM_SIDEBAR_HIDDEN,
     IDM_SIDEBAR_CLOSE,
+    IDM_SIDEBAR_GOTOFILE,
 };
 
 // what a folder holds, as the tree shows it
@@ -823,6 +824,7 @@ static void ShowItemMenu(HTREEITEM item, POINT pt)
     if (root)
     {
         AppendMenu(hMenu, MF_SEPARATOR, 0, 0);
+        AppendMenu(hMenu, MF_STRING, IDM_SIDEBAR_GOTOFILE, _T("&Go to File...\tCtrl+P"));
         AppendMenu(hMenu, MF_STRING, IDM_SIDEBAR_OPENFOLDER, _T("Open Folder...\tCtrl+Shift+O"));
         AppendMenu(hMenu, MF_STRING | (g_fSidebarHidden ? MF_CHECKED : 0), IDM_SIDEBAR_HIDDEN,
                    _T("Show &Hidden Files\tCtrl+H"));
@@ -861,6 +863,10 @@ static void ShowItemMenu(HTREEITEM item, POINT pt)
 
     case IDM_SIDEBAR_HIDDEN:
         SidebarToggleHidden();
+        break;
+
+    case IDM_SIDEBAR_GOTOFILE:
+        ShowGotoFile(g_hwndMain);
         break;
 
     case IDM_SIDEBAR_CLOSE:

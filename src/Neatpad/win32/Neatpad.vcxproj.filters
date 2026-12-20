@@ -75,6 +75,9 @@
     <ClCompile Include="GotoBar.c">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="GotoFile.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="Sidebar.c">
       <Filter>Source Files</Filter>
     </ClCompile>

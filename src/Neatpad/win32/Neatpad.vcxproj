@@ -173,6 +173,7 @@
     <ClCompile Include="NotifyBar.c" />
     <ClCompile Include="Recovery.c" />
     <ClCompile Include="GotoBar.c" />
+    <ClCompile Include="GotoFile.c" />
     <ClCompile Include="SearchBar.c" />
     <ClCompile Include="Sidebar.c" />
     <ClCompile Include="SidebarIcons.c" />
