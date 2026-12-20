@@ -24,6 +24,8 @@ static const WCHAR g_glyphs[SIDEBAR_ICONS] = {
     0xE8A5, // Document
     0xE943, // Code
     0xE91B, // Photo
+    0xE974, // ChevronRightMed: bolder and smaller than ChevronRight, as GNOME's
+    0xE972, // ChevronDownMed
 };
 
 // the fonts tried, in order

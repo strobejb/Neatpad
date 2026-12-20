@@ -277,6 +277,8 @@ enum
     SIDEBAR_ICON_FILE,
     SIDEBAR_ICON_CODE,
     SIDEBAR_ICON_IMAGE,
+    SIDEBAR_ICON_COLLAPSED, // the chevrons, drawn by the panel
+    SIDEBAR_ICON_EXPANDED,
     SIDEBAR_ICONS
 };
 
