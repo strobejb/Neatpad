@@ -507,7 +507,7 @@ BOOL NeatpadSaveFileAs(HWND hwnd)
 //
 //	Opening the file again loses unsaved changes: ask first
 //
-static BOOL DiscardChanges(HWND hwnd)
+BOOL QueryDiscardChanges(HWND hwnd)
 {
 	return !TextView_GetModify(g_hwndTextView) ||
 		   MessageBox(hwnd, _T("Discard your unsaved changes?"), APP_TITLE, MB_YESNO | MB_ICONWARNING) == IDYES;
@@ -520,7 +520,7 @@ BOOL NeatpadReloadFile(HWND hwnd)
 {
 	TVNCURSORINFO ci;
 
-	if(!DiscardChanges(hwnd))
+	if(!QueryDiscardChanges(hwnd))
 		return FALSE;
 
 	TextView_GetCursorInfo(g_hwndTextView, &ci);
@@ -540,7 +540,7 @@ BOOL NeatpadReloadFile(HWND hwnd)
 //
 BOOL NeatpadTailFile(HWND hwnd)
 {
-	if(!DiscardChanges(hwnd))
+	if(!QueryDiscardChanges(hwnd))
 		return FALSE;
 
 	if(!TextView_TailFile(g_hwndTextView, g_szFileName))
@@ -563,6 +563,12 @@ BOOL NeatpadStopTail(HWND hwnd)
 {
 	g_fTailing = FALSE;
 	return NeatpadReloadFile(hwnd);
+}
+
+// File > Follow File is checked while the file is followed
+BOOL NeatpadIsTailing(void)
+{
+	return g_fTailing;
 }
 
 //

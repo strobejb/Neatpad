@@ -150,6 +150,8 @@ BOOL NeatpadSaveFileAs(HWND hwnd);
 BOOL NeatpadReloadFile(HWND hwnd);
 BOOL NeatpadTailFile(HWND hwnd);
 BOOL NeatpadStopTail(HWND hwnd);
+BOOL NeatpadIsTailing(void);
+BOOL QueryDiscardChanges(HWND hwnd);
 BOOL QuerySaveChanges(HWND hwnd);
 UINT FmtErrorMsg(HWND hwnd, DWORD dwMsgBoxType, DWORD dwError, TCHAR *szFmt, ...);
 void CheckFileChange(void);

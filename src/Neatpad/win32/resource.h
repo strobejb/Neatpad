@@ -197,6 +197,9 @@
 #define ID_ZOOM_RESTOREDEFAULTZOOM      40062
 #define IDM_FILE_OPENFOLDER             40063
 #define IDM_FILE_GOTOFILE               40066
+#define IDM_FILE_NEWWINDOW              40067
+#define IDM_FILE_DISCARD                40068
+#define IDM_FILE_FOLLOW                 40069
 #define IDM_VIEW_FOLDERPANEL            40064
 #define IDM_FILE_SHOWINEXPLORER         40065
 #define IDC_STATIC                      -1
@@ -206,7 +209,7 @@
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NEXT_RESOURCE_VALUE        168
-#define _APS_NEXT_COMMAND_VALUE         40067
+#define _APS_NEXT_COMMAND_VALUE         40070
 #define _APS_NEXT_CONTROL_VALUE         1083
 #define _APS_NEXT_SYMED_VALUE           101
 #endif

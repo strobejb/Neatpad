@@ -29,11 +29,15 @@ BEGIN
     POPUP "&File"
     BEGIN
         MENUITEM "&New\tCtrl+N",                IDM_FILE_NEW
+        MENUITEM "New &Window\tCtrl+Shift+N",   IDM_FILE_NEWWINDOW
         MENUITEM "&Open...\tCtrl+O",            IDM_FILE_OPEN
         MENUITEM "Open &Folder...\tCtrl+Shift+O", IDM_FILE_OPENFOLDER
         MENUITEM "&Go to File...\tCtrl+P",      IDM_FILE_GOTOFILE
+        MENUITEM SEPARATOR
         MENUITEM "&Save\tCtrl+S",               IDM_FILE_SAVE
         MENUITEM "Save &As...",                 IDM_FILE_SAVEAS
+        MENUITEM "&Discard Changes...",         IDM_FILE_DISCARD
+        MENUITEM "&Follow File",                IDM_FILE_FOLLOW
         MENUITEM SEPARATOR
         MENUITEM "Show in E&xplorer\tCtrl+Alt+R", IDM_FILE_SHOWINEXPLORER
         MENUITEM SEPARATOR
@@ -189,6 +193,7 @@ BEGIN
     "I",            IDM_EDIT_GOTO,          VIRTKEY, CONTROL, NOINVERT
     "H",            IDM_EDIT_REPLACE,       VIRTKEY, CONTROL, NOINVERT
     "N",            IDM_FILE_NEW,           VIRTKEY, CONTROL, NOINVERT
+    "N",            IDM_FILE_NEWWINDOW,     VIRTKEY, SHIFT, CONTROL, NOINVERT
     "O",            IDM_FILE_OPEN,          VIRTKEY, CONTROL, NOINVERT
     "O",            IDM_FILE_OPENFOLDER,    VIRTKEY, SHIFT, CONTROL, NOINVERT
     "P",            IDM_FILE_GOTOFILE,      VIRTKEY, CONTROL, NOINVERT

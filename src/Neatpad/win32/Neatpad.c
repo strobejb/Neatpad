@@ -632,6 +632,35 @@ UINT NotifyHandler(HWND hwnd, NMHDR *nmhdr)
 }
 
 //
+//	An empty, untitled document in place of this one
+//
+static void NewDocument(HWND hwnd)
+{
+	SetWindowFileName(hwnd, _T("Untitled"), FALSE);
+	TextView_Clear(g_hwndTextView);
+	RecoveryReset();
+	ShowFileFormat(hwnd);
+
+	g_szFileTitle[0] = '\0';
+	g_fFileChanged   = FALSE;
+	HideNotifyBar();
+}
+
+//
+//	Another Neatpad, with an empty document: -new keeps it from restoring
+//	the last session, which this one has
+//
+static void NewWindow(HWND hwnd)
+{
+	TCHAR exe[MAX_PATH];
+
+	if(GetModuleFileName(0, exe, MAX_PATH) == 0)
+		return;
+
+	ShellExecute(hwnd, 0, exe, _T("-new"), 0, SW_SHOWNORMAL);
+}
+
+//
 //	WM_COMMAND message handler for main window
 //
 UINT CommandHandler(HWND hwnd, UINT nCtrlId, UINT nCtrlCode, HWND hwndFrom)
@@ -649,15 +678,28 @@ UINT CommandHandler(HWND hwnd, UINT nCtrlId, UINT nCtrlCode, HWND hwndFrom)
 		if(!QuerySaveChanges(hwnd))
 			return 0;
 
-		// reset to an empty file
-		SetWindowFileName(hwnd, _T("Untitled"), FALSE);
-		TextView_Clear(g_hwndTextView);
-        RecoveryReset();
-        ShowFileFormat(hwnd);
+		NewDocument(hwnd);
+		return 0;
 
-		g_szFileTitle[0] = '\0';
-		g_fFileChanged   = FALSE;
-		HideNotifyBar();
+	case IDM_FILE_NEWWINDOW:
+		NewWindow(hwnd);
+		return 0;
+
+	// back to the file as saved, or an empty document, as the GTK app's
+	case IDM_FILE_DISCARD:
+		if(g_szFileTitle[0])
+			RecoveryRevert(hwnd);
+		else if(QueryDiscardChanges(hwnd))
+			NewDocument(hwnd);
+
+		return 0;
+
+	case IDM_FILE_FOLLOW:
+		if(NeatpadIsTailing())
+			NeatpadStopTail(hwnd);
+		else
+			NeatpadTailFile(hwnd);
+
 		return 0;
 		
 	case IDM_FILE_OPEN:
@@ -939,6 +981,9 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 		//CheckMenuCommand((HMENU)wParam, IDM_VIEW_SEARCHBAR,		g_hwndSearchBar ? TRUE : FALSE);
 
 		EnableMenuCommand((HMENU)wParam, IDM_EDIT_UNDO,		TextView_CanUndo(g_hwndTextView));
+		EnableMenuCommand((HMENU)wParam, IDM_FILE_DISCARD,	TextView_GetModify(g_hwndTextView));
+		EnableMenuCommand((HMENU)wParam, IDM_FILE_FOLLOW,	g_szFileTitle[0] != '\0');
+		CheckMenuCommand((HMENU)wParam, IDM_FILE_FOLLOW,	NeatpadIsTailing());
 
 		// checked while indexing runs
 		if(TextView_GetIndexInfo(g_hwndTextView, &indexinfo))
@@ -1186,6 +1231,7 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPrev, LPSTR lpCmdLine, int iShowC
 	HACCEL		hAccel;
 	//TCHAR		*pszCmdlineFile = 0;
 	TCHAR		arg[MAX_PATH];
+	BOOL		fNewDocument = FALSE;
 
 	//
 	// get the first commandline argument
@@ -1197,8 +1243,13 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPrev, LPSTR lpCmdLine, int iShowC
 	{
 		pszCmdline = GetArg(pszCmdline, arg, MAX_PATH);
 
+        // New Window's: an empty document, not the last session
+        if (lstrcmpi(arg, _T("-new")) == 0)
+        {
+            fNewDocument = TRUE;
+        }
         // image-file-execute-options
-        if (lstrcmpi(arg, _T("-ifeo")) == 0)
+        else if (lstrcmpi(arg, _T("-ifeo")) == 0)
         {
 			// skip notepad.exe
 			pszCmdline = GetArg(pszCmdline, arg, MAX_PATH);
@@ -1243,7 +1294,9 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPrev, LPSTR lpCmdLine, int iShowC
 	else
 	{
         SendMessage(g_hwndMain, WM_COMMAND, IDM_FILE_NEW, 0);
-        RecoveryRestore(g_hwndMain);
+
+        if (!fNewDocument)
+            RecoveryRestore(g_hwndMain);
     }
 
     iShowCmd = RestoreWindowPosition(g_hwndMain, iShowCmd);
