@@ -12,6 +12,15 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="..\..\FileSearch\FileFinder.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\FileSearch\FileSearch.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="Language.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="Neatpad.c">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -48,7 +57,19 @@
     <ClCompile Include="SearchGoto.c">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="Sidebar.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="SidebarIcons.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="Syntax.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="Toolbars.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="Utf8.c">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

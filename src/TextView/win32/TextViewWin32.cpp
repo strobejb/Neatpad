@@ -327,7 +327,9 @@ void TextViewWin32::SetHScroll(int max, int pos, int page)
 {
     SCROLLINFO si = {sizeof(si)};
 
-    si.fMask = SIF_PAGE | SIF_POS | SIF_RANGE | SIF_DISABLENOSCROLL;
+    // hidden, not disabled, while every line fits: that changes only the
+    // view's height, so the columns, and so this, stay the same
+    si.fMask = SIF_PAGE | SIF_POS | SIF_RANGE;
     si.nPos  = pos;
     si.nPage = (UINT)page;
     si.nMin  = 0;

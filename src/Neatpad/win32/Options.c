@@ -47,9 +47,16 @@ BOOL  g_nHLCurLine;
 BOOL  g_fShowLineEndings;
 BOOL  g_fShowStatusbar;
 BOOL  g_fSearchMatchCase;
+BOOL  g_fSearchWholeWord;
 BOOL  g_fSearchWrap;
 LONG  g_nFilterContext = 2;
 LONG  g_nTabWidth      = 4;
+
+// the folder panel: its folder, its width, whether it's shown, and hidden files in it
+TCHAR g_szSidebarFolder[MAX_PATH];
+LONG  g_nSidebarWidth = 240;
+BOOL  g_fSidebarShown;
+BOOL  g_fSidebarHidden;
 BOOL  g_fInsertSpaces  = TRUE;
 BOOL  g_fAutoIndent    = TRUE;
 LONG  g_nInMemoryLimit;
@@ -530,6 +537,7 @@ void LoadRegSettings()
 	GetSettingInt(hKey, _T("HLCurLine"),	 &g_nHLCurLine, FALSE);
 	GetSettingInt(hKey, _T("ShowLineEndings"), &g_fShowLineEndings, FALSE);
 	GetSettingInt(hKey, _T("SearchMatchCase"), &g_fSearchMatchCase, FALSE);
+	GetSettingInt(hKey, _T("SearchWholeWord"), &g_fSearchWholeWord, FALSE);
 	GetSettingInt(hKey, _T("SearchWrap"), &g_fSearchWrap, TRUE);
     GetSettingInt(hKey, _T("TabWidth"), &g_nTabWidth, 4);
     if (g_nTabWidth < 1 || g_nTabWidth > TV_MAX_TAB_WIDTH)
@@ -546,6 +554,10 @@ void LoadRegSettings()
 	GetSettingInt(hKey, _T("InMemoryLimit"), &g_nInMemoryLimit, 16 * 1024 * 1024);
 
 	GetSettingInt(hKey, _T("ShowStatusbar"), &g_fShowStatusbar, TRUE);
+    GetSettingStr(hKey, _T("SidebarFolder"), g_szSidebarFolder, MAX_PATH, _T(""));
+    GetSettingInt(hKey, _T("SidebarWidth"), &g_nSidebarWidth, 240);
+    GetSettingInt(hKey, _T("SidebarShown"), &g_fSidebarShown, FALSE);
+    GetSettingInt(hKey, _T("SidebarHidden"), &g_fSidebarHidden, FALSE);
 	LoadRecentFiles(hKey);
 	
     RegCloseKey(hKey);
@@ -576,6 +588,7 @@ void SaveRegSettings()
     WriteSettingInt(hKey, _T("HLCurLine"), g_nHLCurLine);
     WriteSettingInt(hKey, _T("ShowLineEndings"), g_fShowLineEndings);
     WriteSettingInt(hKey, _T("SearchMatchCase"), g_fSearchMatchCase);
+    WriteSettingInt(hKey, _T("SearchWholeWord"), g_fSearchWholeWord);
     WriteSettingInt(hKey, _T("SearchWrap"), g_fSearchWrap);
     WriteSettingInt(hKey, _T("TabWidth"), g_nTabWidth);
     WriteSettingInt(hKey, _T("InsertSpaces"), g_fInsertSpaces);
@@ -584,6 +597,10 @@ void SaveRegSettings()
     WriteSettingInt(hKey, _T("InMemoryLimit"), g_nInMemoryLimit);
 
     WriteSettingInt(hKey, _T("ShowStatusbar"), g_fShowStatusbar);
+    WriteSettingStr(hKey, _T("SidebarFolder"), g_szSidebarFolder);
+    WriteSettingInt(hKey, _T("SidebarWidth"), g_nSidebarWidth);
+    WriteSettingInt(hKey, _T("SidebarShown"), g_fSidebarShown);
+    WriteSettingInt(hKey, _T("SidebarHidden"), g_fSidebarHidden);
     SaveRecentFiles(hKey);
 
     RegCloseKey(hKey);
@@ -712,6 +729,7 @@ void ApplyEditorPalette(HWND view, LONG choice, LONG style)
 void ApplyAppearancePalette()
 {
     ApplyEditorPalette(g_hwndTextView, g_nPalette, g_nAppearanceStyle);
+    SidebarThemeChanged();
 }
 
 void ApplyRegSettings()

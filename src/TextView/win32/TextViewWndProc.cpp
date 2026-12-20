@@ -51,7 +51,7 @@ static const TextViewFind *FindFrom(const TEXTVIEWFIND *from, TextViewFind *to)
     to->backwards     = from->backwards != FALSE;
     to->wrap          = from->wrap != FALSE;
     to->matchcase     = from->matchcase != FALSE;
-    to->wholeword     = false;
+    to->wholeword     = from->wholeword != FALSE;
     to->replace       = from->replace;
     to->replacelength = from->replacelength;
     return to;
@@ -121,7 +121,8 @@ static std::string ResourceText(UINT id)
     return text ? std::string(text, size) : std::string();
 }
 
-static BOOL SetPaletteResources(TextView *view, const TEXTVIEWPALETTE *settings)
+static BOOL SetPaletteResources(TextView *view, const TEXTVIEWPALETTE *settings,
+                                std::map<std::string, uint32_t> *windowColours)
 {
     if (!settings)
         return FALSE;
@@ -153,7 +154,22 @@ static BOOL SetPaletteResources(TextView *view, const TEXTVIEWPALETTE *settings)
     }
 
     view->SetPalette(palette);
+    *windowColours = palette.window;
     return TRUE;
+}
+
+// Text in the build's units (UTF-16) from UTF-8, cut to fit size characters
+static void Utf8ToText(const std::string &from, TCHAR *to, int size)
+{
+    int length = MultiByteToWideChar(CP_UTF8, 0, from.c_str(), -1, to, size);
+
+    if (length == 0)
+    {
+        // too long, or not UTF-8: as much as fits
+        to[0] = 0;
+        MultiByteToWideChar(CP_UTF8, 0, from.c_str(), (int)from.size(), to, size - 1);
+        to[size - 1] = 0;
+    }
 }
 
 void TextViewWin32::SetSyntaxResources(const UINT *ids, UINT count)
@@ -168,36 +184,130 @@ void TextViewWin32::SetSyntaxResources(const UINT *ids, UINT count)
             m_syntaxDefinitions.push_back(std::move(text));
     }
 
+    m_nSyntax       = -1;
+    m_fSyntaxPicked = false;
     m_pView->SetSyntax(0);
 }
 
-void TextViewWin32::ChooseSyntax(const WCHAR *filename)
+void TextViewWin32::SetSyntaxDefinitions(const char *const *texts, UINT count)
 {
+    m_syntaxDefinitions.clear();
+
+    for (UINT i = 0; i < count; ++i)
+    {
+        if (texts[i] && texts[i][0])
+            m_syntaxDefinitions.push_back(texts[i]);
+    }
+
+    m_nSyntax       = -1;
+    m_fSyntaxPicked = false;
+    m_pView->SetSyntax(0);
+}
+
+//
+//	Colour the document by the first definition its file's name matches, if
+//	any. With keepPicked (a save), a language the user picked stays, unless
+//	the new name is one a definition is for.
+//
+void TextViewWin32::ChooseSyntax(const WCHAR *filename, bool keepPicked)
+{
+    int chosen = -1;
+
     if (m_syntaxDefinitions.empty())
         return;
 
-    if (filename == 0 || filename[0] == 0)
+    if (filename && filename[0])
     {
-        m_pView->SetSyntax(0);
-        return;
-    }
+        int         length = WideCharToMultiByte(CP_UTF8, 0, filename, -1, 0, 0, 0, 0);
+        std::string name(length, '\0');
 
-    int         length = WideCharToMultiByte(CP_UTF8, 0, filename, -1, 0, 0, 0, 0);
-    std::string name(length, '\0');
+        if (length && WideCharToMultiByte(CP_UTF8, 0, filename, -1, &name[0], length, 0, 0))
+        {
+            std::vector<const char *> definitions;
 
-    if (length && WideCharToMultiByte(CP_UTF8, 0, filename, -1, &name[0], length, 0, 0))
-    {
-        std::vector<const char *> definitions;
+            for (const std::string &definition : m_syntaxDefinitions)
+                definitions.push_back(definition.c_str());
 
-        for (const std::string &definition : m_syntaxDefinitions)
-            definitions.push_back(definition.c_str());
-
-        m_pView->ChooseSyntax(definitions.data(), (int)definitions.size(), name.c_str());
+            chosen = m_pView->ChooseSyntax(definitions.data(), (int)definitions.size(), name.c_str());
+        }
+        else
+        {
+            m_pView->SetSyntax(0);
+        }
     }
     else
     {
         m_pView->SetSyntax(0);
     }
+
+    if (chosen < 0 && keepPicked && m_fSyntaxPicked)
+    {
+        if (m_nSyntax >= 0)
+            m_pView->SetSyntax(m_syntaxDefinitions[m_nSyntax].c_str());
+
+        return;
+    }
+
+    m_nSyntax       = chosen;
+    m_fSyntaxPicked = false;
+}
+
+// The user picks a definition, or -1 for plain text
+BOOL TextViewWin32::PickSyntax(int index)
+{
+    if (index >= (int)m_syntaxDefinitions.size())
+        return FALSE;
+
+    if (index < 0)
+    {
+        m_pView->SetSyntax(0);
+        index = -1;
+    }
+    else if (!m_pView->SetSyntax(m_syntaxDefinitions[index].c_str()))
+    {
+        return FALSE;
+    }
+
+    m_nSyntax       = index;
+    m_fSyntaxPicked = true;
+    return TRUE;
+}
+
+// A definition's language, in name (TV_MAX_LANGUAGE_NAME characters)
+BOOL TextViewWin32::SyntaxName(int index, TCHAR *name)
+{
+    SyntaxDefinition definition;
+
+    if (index < 0 || index >= (int)m_syntaxDefinitions.size() || name == 0)
+        return FALSE;
+
+    name[0] = 0;
+
+    if (ParseSyntax(m_syntaxDefinitions[index], &definition, 0))
+        Utf8ToText(definition.language, name, TV_MAX_LANGUAGE_NAME);
+
+    return TRUE;
+}
+
+// Whether a definition reads, and if not, what's wrong in error (TV_MAX_SYNTAX_ERROR characters)
+static BOOL CheckSyntax(const char *text, TCHAR *error)
+{
+    SyntaxDefinition definition;
+    std::string      problem;
+
+    if (error)
+        error[0] = 0;
+
+    if (text == 0)
+        return FALSE;
+
+    if (ParseSyntax(text, &definition, &problem))
+        return TRUE;
+
+    if (error)
+        Utf8ToText(problem, error, TV_MAX_SYNTAX_ERROR);
+
+    return FALSE;
 }
 
 //
@@ -219,6 +329,16 @@ LRESULT TextViewWin32::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
 
     case WM_PAINT:
         return OnPaint();
+
+    case WM_CREATE:
+        ThemeScrollbars();
+        break;
+
+    // the border's theme, again, as the system's or the scrollbars' changes
+    case WM_THEMECHANGED:
+        CloseThemeData(m_hTheme);
+        m_hTheme = OpenThemeData(m_hWnd, L"edit");
+        break;
 
     case WM_PRINTCLIENT:
         return OnPrintClient((HDC)wParam);
@@ -349,6 +469,22 @@ LRESULT TextViewWin32::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
         SetSyntaxResources((const UINT *)lParam, (UINT)wParam);
         return 0;
 
+    case TXM_SETSYNTAXDEFINITIONS:
+        SetSyntaxDefinitions((const char *const *)lParam, (UINT)wParam);
+        return 0;
+
+    case TXM_CHECKSYNTAX:
+        return CheckSyntax((const char *)lParam, (TCHAR *)wParam);
+
+    case TXM_GETSYNTAX:
+        return m_nSyntax;
+
+    case TXM_SETSYNTAX:
+        return PickSyntax((int)wParam);
+
+    case TXM_GETSYNTAXNAME:
+        return SyntaxName((int)wParam, (TCHAR *)lParam);
+
     case TXM_SETSYNTAXRESOURCE:
     {
         std::string definition = ResourceText((UINT)wParam);
@@ -357,7 +493,25 @@ LRESULT TextViewWin32::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
     }
 
     case TXM_SETPALETTERESOURCES:
-        return SetPaletteResources(view, (const TEXTVIEWPALETTE *)lParam);
+    {
+        BOOL done = SetPaletteResources(view, (const TEXTVIEWPALETTE *)lParam, &m_windowColours);
+
+        // the border too, on a dark palette, is in its colours
+        ThemeScrollbars();
+        RedrawWindow(m_hWnd, 0, 0, RDW_FRAME | RDW_INVALIDATE);
+        return done;
+    }
+
+    case TXM_GETWINDOWCOLOUR:
+    {
+        auto found = m_windowColours.find((const char *)wParam);
+
+        if (found == m_windowColours.end() || lParam == 0)
+            return FALSE;
+
+        *(COLORREF *)lParam = found->second;
+        return TRUE;
+    }
 
     case TXM_OPENFILE:
     case TXM_TAILFILE:
@@ -374,7 +528,7 @@ LRESULT TextViewWin32::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
             done = view->SaveFile(filename, LOBYTE(LOWORD(wParam)), HIWORD(wParam), HIBYTE(LOWORD(wParam)));
 
         if (done)
-            ChooseSyntax(filename);
+            ChooseSyntax(filename, msg == TXM_SAVEFILE);
 
         return done;
     }
@@ -413,7 +567,15 @@ LRESULT TextViewWin32::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
         return ClearFontFallbacks((int)wParam);
 
     case TXM_SETCOLOR:
-        return view->SetColour((UINT)wParam, (COLORREF)lParam);
+    {
+        LRESULT old = view->SetColour((UINT)wParam, (COLORREF)lParam);
+
+        ThemeScrollbars();
+        return old;
+    }
+
+    case TXM_GETCOLOR:
+        return view->GetColour((UINT)wParam);
 
     case TXM_SETSTYLE:
         return view->SetStyle((ULONG)wParam, (ULONG)lParam);
@@ -564,14 +726,35 @@ LRESULT TextViewWin32::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
 }
 
 //
+//	The scrollbars in the system's current style (Windows 11's thin ones, where
+//	it has them), dark on a dark background: DarkMode_Explorer is the theme
+//	Explorer's dark mode uses. It isn't documented, but it's what dark Win32
+//	apps use, and a system without it draws the bars as Explorer's.
+//
+void TextViewWin32::ThemeScrollbars()
+{
+    uint32_t back = m_pView->GetColour(TXC_BACKGROUND);
+    int      dark = GetRValue(back) * 2126 + GetGValue(back) * 7152 + GetBValue(back) * 722 < 128 * 10000;
+
+    // setting it sends WM_THEMECHANGED and redraws the frame, so only as it changes
+    if (dark == m_nScrollTheme)
+        return;
+
+    m_nScrollTheme = dark;
+    SetWindowTheme(m_hWnd, dark ? L"DarkMode_Explorer" : L"Explorer", NULL);
+}
+
+//
 //	Need to custom-draw the non-client area when using XP/Vista themes,
-//	otherwise the border looks old-style
+//	otherwise the border looks old-style. On a dark palette the edit theme's
+//	light border would glare, so it's the text's background, edged in the
+//	line numbers' colour. Without WS_EX_CLIENTEDGE there's no border.
 //
 LONG TextViewWin32::OnNcPaint(HRGN hrgnUpdate)
 {
     HRGN hrgnClip = hrgnUpdate;
 
-    if (m_hTheme != 0)
+    if (m_hTheme != 0 && (GetWindowLongPtr(m_hWnd, GWL_EXSTYLE) & WS_EX_CLIENTEDGE))
     {
         HDC   hdc = GetWindowDC(m_hWnd);
         RECT  rc;
@@ -610,7 +793,23 @@ LONG TextViewWin32::OnNcPaint(HRGN hrgnUpdate)
         ExcludeClipRect(hdc, rc.left, rc.top, rc.right, rc.bottom);
         OffsetRect(&rcWindow, -rcWindow.left, -rcWindow.top);
 
-        DrawThemeBackground(m_hTheme, hdc, 6, state, &rcWindow, NULL);
+        if (m_nScrollTheme == 1)
+        {
+            COLORREF back = m_pView->GetColour(TXC_BACKGROUND);
+            COLORREF edge = m_pView->GetColour(TXC_LINENUMBERTEXT);
+            COLORREF frame =
+                RGB((GetRValue(back) * 2 + GetRValue(edge)) / 3, (GetGValue(back) * 2 + GetGValue(edge)) / 3,
+                    (GetBValue(back) * 2 + GetBValue(edge)) / 3);
+
+            SetDCBrushColor(hdc, back);
+            FillRect(hdc, &rcWindow, (HBRUSH)GetStockObject(DC_BRUSH));
+            SetDCBrushColor(hdc, frame);
+            FrameRect(hdc, &rcWindow, (HBRUSH)GetStockObject(DC_BRUSH));
+        }
+        else
+        {
+            DrawThemeBackground(m_hTheme, hdc, 6, state, &rcWindow, NULL);
+        }
 
         ReleaseDC(m_hWnd, hdc);
     }
@@ -749,10 +948,11 @@ BOOL InitTextView()
 }
 
 //
-//	Create a TextView control!
+//	Create a TextView control! It has no border, so it meets what's round it:
+//	give it WS_EX_CLIENTEDGE for one, as the Options dialog's preview has.
 //
 HWND CreateTextView(HWND hwndParent)
 {
-    return CreateWindowEx(WS_EX_CLIENTEDGE, TEXTVIEW_CLASS, _T(""), WS_VSCROLL | WS_HSCROLL | WS_CHILD | WS_VISIBLE, 0,
-                          0, 0, 0, hwndParent, 0, GetModuleHandle(0), 0);
+    return CreateWindowEx(0, TEXTVIEW_CLASS, _T(""), WS_VSCROLL | WS_HSCROLL | WS_CHILD | WS_VISIBLE, 0, 0, 0, 0,
+                          hwndParent, 0, GetModuleHandle(0), 0);
 }

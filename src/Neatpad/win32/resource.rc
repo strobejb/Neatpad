@@ -30,8 +30,11 @@ BEGIN
     BEGIN
         MENUITEM "&New\tCtrl+N",                IDM_FILE_NEW
         MENUITEM "&Open...\tCtrl+O",            IDM_FILE_OPEN
+        MENUITEM "Open &Folder...\tCtrl+Shift+O", IDM_FILE_OPENFOLDER
         MENUITEM "&Save\tCtrl+S",               IDM_FILE_SAVE
         MENUITEM "Save &As...",                 IDM_FILE_SAVEAS
+        MENUITEM SEPARATOR
+        MENUITEM "Show in E&xplorer\tCtrl+Alt+R", IDM_FILE_SHOWINEXPLORER
         MENUITEM SEPARATOR
         POPUP "&Recent"
         BEGIN
@@ -79,6 +82,7 @@ BEGIN
             MENUITEM "&Always show",                ID_LINEENDINGS_ALWAYSSHOW
             MENUITEM "Only &mismatched",            ID_LINEENDINGS_HIGHLIGHTMALFORMED, CHECKED
         END
+        MENUITEM "&Folder Panel\tF9",           IDM_VIEW_FOLDERPANEL
         MENUITEM "&Line Numbers",               IDM_VIEW_LINENUMBERS, CHECKED
         MENUITEM "&Highlight Long Lines",       IDM_VIEW_LONGLINES
         MENUITEM SEPARATOR
@@ -184,6 +188,9 @@ BEGIN
     "H",            IDM_EDIT_REPLACE,       VIRTKEY, CONTROL, NOINVERT
     "N",            IDM_FILE_NEW,           VIRTKEY, CONTROL, NOINVERT
     "O",            IDM_FILE_OPEN,          VIRTKEY, CONTROL, NOINVERT
+    "O",            IDM_FILE_OPENFOLDER,    VIRTKEY, SHIFT, CONTROL, NOINVERT
+    "R",            IDM_FILE_SHOWINEXPLORER, VIRTKEY, CONTROL, ALT, NOINVERT
+    VK_F9,          IDM_VIEW_FOLDERPANEL,   VIRTKEY, NOINVERT
     "R",            IDM_RECENT_PREVIOUS,    VIRTKEY, SHIFT, CONTROL, NOINVERT
     "V",            IDM_EDIT_PASTE,         VIRTKEY, CONTROL, NOINVERT
     "X",            IDM_EDIT_CUT,           VIRTKEY, CONTROL, NOINVERT

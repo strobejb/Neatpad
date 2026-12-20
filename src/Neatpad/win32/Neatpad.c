@@ -343,6 +343,7 @@ void UpdateStatusBarFileInfo(void)
 
 	// also sets the line format pane
 	UpdateStatusBarDocStats();
+	UpdateLanguagePane();
 }
 
 void UpdateStatusBarCursorInfo(TVNCURSORINFO *ci)
@@ -618,6 +619,8 @@ UINT NotifyHandler(HWND hwnd, NMHDR *nmhdr)
 	case NM_CLICK:
 		if(nmhdr->hwndFrom == g_hwndStatusbar && ((NMMOUSE *)nmhdr)->dwItemSpec == STATUS_PART_INDEX)
 			ToggleIndexing();
+		else if(nmhdr->hwndFrom == g_hwndStatusbar && ((NMMOUSE *)nmhdr)->dwItemSpec == STATUS_PART_LANGUAGE)
+			ShowLanguageMenu(hwnd);
 		break;
 
 	default:
@@ -728,7 +731,19 @@ UINT CommandHandler(HWND hwnd, UINT nCtrlId, UINT nCtrlCode, HWND hwndFrom)
 		return 0;
 		
 	case IDM_EDIT_REPLACE:
-		ToggleSearchBar(hwnd, TRUE);
+
+		// Ctrl+H in the folder panel shows hidden files
+		if(SidebarHasFocus())
+			SidebarToggleHidden();
+		else
+			ToggleSearchBar(hwnd, TRUE);
+
+		return 0;
+
+	case IDM_FILE_OPENFOLDER:
+	case IDM_VIEW_FOLDERPANEL:
+	case IDM_FILE_SHOWINEXPLORER:
+		SidebarCommand(hwnd, nCtrlId);
 		return 0;
 
 	case IDM_EDIT_GOTO:
@@ -823,18 +838,7 @@ UINT CommandHandler(HWND hwnd, UINT nCtrlId, UINT nCtrlCode, HWND hwndFrom)
 //
 LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
-    static const UINT syntax[] = {IDR_SYNTAX_C,          IDR_SYNTAX_LOG,        IDR_SYNTAX_MARKDOWN,
-                                  IDR_SYNTAX_JAVA,       IDR_SYNTAX_JAVASCRIPT, IDR_SYNTAX_HTML,
-                                  IDR_SYNTAX_CSS,        IDR_SYNTAX_INI,        IDR_SYNTAX_TOML,
-                                  IDR_SYNTAX_YAML,       IDR_SYNTAX_JSON,       IDR_SYNTAX_TYPESCRIPT,
-                                  IDR_SYNTAX_WAT,        IDR_SYNTAX_RUST,       IDR_SYNTAX_PYTHON,
-                                  IDR_SYNTAX_SHELL,      IDR_SYNTAX_STRATA,     IDR_SYNTAX_CSHARP,
-                                  IDR_SYNTAX_DIFF,       IDR_SYNTAX_CMAKE,      IDR_SYNTAX_MAKEFILE,
-                                  IDR_SYNTAX_GITIGNORE,  IDR_SYNTAX_ASM,        IDR_SYNTAX_SQL,
-                                  IDR_SYNTAX_DOCKERFILE, IDR_SYNTAX_GO,         IDR_SYNTAX_LUA,
-                                  IDR_SYNTAX_PLANTUML,   IDR_SYNTAX_MERMAID};
-
-	int width, height, heightsb, heightsrch, top = 0;
+	int width, height, heightsb, heightsrch, top = 0, left;
 	HIMAGELIST hImgList;
 	RECT rect;
 	HDWP hdwp;
@@ -848,7 +852,8 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 		g_hwndStatusbar = CreateStatusBar(hwnd);
 		g_hwndSearchBar = CreateSearchBar(hwnd);
 		g_hwndNotifyBar = CreateNotifyBar(hwnd);
-        TextView_SetSyntaxResources(g_hwndTextView, syntax, ARRAYSIZE(syntax));
+		CreateSidebar(hwnd);
+        LoadSyntaxDefinitions(g_hwndTextView);
 		UpdateStatusBarFileInfo();
 
 		SetTimer(hwnd, FILE_CHECK_TIMER, FILE_CHECK_MS, 0);
@@ -901,8 +906,12 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_SETTINGCHANGE:
     case WM_SYSCOLORCHANGE:
     case WM_THEMECHANGED:
+        // the folder panel follows the palette
         if (g_hwndTextView)
             ApplyAppearancePalette();
+        else
+            SidebarThemeChanged();
+
         break;
 
 	case WM_INITMENU:
@@ -910,6 +919,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 		CheckMenuCommand((HMENU)wParam, IDM_VIEW_LONGLINES,		g_fLongLines);
 		CheckMenuCommand((HMENU)wParam, IDM_VIEW_SAVEEXIT,		g_fSaveOnExit);
 		CheckMenuCommand((HMENU)wParam, IDM_VIEW_STATUSBAR,		g_fShowStatusbar);
+		CheckMenuCommand((HMENU)wParam, IDM_VIEW_FOLDERPANEL,	SidebarIsVisible());
 
 		CheckMenuRadioItem((HMENU)wParam,
 			ID_LINEENDINGS_ALWAYSSHOW, ID_LINEENDINGS_HIGHLIGHTMALFORMED,
@@ -1019,7 +1029,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 		GetWindowRect(g_hwndStatusbar, &rect);
 		heightsb = rect.bottom-rect.top;
 
-		hdwp = BeginDeferWindowPos(4);
+		hdwp = BeginDeferWindowPos(5);
 		
 		if(g_fShowStatusbar)
 		{
@@ -1047,7 +1057,10 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 			height -= top;
 		}
 
-		DeferWindowPos(hdwp, g_hwndTextView, 0,  0, top, width, height, SWP_SHOWWINDOW);
+		// the folder panel down the left
+		left = SidebarLayout(hdwp, top, width, height);
+
+		DeferWindowPos(hdwp, g_hwndTextView, 0, left, top, width - left, height, SWP_SHOWWINDOW);
 		//MoveWindow(g_hwndTextView, 0, 0, width, height, TRUE);
 
 		EndDeferWindowPos(hdwp);

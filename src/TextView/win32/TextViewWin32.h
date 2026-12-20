@@ -10,6 +10,7 @@
 #include <commctrl.h>
 #include <uxtheme.h>
 
+#include <map>
 #include <string>
 #include <vector>
 
@@ -123,11 +124,15 @@ class TextViewWin32 : public TextViewHost
     LONG  AddFontFallback(int slot, HFONT hFont);
     LONG  ClearFontFallbacks(int slot);
     LONG  OnNcPaint(HRGN hrgnUpdate);
+    void  ThemeScrollbars();
     LONG  OnContextMenu(HWND hwndParam, int x, int y);
     HMENU CreateContextMenu();
 
     void SetSyntaxResources(const UINT *ids, UINT count);
-    void ChooseSyntax(const WCHAR *filename);
+    void SetSyntaxDefinitions(const char *const *texts, UINT count);
+    void ChooseSyntax(const WCHAR *filename, bool keepPicked = false);
+    BOOL PickSyntax(int index);
+    BOOL SyntaxName(int index, TCHAR *name);
 
     HWND      m_hWnd;
     TextView *m_pView;
@@ -144,6 +149,11 @@ class TextViewWin32 : public TextViewHost
     HIMAGELIST m_hImageList;
 
     std::vector<std::string> m_syntaxDefinitions;
+    int                      m_nSyntax       = -1;    // the definition in use, -1 for none
+    bool                     m_fSyntaxPicked = false; // the user picked it (TXM_SETSYNTAX)
+
+    std::map<std::string, uint32_t> m_windowColours;     // the palette's sidebar colours, if it gives them
+    int                             m_nScrollTheme = -1; // the scrollbars' theme: 1 dark, 0 light, -1 not set
 };
 
 #endif

@@ -334,8 +334,8 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
     (Alt+W), a menu under a cog button in each bar, in the accent colour while one is on. A whole word has no word
     character before it, if it starts with one, nor after it, if it ends with one: a word character is an ASCII
     letter or digit, an underscore, or any character outside ASCII (`TextDocument::is_word_unit`), the same in
-    find, replace, highlighting, filtering and `FileSearch`. Win32 doesn't offer it yet (`TXM_*` finds pass
-    `wholeword = false`).
+    find, replace, highlighting, filtering and `FileSearch`. Win32 has it in its search bar's
+    options menu (`TEXTVIEWFIND.wholeword`).
   - **Done:** palettes, in place of Win32's colour for each display item: Preferences picks one, as Text Editor
     picks a style scheme. Adwaita (following the style and the accent colour), Classic (Win32 Neatpad's colours),
     GitHub and Solarized are built in, and `.palette` files in `~/.config/catch22/neatpad/palettes` add more. Every
@@ -403,9 +403,32 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
   functions (a word before `(`) and declared types (a word before another word, as `BOOL fChecked`). The GTK app
   also reads the user's `.syntax` files from `~/.config/catch22/neatpad/syntax`, which can replace a built-in one
   by its name.
-- **Next:** syntax colouring in the Win32 app (the definitions as resources, colours in its options) and in the
-  palettes. Perhaps a COPR spec for Fedora, from the same install rules. Smaller gaps, as wanted: input-method
-  preedit.
+- **Done:** syntax colouring and palettes in the Win32 app: the definitions are RCDATA (`syntax.rc`), the palettes
+  too. Since then, as the GTK app has them: Match Whole Word in the search bar's options menu (saved as
+  `SearchWholeWord`); a status bar pane with the language (or Plain Text), whose menu picks another
+  (`TextView_SetSyntax`), kept until another document opens and over Save As unless the new name is one a
+  definition is for; and the user's own `.syntax` files, from `%APPDATA%\catch22\neatpad\syntax`, read as
+  Neatpad starts (`Syntax.c`), each checked, which replace a built-in one of the same file name.
+- **Done:** the folder panel on Win32 (`src/Neatpad/win32/Sidebar.c`), as the GTK app's: Open Folder (File menu,
+  Ctrl+Shift+O, `IFileOpenDialog`), then a tree view of the folder left of the text, its right edge a splitter.
+  Folders come first, in Explorer's name order. Its icons are symbolic, as GNOME's: glyphs of the Segoe Fluent
+  Icons font (Segoe MDL2 Assets on Windows 10) drawn at the screen's DPI (`SidebarIcons.c`), dim but for the
+  folders the window's file is in, or the system's icons without the font, as high as the text. Rows are spaced
+  as GNOME's, in Explorer's theme, with a 1 px splitter line. The panel takes the palette's colours as the GTK
+  app's does (`sidebar` and `sidebar-text`, or the text's background and the line numbers' colour), and on a dark
+  background Explorer's dark theme (`DarkMode_Explorer`, which isn't documented), as the text view's scrollbars
+  do. A folder is read as it opens, and a thread
+  (`FindFirstChangeNotification`) has the open ones read again as the folder changes, keeping what's open and
+  selected. Hidden files and backups are left out unless Show Hidden Files (its menu, or Ctrl+H in the panel). A
+  click opens a file, after asking about unsaved changes, and Ctrl+click opens it in a new Neatpad; the window's
+  file is selected. A row's context menu makes a new file (and opens it) or folder, its name typed in the tree,
+  opens a file here or in a new window, shows it in Explorer, and copies the path; the folder's own menu adds Open
+  Folder, Show Hidden Files and Close Folder. Ctrl+Alt+R shows the window's file in Explorer, and F9 (View, Folder
+  Panel) shows and hides the panel. The folder, the width, whether it's shown and Show Hidden Files are kept in
+  the registry. `FileSearch` is built into the Win32 app, with UTF-8 path helpers (`Utf8.c`), for Go to File and
+  Find in Files. Not yet: a folder opened in a new window.
+- **Next:** Go to File and Find in Files on Win32, in the folder panel's place. Perhaps a COPR spec for Fedora, from the same install rules. Smaller
+  gaps, as wanted: input-method preedit.
 
 ## Open decisions
 

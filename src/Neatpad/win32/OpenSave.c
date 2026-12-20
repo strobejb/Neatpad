@@ -350,6 +350,7 @@ void ShowFileFormat(HWND hwndMain)
 	}
 
 	UpdateStatusBarFileInfo();
+	SidebarShowFile(g_szFileName);
 }
 
 //

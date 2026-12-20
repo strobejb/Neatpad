@@ -31,9 +31,14 @@ extern BOOL		g_nHLCurLine;
 extern BOOL		g_fShowLineEndings;
 extern BOOL		g_fShowStatusbar;
 extern BOOL		g_fSearchMatchCase;
+extern BOOL		g_fSearchWholeWord;
 extern BOOL		g_fSearchWrap;
 extern LONG     g_nFilterContext;
 extern LONG     g_nTabWidth;
+extern TCHAR    g_szSidebarFolder[];
+extern LONG     g_nSidebarWidth;
+extern BOOL     g_fSidebarShown;
+extern BOOL     g_fSidebarHidden;
 extern BOOL     g_fInsertSpaces;
 extern BOOL     g_fAutoIndent;
 extern LONG		g_nInMemoryLimit;
@@ -146,6 +151,7 @@ BOOL NeatpadReloadFile(HWND hwnd);
 BOOL NeatpadTailFile(HWND hwnd);
 BOOL NeatpadStopTail(HWND hwnd);
 BOOL QuerySaveChanges(HWND hwnd);
+UINT FmtErrorMsg(HWND hwnd, DWORD dwMsgBoxType, DWORD dwError, TCHAR *szFmt, ...);
 void CheckFileChange(void);
 void ShowRecoveredFile(HWND hwnd, const TCHAR *filename);
 
@@ -198,6 +204,54 @@ UINT SearchBarFindNext(HWND hwndParent);
 UINT SearchBarFindPrevious(HWND hwndParent);
 
 //
+//	Syntax.c functions
+//
+void LoadSyntaxDefinitions(HWND hwndTextView);
+
+//
+//	Language.c functions
+//
+void UpdateLanguagePane(void);
+void ShowLanguageMenu(HWND hwnd);
+
+//
+//	Utf8.c functions: text and paths for FileSearch, which has them in UTF-8
+//
+BOOL Utf8FromText(const WCHAR *text, char *utf8, int size);
+BOOL TextFromUtf8(const char *utf8, WCHAR *text, int cch);
+BOOL Utf8FromPath(const WCHAR *path, char *utf8, int size);
+BOOL PathFromUtf8(const char *utf8, WCHAR *path, int cch);
+
+//
+//	Sidebar.c functions: the folder panel
+//
+HWND CreateSidebar(HWND hwndParent);
+int  SidebarLayout(HDWP hdwp, int top, int width, int height);
+void SidebarShowFile(const TCHAR *path);
+void SidebarCommand(HWND hwnd, UINT id);
+void SidebarToggleHidden(void);
+BOOL SidebarIsVisible(void);
+BOOL SidebarHasFocus(void);
+void SidebarThemeChanged(void);
+
+//
+//	SidebarIcons.c functions: the folder panel's symbolic icons
+//
+enum
+{
+    SIDEBAR_ICON_FOLDER,
+    SIDEBAR_ICON_FOLDEROPEN,
+    SIDEBAR_ICON_FILE,
+    SIDEBAR_ICON_CODE,
+    SIDEBAR_ICON_IMAGE,
+    SIDEBAR_ICONS
+};
+
+// a HIMAGELIST, without needing commctrl.h here
+struct _IMAGELIST *CreateSidebarIcons(int size, COLORREF dim, COLORREF bright);
+int                SidebarFileIcon(const TCHAR *name);
+
+//
 //	NotifyBar.c functions
 //
 #define NOTIFY_CHANGED	1	// another program has changed the open file
@@ -241,6 +295,7 @@ UINT SearchBarFindPrevious(HWND hwndParent);
 #define STATUS_PART_ZOOM		4
 #define STATUS_PART_LINEFMT		5
 #define STATUS_PART_ENCODING	6
+#define STATUS_PART_LANGUAGE	7
 
 #ifdef __cplusplus
 }

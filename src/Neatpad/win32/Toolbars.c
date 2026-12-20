@@ -26,7 +26,7 @@ DWORD dwStatusBarStyles = WS_CHILD | WS_VISIBLE | WS_CLIPCHILDREN | WS_CLIPSIBLI
 						  ;
 
 
-#define MAX_STATUS_PARTS 7
+#define MAX_STATUS_PARTS 8
 
 // room left after the text of each pane
 #define STATUS_PANE_PADDING _T("MMM")
@@ -70,7 +70,7 @@ int StatusBarMenuSelect(HWND hwnd, HWND hwndSB, WPARAM wParam, LPARAM lParam)
 
 //
 //	Lay out the panes: the cursor and document-statistics panes on the left, the
-//	indexing, zoom, line-format and encoding panes against the right edge, and the
+//	indexing, zoom, line-format, encoding and language panes against the right edge, and the
 //	message pane in between. Must be called whenever the statusbar changes size, so call each
 //	time the main-window gets a WM_SIZE
 //
@@ -86,11 +86,13 @@ void SetStatusBarParts(HWND hwndSB)
 	// a window too narrow for every pane clips the ones on the right
 	right = max(r.right, g_nPaneWidth[STATUS_PART_CURSOR]   + g_nPaneWidth[STATUS_PART_DOCSTATS] +
 						 g_nPaneWidth[STATUS_PART_INDEX]    + g_nPaneWidth[STATUS_PART_ZOOM]     +
-						 g_nPaneWidth[STATUS_PART_LINEFMT]  + g_nPaneWidth[STATUS_PART_ENCODING]);
+						 g_nPaneWidth[STATUS_PART_LINEFMT]  + g_nPaneWidth[STATUS_PART_ENCODING] +
+						 g_nPaneWidth[STATUS_PART_LANGUAGE]);
 
 	parts[STATUS_PART_CURSOR]   = g_nPaneWidth[STATUS_PART_CURSOR];
 	parts[STATUS_PART_DOCSTATS] = parts[STATUS_PART_CURSOR] + g_nPaneWidth[STATUS_PART_DOCSTATS];
-	parts[STATUS_PART_ENCODING] = right;
+	parts[STATUS_PART_LANGUAGE] = right;
+	parts[STATUS_PART_ENCODING] = parts[STATUS_PART_LANGUAGE] - g_nPaneWidth[STATUS_PART_LANGUAGE];
 	parts[STATUS_PART_LINEFMT]  = parts[STATUS_PART_ENCODING] - g_nPaneWidth[STATUS_PART_ENCODING];
 	parts[STATUS_PART_ZOOM]     = parts[STATUS_PART_LINEFMT]  - g_nPaneWidth[STATUS_PART_LINEFMT];
 	parts[STATUS_PART_INDEX]    = parts[STATUS_PART_ZOOM]     - g_nPaneWidth[STATUS_PART_ZOOM];

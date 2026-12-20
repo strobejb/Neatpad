@@ -34,6 +34,7 @@ extern HWND g_hwndStatusbar;
 #define SEARCHBAR_EDIT_PADX 8
 #define IDM_SEARCH_MATCHCASE 50000
 #define IDM_SEARCH_WRAP 50001
+#define IDM_SEARCH_WHOLEWORD 50002
 
 static WNDPROC g_OldSearchEditProc;
 static int g_nSearchBarHeight;
@@ -813,6 +814,7 @@ static void ShowSearchOptionsMenu(HWND hwnd)
 		return;
 
 	AppendMenu(hmenu, MF_STRING | (g_fSearchMatchCase ? MF_CHECKED : MF_UNCHECKED), IDM_SEARCH_MATCHCASE, _T("Match case"));
+	AppendMenu(hmenu, MF_STRING | (g_fSearchWholeWord ? MF_CHECKED : MF_UNCHECKED), IDM_SEARCH_WHOLEWORD, _T("Match whole word"));
 	AppendMenu(hmenu, MF_STRING | (g_fSearchWrap ? MF_CHECKED : MF_UNCHECKED), IDM_SEARCH_WRAP, _T("Wrap around"));
 
 	GetWindowRect(g_hwndOptionsTB, &rect);
@@ -823,6 +825,12 @@ static void ShowSearchOptionsMenu(HWND hwnd)
 	{
 	case IDM_SEARCH_MATCHCASE:
 		g_fSearchMatchCase = !g_fSearchMatchCase;
+		SaveRegSettings();
+		SearchBarShowMatches();
+		break;
+
+	case IDM_SEARCH_WHOLEWORD:
+		g_fSearchWholeWord = !g_fSearchWholeWord;
 		SaveRegSettings();
 		SearchBarShowMatches();
 		break;
@@ -855,6 +863,7 @@ static UINT SearchBarFind(BOOL backwards)
 	find.backwards = backwards;
 	find.wrap = g_fSearchWrap;
 	find.matchcase = g_fSearchMatchCase;
+	find.wholeword = g_fSearchWholeWord;
 
 	result = TextView_FindText(g_hwndTextView, &find);
 	if(result == TVFR_NOTFOUND)
@@ -905,6 +914,7 @@ static void SearchBarReplace(BOOL fAll)
 	find.backwards = FALSE;
 	find.wrap = g_fSearchWrap;
 	find.matchcase = g_fSearchMatchCase;
+	find.wholeword = g_fSearchWholeWord;
 	find.replace = with;
 	find.replacelength = lstrlen(with);
 
@@ -938,6 +948,7 @@ static void SearchBarShowMatches(void)
 	find.text = text;
 	find.length = lstrlen(text);
 	find.matchcase = g_fSearchMatchCase;
+	find.wholeword = g_fSearchWholeWord;
 
 	TextView_ShowMatches(g_hwndTextView, find.length ? &find : 0, g_fFiltering);
 }

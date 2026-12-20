@@ -82,6 +82,12 @@ COLORREF RealizeColour(COLORREF col);
 #define TXM_SETSYNTAXRESOURCES (TXM_BASE + 48)
 #define TXM_SETPALETTERESOURCES (TXM_BASE + 49)
 #define TXM_SETSYNTAXRESOURCE (TXM_BASE + 50)
+#define TXM_SETSYNTAXDEFINITIONS (TXM_BASE + 51)
+#define TXM_CHECKSYNTAX (TXM_BASE + 52)
+#define TXM_GETSYNTAX (TXM_BASE + 53)
+#define TXM_SETSYNTAX (TXM_BASE + 54)
+#define TXM_GETSYNTAXNAME (TXM_BASE + 55)
+#define TXM_GETWINDOWCOLOUR (TXM_BASE + 56)
 
 // Apply a base palette and an optional overlay, embedded as UTF-8 RCDATA.
 typedef struct
@@ -96,6 +102,14 @@ typedef struct
 #define TextView_SetPaletteResources(hwndTV, palette) \
     ((BOOL)SendMessage((hwndTV), TXM_SETPALETTERESOURCES, 0, (LPARAM)(const TEXTVIEWPALETTE *)(palette)))
 
+// A TXC_* colour, as the text is painted in it
+#define TextView_GetColor(hwndTV, nIdx) ((COLORREF)SendMessage((hwndTV), TXM_GETCOLOR, (WPARAM)(nIdx), 0))
+
+// A colour the palette gives for the window round the text, by its key ("sidebar",
+// "sidebar-text"): FALSE, and *pColour unchanged, if the palette doesn't give it
+#define TextView_GetWindowColour(hwndTV, key, pColour) \
+    ((BOOL)SendMessage((hwndTV), TXM_GETWINDOWCOLOUR, (WPARAM)(const char *)(key), (LPARAM)(COLORREF *)(pColour)))
+
 // Register UTF-8 .syntax files embedded as RCDATA in the application.
 // The view selects the first matching definition when a document gets a name.
 #define TextView_SetSyntaxResources(hwndTV, ids, count) \
@@ -104,6 +118,31 @@ typedef struct
 // Apply one UTF-8 .syntax resource directly, including for documents without a filename.
 #define TextView_SetSyntaxResource(hwndTV, id) \
     ((BOOL)SendMessage((hwndTV), TXM_SETSYNTAXRESOURCE, (WPARAM)(UINT)(id), 0))
+
+// Register .syntax definitions as UTF-8 text, in the order they're tried, in place
+// of any before. The view keeps copies. As TextView_SetSyntaxResources.
+#define TextView_SetSyntaxDefinitions(hwndTV, texts, count) \
+    SendMessage((hwndTV), TXM_SETSYNTAXDEFINITIONS, (WPARAM)(UINT)(count), (LPARAM)(const char *const *)(texts))
+
+// Whether a UTF-8 .syntax definition reads: if not, szError (TV_MAX_SYNTAX_ERROR
+// characters, or 0) says what's wrong, such as "12: unknown kind 'coment'"
+#define TV_MAX_SYNTAX_ERROR 256
+#define TextView_CheckSyntax(hwndTV, definition, szError) \
+    ((BOOL)SendMessage((hwndTV), TXM_CHECKSYNTAX, (WPARAM)(TCHAR *)(szError), (LPARAM)(const char *)(definition)))
+
+// The registered definition the document is coloured by, or -1 for plain text
+#define TextView_GetSyntax(hwndTV) ((int)SendMessage((hwndTV), TXM_GETSYNTAX, 0, 0))
+
+// Colour the document by a registered definition, whatever the file's name, or as
+// plain text for -1. The choice stays until another document is opened, and over
+// a save unless the new name is one a definition is for.
+#define TextView_SetSyntax(hwndTV, index) ((BOOL)SendMessage((hwndTV), TXM_SETSYNTAX, (WPARAM)(int)(index), 0))
+
+// A registered definition's language, such as "C", in szName (TV_MAX_LANGUAGE_NAME
+// characters): FALSE past the last definition
+#define TV_MAX_LANGUAGE_NAME 64
+#define TextView_GetSyntaxName(hwndTV, index, szName) \
+    ((BOOL)SendMessage((hwndTV), TXM_GETSYNTAXNAME, (WPARAM)(int)(index), (LPARAM)(TCHAR *)(szName)))
 
     typedef struct _TEXTVIEWRECOVERY
     {
@@ -177,6 +216,7 @@ typedef struct _TEXTVIEWFIND
 	BOOL matchcase;
 	TCHAR *replace;			// for TextView_Replace: what goes in place of a match
 	UINT replacelength;
+	BOOL wholeword;			// only matches with no word character either side (TextDocument::is_word_unit)
 } TEXTVIEWFIND;
 
 //
@@ -223,7 +263,7 @@ typedef struct _TEXTVIEWFIND
 #define TextView_Replace(hwndTV, find, fAll)	\
 	((size_t)SendMessage((hwndTV), TXM_REPLACETEXT, (WPARAM)(fAll), (LPARAM)(TEXTVIEWFIND *)(find)))
 
-//	Highlight every match of find->text (matching case if find->matchcase asks)
+//	Highlight every match of find->text (as find->matchcase and find->wholeword ask)
 //	wherever the text is shown, in the TXC_SEARCHMATCH colours - or none, for 0.
 //	fFilter shows matching lines with their configured context, read-only, found in the
 //	background in a large document. Filtering stops with the caret on the line
