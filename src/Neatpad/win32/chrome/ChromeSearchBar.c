@@ -4,14 +4,15 @@
 //
 //	MODULE:		ChromeSearchBar.c
 //
-//	PURPOSE:	The search bar in the palette's colours. SearchBar.c paints
-//				most of it itself, in the system's colours: it takes them
+//	PURPOSE:	The search bar and the Go to Line bar in the palette's
+//				colours. SearchBar.c and GotoBar.c paint most of them
+//				themselves, in the system's colours: they take them
 //				from ChromeSysColour, which gives the palette's in their
 //				place. What Windows paints is done here, in a subclass of
-//				the bar: its background and the line along its top, the
+//				each bar: its background and the line along its top, the
 //				boxes' text, the toolbars' buttons, and the icons, drawn
-//				again in the text's colour. Replace and Replace All are
-//				Windows' dark buttons on a dark palette.
+//				again in the text's colour. The push buttons (Replace, Go)
+//				are Windows' dark ones on a dark palette.
 //
 #define STRICT
 
@@ -26,8 +27,10 @@
 
 #if NEATPAD_CHROME && CHROME_SEARCHBAR
 
-static HWND          g_hwndChromeSearchBar;
-static BOOL          g_fSearchBarChrome; // the bar's in the palette's colours
+#define CHROME_BARS 2
+
+static HWND          g_hwndChromeBars[CHROME_BARS];
+static BOOL          g_fSearchBarChrome; // the bars are in the palette's colours
 static CHROMECOLOURS g_searchColours;
 static COLORREF      g_rgbField;  // the boxes' background
 static COLORREF      g_rgbShadow; // their borders, and the mode switch's
@@ -75,6 +78,11 @@ COLORREF ChromeSysColour(int index)
     }
 
     return GetSysColor(index);
+}
+
+COLORREF ChromeLabelColour(void)
+{
+    return g_fSearchBarChrome ? g_searchColours.subtext : GetSysColor(COLOR_BTNTEXT);
 }
 
 HBRUSH ChromeSysColourBrush(int index)
@@ -267,8 +275,8 @@ static LRESULT CALLBACK SearchBarChromeProc(HWND hwnd, UINT msg, WPARAM wParam, 
         SetBkColor((HDC)wParam, g_rgbField);
         return (LRESULT)g_hbrField;
 
+    // a bar's labels are its own: GotoBar.c's quieter status
     case WM_CTLCOLORBTN:
-    case WM_CTLCOLORSTATIC:
     case WM_CTLCOLORDLG:
         SetTextColor((HDC)wParam, g_searchColours.text);
         SetBkColor((HDC)wParam, g_searchColours.back);
@@ -291,22 +299,56 @@ static LRESULT CALLBACK SearchBarChromeProc(HWND hwnd, UINT msg, WPARAM wParam, 
         break;
 
     case WM_NCDESTROY:
+    {
+        int i;
+        int left = 0;
+
         RemoveWindowSubclass(hwnd, SearchBarChromeProc, 0);
-        g_hwndChromeSearchBar = 0;
-        g_fSearchBarChrome    = FALSE;
-        DeleteBrushes();
+
+        for (i = 0; i < CHROME_BARS; i++)
+        {
+            if (g_hwndChromeBars[i] == hwnd)
+                g_hwndChromeBars[i] = 0;
+
+            left += g_hwndChromeBars[i] != 0;
+        }
+
+        // the last bar gone
+        if (left == 0)
+        {
+            g_fSearchBarChrome = FALSE;
+            DeleteBrushes();
+        }
+
         break;
+    }
     }
 
     return DefSubclassProc(hwnd, msg, wParam, lParam);
 }
 
+// A bar's icons, and its push buttons: Windows' dark ones, or its own
+static void ApplyBar(HWND hwnd, const CHROMECOLOURS *colours)
+{
+    HWND hwndButton = 0;
+
+    ApplyIcons(hwnd);
+
+    while ((hwndButton = FindWindowEx(hwnd, hwndButton, WC_BUTTON, 0)) != 0)
+        SetWindowTheme(hwndButton, colours->dark ? L"DarkMode_Explorer" : 0, 0);
+
+    RedrawWindow(hwnd, 0, 0, RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ALLCHILDREN);
+}
+
 void ChromeSearchBarApply(const CHROMECOLOURS *colours)
 {
-    static const UINT buttons[] = {IDC_SEARCH_REPLACE, IDC_SEARCH_REPLACEALL};
-    size_t            i;
+    int i;
+    int bars = 0;
 
-    if (g_hwndChromeSearchBar == 0)
+    for (i = 0; i < CHROME_BARS; i++)
+        bars += g_hwndChromeBars[i] != 0;
+
+    if (bars == 0)
         return;
 
     DeleteBrushes();
@@ -318,23 +360,28 @@ void ChromeSearchBarApply(const CHROMECOLOURS *colours)
     g_hbrField         = CreateSolidBrush(g_rgbField);
     g_fSearchBarChrome = TRUE;
 
-    ApplyIcons(g_hwndChromeSearchBar);
-
-    // Windows' dark buttons, or its own
-    for (i = 0; i < ARRAYSIZE(buttons); i++)
-        SetWindowTheme(GetDlgItem(g_hwndChromeSearchBar, buttons[i]), colours->dark ? L"DarkMode_Explorer" : 0, 0);
-
-    RedrawWindow(g_hwndChromeSearchBar, 0, 0, RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ALLCHILDREN);
+    for (i = 0; i < CHROME_BARS; i++)
+    {
+        if (g_hwndChromeBars[i])
+            ApplyBar(g_hwndChromeBars[i], colours);
+    }
 }
 
 void ChromeSearchBar(HWND hwndSearchBar)
 {
     CHROMECOLOURS colours;
+    int           i;
 
     if (!ChromeEnabled() || hwndSearchBar == 0)
         return;
 
-    g_hwndChromeSearchBar = hwndSearchBar;
+    for (i = 0; i < CHROME_BARS && g_hwndChromeBars[i] != 0; i++)
+        ;
+
+    if (i == CHROME_BARS)
+        return;
+
+    g_hwndChromeBars[i] = hwndSearchBar;
     SetWindowSubclass(hwndSearchBar, SearchBarChromeProc, 0, 0);
 
     ChromeColours(&colours);
@@ -351,6 +398,11 @@ COLORREF ChromeSysColour(int index)
 HBRUSH ChromeSysColourBrush(int index)
 {
     return GetSysColorBrush(index);
+}
+
+COLORREF ChromeLabelColour(void)
+{
+    return GetSysColor(COLOR_BTNTEXT);
 }
 
 void ChromeSearchBar(HWND hwndSearchBar)

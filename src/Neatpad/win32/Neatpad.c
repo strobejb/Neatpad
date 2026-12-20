@@ -748,7 +748,7 @@ UINT CommandHandler(HWND hwnd, UINT nCtrlId, UINT nCtrlCode, HWND hwndFrom)
 		return 0;
 
 	case IDM_EDIT_GOTO:
-		ShowGotoLineDlg(hwnd);
+		ToggleGotoBar(hwnd);
 		return 0;
 
 	case IDM_EDIT_INDEXFILE:
@@ -1051,6 +1051,8 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 			height -= heightsrch;
 		}
 
+		height -= GotoBarLayout(hdwp, width, height);
+
 		// the notification bar across the top
 		if(NotifyBarIsVisible())
 		{
@@ -1251,7 +1253,7 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPrev, LPSTR lpCmdLine, int iShowC
 	{
 		if(!TranslateAccelerator(g_hwndMain, hAccel, &msg))
 		{
-			if((!SearchBarIsVisible() || !IsDialogMessage(g_hwndSearchBar, &msg)) &&
+			if((!SearchBarIsVisible() || !IsDialogMessage(g_hwndSearchBar, &msg)) && !GotoBarMessage(&msg) &&
 				(!IsWindow(g_hwndSearchDlg) || !IsDialogMessage(g_hwndSearchDlg, &msg)))
 			{
 				TranslateMessage(&msg);

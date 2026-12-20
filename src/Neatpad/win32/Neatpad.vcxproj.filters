@@ -72,7 +72,7 @@
     <ClCompile Include="SearchBar.c">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="SearchGoto.c">
+    <ClCompile Include="GotoBar.c">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="Sidebar.c">

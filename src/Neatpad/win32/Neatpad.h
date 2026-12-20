@@ -204,6 +204,14 @@ UINT SearchBarFindNext(HWND hwndParent);
 UINT SearchBarFindPrevious(HWND hwndParent);
 
 //
+//	GotoBar.c functions
+//
+void ToggleGotoBar(HWND hwndParent);
+void HideGotoBar(void);
+int  GotoBarLayout(HDWP hdwp, int width, int bottom);
+BOOL GotoBarMessage(MSG *msg);
+
+//
 //	Syntax.c functions
 //
 void LoadSyntaxDefinitions(HWND hwndTextView);
@@ -282,7 +290,6 @@ int                SidebarFileIcon(const TCHAR *name);
     void  SetStatusBarText(HWND hwndSB, UINT nPart, UINT uStyle, TCHAR *fmt, ...);
     void  SetStatusBarLink(HWND hwndSB, UINT nPart, TCHAR *text);
     void  FormatCount(TCHAR *buf, int cch, unsigned __int64 value);
-    void  ShowGotoLineDlg(HWND hwndMain);
     BOOL  DrawStatusBarLink(const DRAWITEMSTRUCT *dis);
     BOOL  StatusBarLinkAt(HWND hwndSB, POINT pt);
     void  UpdateStatusBarFileInfo(void);

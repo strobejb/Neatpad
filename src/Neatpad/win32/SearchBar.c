@@ -752,6 +752,9 @@ HWND ShowSearchBar(HWND hwndParent)
 	if(g_hwndSearchBar == 0)
 		CreateSearchBar(hwndParent);
 
+	// one bar at a time
+	HideGotoBar();
+
 	ShowWindow(g_hwndSearchBar, SW_SHOW);
 	SendMessage(hwndParent, WM_SIZE, 0, 0);
 	SearchBarShowMatches();

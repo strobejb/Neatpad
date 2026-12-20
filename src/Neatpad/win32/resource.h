@@ -31,7 +31,7 @@
 #define IDI_ICON4                       129
 #define IDB_BITMAP4                     130
 #define IDB_SEARCHBAR_BUTTONS           131
-#define IDD_GOTOLINE                    132
+#define IDD_GOTOBAR                     132
 #define IDD_NOTIFYBAR                   134
 #define IDR_SYNTAX_C                    135
 #define IDR_SYNTAX_LOG                  136

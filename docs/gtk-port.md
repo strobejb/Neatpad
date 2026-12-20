@@ -439,6 +439,9 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
   on a dark palette, and on Windows 11 in the panels' colours (DWM's attributes); the status bar painted as GNOME's,
   over the common control; the menu bar drawn through the frame's undocumented `WM_UAHDRAWMENU` messages, and the
   popup menus Windows' dark ones through uxtheme's unnamed `SetPreferredAppMode`, where they're there.
+- **Done:** Go to Line on Win32 is a bar in the search bar's place (`GotoBar.c`), as the GTK app's: Ctrl+G or
+  Ctrl+I, a line number, Go (or Index File for a line not indexed yet), what it has to say beside it, and Escape
+  back to the text. The Go To dialog is gone.
 - **Next:** Go to File and Find in Files on Win32, in the folder panel's place. Perhaps a COPR spec for Fedora, from the same install rules. Smaller
   gaps, as wanted: input-method preedit.
 

@@ -6,9 +6,9 @@
 //
 //	PURPOSE:	The window's chrome in the palette's colours, round the text:
 //				the title bar (Chrome.c), the status bar (ChromeStatusBar.c),
-//				the menu bar and menus (ChromeMenu.c) and the search bar
-//				(ChromeSearchBar.c). Neatpad opts in with ChromeInit and
-//				ChromeApplyPalette, the search bar with ChromeSearchBar and
+//				the menu bar and menus (ChromeMenu.c) and the search and Go
+//				to Line bars (ChromeSearchBar.c). Neatpad opts in with
+//				ChromeInit and ChromeApplyPalette, each bar with ChromeSearchBar and
 //				its system colours taken from ChromeSysColour.
 //
 //				Off, nothing is subclassed and the windows look as Windows
@@ -55,13 +55,16 @@ void ChromeApplyPalette(void);
 // The colour of a status bar link: COLOR_HOTLIGHT, without the chrome
 COLORREF ChromeLinkColour(void);
 
-// Once the search bar's made
+// Once a bar's made: the search bar, or Go to Line's
 void ChromeSearchBar(HWND hwndSearchBar);
 
-// The search bar's GetSysColor and GetSysColorBrush: the palette's colours in
+// The bars' GetSysColor and GetSysColorBrush: the palette's colours in
 // place of the system's, or the system's own without the chrome
 COLORREF ChromeSysColour(int index);
 HBRUSH   ChromeSysColourBrush(int index);
+
+// A bar's label: the folder panel's text colour, or COLOR_BTNTEXT without the chrome
+COLORREF ChromeLabelColour(void);
 
 #else
 
@@ -71,6 +74,7 @@ HBRUSH   ChromeSysColourBrush(int index);
 #define ChromeSearchBar(hwndSearchBar)
 #define ChromeSysColour(index) GetSysColor(index)
 #define ChromeSysColourBrush(index) GetSysColorBrush(index)
+#define ChromeLabelColour() GetSysColor(COLOR_BTNTEXT)
 
 #endif
 

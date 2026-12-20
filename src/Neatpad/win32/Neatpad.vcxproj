@@ -172,8 +172,8 @@
     <ClCompile Include="Search.c" />
     <ClCompile Include="NotifyBar.c" />
     <ClCompile Include="Recovery.c" />
+    <ClCompile Include="GotoBar.c" />
     <ClCompile Include="SearchBar.c" />
-    <ClCompile Include="SearchGoto.c" />
     <ClCompile Include="Sidebar.c" />
     <ClCompile Include="SidebarIcons.c" />
     <ClCompile Include="Syntax.c" />
