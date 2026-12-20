@@ -107,6 +107,7 @@ extern const test_group palette_tests;
 extern const test_group filefinder_tests;
 extern const test_group filesearch_tests;
 extern const test_group textview_tests;
+extern const test_group overscroll_tests;
 
 //
 //	Helpers more than one group uses (test_helpers.cpp)

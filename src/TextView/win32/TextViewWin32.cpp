@@ -17,6 +17,7 @@
 #include "Win32Canvas.h"
 #include "racursor.h"
 #include "../TextViewInternal.h"
+#include "../../OverScroll/OverScroll.h"
 
 #ifndef SPI_GETCARETWIDTH
 #define SPI_GETCARETWIDTH 0x2006
@@ -58,7 +59,7 @@ static BOOL SetScrollInfo64(HWND hwnd, int nBar, UINT fMask, uint64_t nMax64, ui
         si.nPos  = (int)min(nPos64 / unit, (uint64_t)WIN16_SCROLLBAR_MAX);
     }
 
-    return SetScrollInfo(hwnd, nBar, &si, fRedraw);
+    return OverSB_SetScrollInfo(hwnd, nBar, &si, fRedraw);
 }
 
 //
@@ -70,7 +71,7 @@ static uint64_t GetScrollPos64(HWND hwnd, int nBar, UINT fMask, uint64_t nMax64)
     SCROLLINFO si = {sizeof(si), fMask | SIF_PAGE};
     uint64_t   nPos32;
 
-    if (!GetScrollInfo(hwnd, nBar, &si))
+    if (!OverSB_GetScrollInfo(hwnd, nBar, &si))
     {
         return 0;
     }
@@ -133,6 +134,7 @@ LONG TextViewWin32::OnPaint()
     TextRect    rect = {(int)ps.rcPaint.left, (int)ps.rcPaint.top, (int)ps.rcPaint.right, (int)ps.rcPaint.bottom};
 
     m_pView->Paint(canvas, &rect);
+    PaintPadding(ps.hdc);
 
     EndPaint(m_hWnd, &ps);
 
@@ -153,6 +155,7 @@ LONG TextViewWin32::OnPrintClient(HDC hdc)
     TextRect    rect = {0, 0, (int)client.right, (int)client.bottom};
 
     m_pView->Paint(canvas, &rect);
+    PaintPadding(hdc);
 
     return 0;
 }
@@ -315,7 +318,7 @@ void TextViewWin32::ScrollPixels(int dx, int dy, int clipLeft, int clipTop, int 
 
 void TextViewWin32::SetVScroll(uint64_t max, uint64_t pos, uint64_t page)
 {
-    SetScrollInfo64(m_hWnd, SB_VERT, SIF_PAGE | SIF_POS | SIF_RANGE | SIF_DISABLENOSCROLL, max, pos, page, TRUE);
+    SetScrollInfo64(m_hWnd, SB_VERT, SIF_PAGE | SIF_POS | SIF_RANGE, max, pos, page, TRUE);
 }
 
 uint64_t TextViewWin32::VScrollTrackPos(uint64_t max)
@@ -327,22 +330,20 @@ void TextViewWin32::SetHScroll(int max, int pos, int page)
 {
     SCROLLINFO si = {sizeof(si)};
 
-    // hidden, not disabled, while every line fits: that changes only the
-    // view's height, so the columns, and so this, stay the same
     si.fMask = SIF_PAGE | SIF_POS | SIF_RANGE;
     si.nPos  = pos;
     si.nPage = (UINT)page;
     si.nMin  = 0;
     si.nMax  = max;
 
-    SetScrollInfo(m_hWnd, SB_HORZ, &si, TRUE);
+    OverSB_SetScrollInfo(m_hWnd, SB_HORZ, &si, TRUE);
 }
 
 int TextViewWin32::HScrollTrackPos()
 {
     SCROLLINFO si = {sizeof(si), SIF_TRACKPOS};
 
-    GetScrollInfo(m_hWnd, SB_HORZ, &si);
+    OverSB_GetScrollInfo(m_hWnd, SB_HORZ, &si);
     return si.nTrackPos;
 }
 
@@ -407,14 +408,65 @@ void TextViewWin32::SetCursor(Cursor cursor)
     ::SetCursor(cursor == CursorMargin ? m_hMarginCursor : LoadCursor(0, IDC_IBEAM));
 }
 
+//
+//	The view's size, less the padding at its right, which the vertical overlay
+//	bar sits over, so it never covers text, as GTK's 12px does
+//
+int TextViewWin32::RightPadding()
+{
+    return MulDiv(12, GetDpiForWindow(m_hWnd), 96);
+}
+
 void TextViewWin32::ClientSize(int *width, int *height)
 {
     RECT rect;
 
     GetClientRect(m_hWnd, &rect);
 
-    *width  = rect.right;
+    *width  = max(rect.right - RightPadding(), 0);
     *height = rect.bottom;
+}
+
+//
+//	As the view's size changes, Windows keeps what it showed, and asks for only
+//	what's new to be painted. But what was at the old right and bottom edges
+//	isn't there now: the padding and the overlay bars, which a text line or
+//	a row now continues through. So that's painted again too.
+//
+void TextViewWin32::Resized(int width, int height)
+{
+    int  edge = RightPadding() + MulDiv(16, GetDpiForWindow(m_hWnd), 96);
+    RECT rect = {0, 0, width, height};
+
+    if (width != m_nWidth)
+    {
+        rect.left = max(min(width, m_nWidth) - edge, 0);
+        ::InvalidateRect(m_hWnd, &rect, FALSE);
+    }
+
+    if (height != m_nHeight)
+    {
+        rect.left = 0;
+        rect.top  = max(min(height, m_nHeight) - edge, 0);
+        ::InvalidateRect(m_hWnd, &rect, FALSE);
+    }
+
+    m_nWidth  = width;
+    m_nHeight = height;
+}
+
+//
+//	The padding at the right, in the text's background: the engine paints the rest
+//
+void TextViewWin32::PaintPadding(HDC hdc)
+{
+    RECT rect;
+
+    GetClientRect(m_hWnd, &rect);
+    rect.left = max(rect.right - RightPadding(), 0);
+
+    SetDCBrushColor(hdc, m_pView->GetColour(TXC_BACKGROUND));
+    FillRect(hdc, &rect, (HBRUSH)GetStockObject(DC_BRUSH));
 }
 
 bool TextViewWin32::HasFocus()

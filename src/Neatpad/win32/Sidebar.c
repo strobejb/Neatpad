@@ -24,12 +24,14 @@
 #include <tchar.h>
 #include <stdlib.h>
 #include "../../TextView/TextView.h"
+#include "../../OverScroll/OverScroll.h"
 #include "Neatpad.h"
 #include "resource.h"
 
 #pragma comment(lib, "shlwapi.lib")
 
 #define SIDEBAR_CLASS _T("NeatpadSidebar")
+#define TREEBOX_CLASS _T("NeatpadSidebarTree")
 
 // the splitter at the panel's right edge, and the least room either side of it
 #define SPLITTER_WIDTH 5
@@ -66,6 +68,7 @@ typedef struct
 } ENTRY;
 
 static HWND  g_hwndPanel;
+static HWND  g_hwndTreeBox; // holds the tree, and cuts off its own scrollbar
 static HWND  g_hwndTree;
 static HFONT g_hPanelFont;
 static BOOL  g_fDragging;
@@ -984,8 +987,12 @@ static LRESULT CALLBACK SidebarProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
 
     switch (msg)
     {
+    // the splitter's painted afresh where it is now: Windows keeps the panel's old
+    // pixels as it's resized, old lines and all
     case WM_SIZE:
-        MoveWindow(g_hwndTree, 0, 0, max(0, LOWORD(lParam) - SPLITTER_WIDTH), HIWORD(lParam), TRUE);
+        MoveWindow(g_hwndTreeBox, 0, 0, max(0, LOWORD(lParam) - SPLITTER_WIDTH), HIWORD(lParam), TRUE);
+        SetRect(&rect, max(0, LOWORD(lParam) - SPLITTER_WIDTH), 0, LOWORD(lParam), HIWORD(lParam));
+        InvalidateRect(hwnd, &rect, FALSE);
         return 0;
 
     case WM_NOTIFY:
@@ -1038,10 +1045,13 @@ static LRESULT CALLBACK SidebarProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             width = min(width, rect.right - MIN_TEXT_WIDTH);
             width = max(width, MIN_SIDEBAR_WIDTH);
 
+            // laid out and painted now, as the pointer moves: painting waits
+            // for the mouse to stop otherwise
             if (width != g_nSidebarWidth)
             {
                 g_nSidebarWidth = width;
                 SendMessage(GetParent(hwnd), WM_SIZE, 0, 0);
+                RedrawWindow(GetParent(hwnd), 0, 0, RDW_UPDATENOW | RDW_ALLCHILDREN);
             }
         }
 
@@ -1088,9 +1098,39 @@ static LRESULT CALLBACK SidebarProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
 
         g_hPanelFont = 0;
         g_hIcons     = 0;
-        g_hwndPanel  = 0;
-        g_hwndTree   = 0;
+        g_hwndPanel   = 0;
+        g_hwndTreeBox = 0;
+        g_hwndTree    = 0;
         return 0;
+    }
+
+    return DefWindowProc(hwnd, msg, wParam, lParam);
+}
+
+//
+//	The tree's box: the tree fills it, a scrollbar wider while it has one, so
+//	the overlay bar (OverScroll) is all that shows. The tree's notifications
+//	go to the panel; its context menu goes there by itself.
+//
+static LRESULT CALLBACK TreeBoxProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+{
+    switch (msg)
+    {
+    case WM_NOTIFY:
+        if (((NMHDR *)lParam)->hwndFrom == g_hwndTree)
+            return OnNotify((NMHDR *)lParam);
+
+        return 0;
+
+    case WM_ERASEBKGND:
+    {
+        RECT rect;
+
+        GetClientRect(hwnd, &rect);
+        SetDCBrushColor((HDC)wParam, g_rgbPanel);
+        FillRect((HDC)wParam, &rect, GetStockObject(DC_BRUSH));
+        return 1;
+    }
     }
 
     return DefWindowProc(hwnd, msg, wParam, lParam);
@@ -1109,17 +1149,20 @@ static COLORREF Mix(COLORREF a, COLORREF b, int percent)
 //	palette's sidebar colour, or the text's background; its icons the line
 //	numbers' colour, and its text (and the icons of the folders the window's
 //	file is in) halfway from that to the text's, or the palette's sidebar-text.
-//	The tree's theme is dark on a dark background, for its chevrons, hover and
-//	scrollbar: DarkMode_Explorer, Explorer's own dark theme, isn't documented
-//	but is what dark Win32 apps use. The colours for the icons are returned.
+//	The tree's theme is dark on a dark background, for its chevrons and hover:
+//	DarkMode_Explorer, Explorer's own dark theme, isn't documented but is what
+//	dark Win32 apps use. The overlay scrollbar's thumb is the line numbers'
+//	colour, and the text's under the pointer. The colours for the icons are
+//	returned.
 //
 static void ColourPanel(COLORREF *dim, COLORREF *bright)
 {
-    COLORREF back    = GetSysColor(COLOR_WINDOW);
-    COLORREF text    = GetSysColor(COLOR_WINDOWTEXT);
-    COLORREF numbers = GetSysColor(COLOR_GRAYTEXT);
-    COLORREF given;
-    int      dark;
+    COLORREF     back    = GetSysColor(COLOR_WINDOW);
+    COLORREF     text    = GetSysColor(COLOR_WINDOWTEXT);
+    COLORREF     numbers = GetSysColor(COLOR_GRAYTEXT);
+    COLORREF     given;
+    OVERSBCOLORS bars;
+    int          dark;
 
     if (g_hwndTextView)
     {
@@ -1145,6 +1188,12 @@ static void ColourPanel(COLORREF *dim, COLORREF *bright)
 
     TreeView_SetBkColor(g_hwndTree, back);
     TreeView_SetTextColor(g_hwndTree, text);
+
+    bars.crTrack        = back;
+    bars.crThumb        = numbers;
+    bars.crThumbHot     = text;
+    bars.crThumbPressed = text;
+    OverSB_SetColors(g_hwndTree, &bars);
 
     g_rgbPanel    = back;
     g_rgbSplitter = Mix(back, numbers, 35);
@@ -1227,17 +1276,26 @@ HWND CreateSidebar(HWND hwndParent)
     wcx.lpszClassName = SIDEBAR_CLASS;
     RegisterClassEx(&wcx);
 
-    g_hwndPanel = CreateWindowEx(0, SIDEBAR_CLASS, 0, WS_CHILD | WS_CLIPCHILDREN, 0, 0, 0, 0, hwndParent, 0,
-                                 GetModuleHandle(0), 0);
+    wcx.lpfnWndProc   = TreeBoxProc;
+    wcx.lpszClassName = TREEBOX_CLASS;
+    RegisterClassEx(&wcx);
+
+    g_hwndPanel   = CreateWindowEx(0, SIDEBAR_CLASS, 0, WS_CHILD | WS_CLIPCHILDREN, 0, 0, 0, 0, hwndParent, 0,
+                                   GetModuleHandle(0), 0);
+    g_hwndTreeBox = CreateWindowEx(0, TREEBOX_CLASS, 0, WS_CHILD | WS_VISIBLE | WS_CLIPCHILDREN, 0, 0, 0, 0,
+                                   g_hwndPanel, 0, GetModuleHandle(0), 0);
 
     g_hwndTree =
         CreateWindowEx(0, WC_TREEVIEW, 0,
                        WS_CHILD | WS_VISIBLE | WS_TABSTOP | TVS_HASBUTTONS | TVS_LINESATROOT | TVS_SHOWSELALWAYS |
                            TVS_EDITLABELS | TVS_FULLROWSELECT | TVS_TRACKSELECT | TVS_NOHSCROLL,
-                       0, 0, 0, 0, g_hwndPanel, (HMENU)1, GetModuleHandle(0), 0);
+                       0, 0, 0, 0, g_hwndTreeBox, (HMENU)1, GetModuleHandle(0), 0);
 
     if (g_hwndPanel == 0 || g_hwndTree == 0)
         return g_hwndPanel;
+
+    // an overlay scrollbar in place of its own, which the box cuts off
+    OverSB_AttachControl(g_hwndTree);
 
     // Explorer's look (SidebarThemeChanged sets it): chevrons, and a highlight as the pointer is over a row
     TreeView_SetExtendedStyle(g_hwndTree, TVS_EX_DOUBLEBUFFER, TVS_EX_DOUBLEBUFFER);

@@ -146,6 +146,8 @@
     <ClCompile Include="filefinder_tests.cpp" />
     <ClCompile Include="filesearch_tests.cpp" />
     <ClCompile Include="textview_tests.cpp" />
+    <ClCompile Include="overscroll_tests.cpp" />
+    <ClCompile Include="..\src\OverScroll\OverScroll.c" />
     <ClCompile Include="..\src\Neatpad\win32\Recovery.c">
       <PreprocessorDefinitions>RECOVERY_TESTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>

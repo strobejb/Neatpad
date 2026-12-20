@@ -427,6 +427,12 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
   Panel) shows and hides the panel. The folder, the width, whether it's shown and Show Hidden Files are kept in
   the registry. `FileSearch` is built into the Win32 app, with UTF-8 path helpers (`Utf8.c`), for Go to File and
   Find in Files. Not yet: a folder opened in a new window.
+- **Done:** overlay scrollbars on Win32, as GNOME's: `src/OverScroll`, a library in the manner of Cool Scrollbars
+  (its `README.md` is the API), the Win32 scrollbar calls prefixed `OverSB_`. A bar is a child window over the
+  content, a thin thumb as it scrolls that fades once it stops, wide with a track as the pointer nears it, in any
+  colours. The text view's bars are OverScroll's, in the palette's colours, with 12px at its right as GTK's, which
+  the bar sits over; the folder panel's tree has one too (`OverSB_AttachControl`), its own bar cut off by a box
+  round it. The thumb's arithmetic is tested in `SequenceTests`.
 - **Next:** Go to File and Find in Files on Win32, in the folder panel's place. Perhaps a COPR spec for Fedora, from the same install rules. Smaller
   gaps, as wanted: input-method preedit.
 

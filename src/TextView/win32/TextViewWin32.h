@@ -117,6 +117,9 @@ class TextViewWin32 : public TextViewHost
 
     LONG  OnPaint();
     LONG  OnPrintClient(HDC hdc);
+    int   RightPadding();
+    void  PaintPadding(HDC hdc);
+    void  Resized(int width, int height);
     void  SetFont(int idx, HFONT hFont);
     int   StyledFont(int idx, bool bold, bool italic, HDC hdc);
     void  ClearStyledFonts(int idx);
@@ -124,7 +127,7 @@ class TextViewWin32 : public TextViewHost
     LONG  AddFontFallback(int slot, HFONT hFont);
     LONG  ClearFontFallbacks(int slot);
     LONG  OnNcPaint(HRGN hrgnUpdate);
-    void  ThemeScrollbars();
+    void  ColourScrollbars();
     LONG  OnContextMenu(HWND hwndParam, int x, int y);
     HMENU CreateContextMenu();
 
@@ -152,8 +155,11 @@ class TextViewWin32 : public TextViewHost
     int                      m_nSyntax       = -1;    // the definition in use, -1 for none
     bool                     m_fSyntaxPicked = false; // the user picked it (TXM_SETSYNTAX)
 
-    std::map<std::string, uint32_t> m_windowColours;     // the palette's sidebar colours, if it gives them
-    int                             m_nScrollTheme = -1; // the scrollbars' theme: 1 dark, 0 light, -1 not set
+    std::map<std::string, uint32_t> m_windowColours; // the palette's sidebar colours, if it gives them
+    int                             m_nDark = -1;    // the background's dark (1) or light (0), -1 not yet known
+
+    int m_nWidth  = 0; // the client area's size, as WM_SIZE last gave it
+    int m_nHeight = 0;
 };
 
 #endif

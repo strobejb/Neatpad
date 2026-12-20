@@ -24,6 +24,7 @@
 #include "TextViewWin32.h"
 #include "../TextView.h"
 #include "../TextViewInternal.h"
+#include "../../OverScroll/OverScroll.h"
 
 #if !defined(UNICODE)
 #error "Please build as Unicode only!"
@@ -330,11 +331,13 @@ LRESULT TextViewWin32::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_PAINT:
         return OnPaint();
 
+    // overlay scrollbars, in place of its own (OverScroll.h)
     case WM_CREATE:
-        ThemeScrollbars();
+        InitializeOverSB(m_hWnd);
+        ColourScrollbars();
         break;
 
-    // the border's theme, again, as the system's or the scrollbars' changes
+    // the border's theme, again, as the system's changes
     case WM_THEMECHANGED:
         CloseThemeData(m_hTheme);
         m_hTheme = OpenThemeData(m_hWnd, L"edit");
@@ -349,8 +352,10 @@ LRESULT TextViewWin32::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
         view->FontsChanged();
         return 0;
 
+    // the engine's size is less the padding at the right (ClientSize)
     case WM_SIZE:
-        return view->OnSize((UINT)wParam, LOWORD(lParam), HIWORD(lParam));
+        Resized(LOWORD(lParam), HIWORD(lParam));
+        return view->OnSize((UINT)wParam, max(LOWORD(lParam) - RightPadding(), 0), HIWORD(lParam));
 
     case WM_VSCROLL:
         return view->OnVScroll(LOWORD(wParam), HIWORD(wParam));
@@ -497,7 +502,7 @@ LRESULT TextViewWin32::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
         BOOL done = SetPaletteResources(view, (const TEXTVIEWPALETTE *)lParam, &m_windowColours);
 
         // the border too, on a dark palette, is in its colours
-        ThemeScrollbars();
+        ColourScrollbars();
         RedrawWindow(m_hWnd, 0, 0, RDW_FRAME | RDW_INVALIDATE);
         return done;
     }
@@ -570,7 +575,7 @@ LRESULT TextViewWin32::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
     {
         LRESULT old = view->SetColour((UINT)wParam, (COLORREF)lParam);
 
-        ThemeScrollbars();
+        ColourScrollbars();
         return old;
     }
 
@@ -726,22 +731,31 @@ LRESULT TextViewWin32::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
 }
 
 //
-//	The scrollbars in the system's current style (Windows 11's thin ones, where
-//	it has them), dark on a dark background: DarkMode_Explorer is the theme
-//	Explorer's dark mode uses. It isn't documented, but it's what dark Win32
-//	apps use, and a system without it draws the bars as Explorer's.
+//	The overlay scrollbars in the palette's colours: the track the text's
+//	background, the thumb the line numbers' colour, and the text's colour at
+//	60% (75% dragged) under the pointer. Whether the background's dark says how
+//	the border is drawn.
 //
-void TextViewWin32::ThemeScrollbars()
+static COLORREF Mix(COLORREF a, COLORREF b, int percent)
 {
-    uint32_t back = m_pView->GetColour(TXC_BACKGROUND);
-    int      dark = GetRValue(back) * 2126 + GetGValue(back) * 7152 + GetBValue(back) * 722 < 128 * 10000;
+    return RGB(GetRValue(a) + (GetRValue(b) - GetRValue(a)) * percent / 100,
+               GetGValue(a) + (GetGValue(b) - GetGValue(a)) * percent / 100,
+               GetBValue(a) + (GetBValue(b) - GetBValue(a)) * percent / 100);
+}
 
-    // setting it sends WM_THEMECHANGED and redraws the frame, so only as it changes
-    if (dark == m_nScrollTheme)
-        return;
+void TextViewWin32::ColourScrollbars()
+{
+    COLORREF     back = m_pView->GetColour(TXC_BACKGROUND);
+    COLORREF     text = m_pView->GetColour(TXC_FOREGROUND);
+    OVERSBCOLORS colours;
 
-    m_nScrollTheme = dark;
-    SetWindowTheme(m_hWnd, dark ? L"DarkMode_Explorer" : L"Explorer", NULL);
+    colours.crTrack        = back;
+    colours.crThumb        = m_pView->GetColour(TXC_LINENUMBERTEXT);
+    colours.crThumbHot     = Mix(back, text, 60);
+    colours.crThumbPressed = Mix(back, text, 75);
+    OverSB_SetColors(m_hWnd, &colours);
+
+    m_nDark = GetRValue(back) * 2126 + GetGValue(back) * 7152 + GetBValue(back) * 722 < 128 * 10000;
 }
 
 //
@@ -793,7 +807,7 @@ LONG TextViewWin32::OnNcPaint(HRGN hrgnUpdate)
         ExcludeClipRect(hdc, rc.left, rc.top, rc.right, rc.bottom);
         OffsetRect(&rcWindow, -rcWindow.left, -rcWindow.top);
 
-        if (m_nScrollTheme == 1)
+        if (m_nDark == 1)
         {
             COLORREF back = m_pView->GetColour(TXC_BACKGROUND);
             COLORREF edge = m_pView->GetColour(TXC_LINENUMBERTEXT);
@@ -953,6 +967,6 @@ BOOL InitTextView()
 //
 HWND CreateTextView(HWND hwndParent)
 {
-    return CreateWindowEx(0, TEXTVIEW_CLASS, _T(""), WS_VSCROLL | WS_HSCROLL | WS_CHILD | WS_VISIBLE, 0, 0, 0, 0,
-                          hwndParent, 0, GetModuleHandle(0), 0);
+    return CreateWindowEx(0, TEXTVIEW_CLASS, _T(""), WS_CHILD | WS_VISIBLE | WS_CLIPCHILDREN, 0, 0, 0, 0, hwndParent, 0,
+                          GetModuleHandle(0), 0);
 }

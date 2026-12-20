@@ -4,7 +4,7 @@
 //
 //	Run the tests: every group, or the groups named on the command line -
 //	sequence, lines, chars, document, engine, syntax, palette, filefinder,
-//	filesearch or textview
+//	filesearch, textview or overscroll
 //
 #include "tests.h"
 #include <stdlib.h>
@@ -45,6 +45,7 @@ const test_group *const groups[] =
 #ifdef NEATPAD_TEXTVIEW_TESTS
     // the Win32 TextView's tests, which SequenceTests.vcxproj builds in
     &textview_tests,
+    &overscroll_tests,
 #endif
 };
 

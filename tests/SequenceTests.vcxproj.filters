@@ -47,6 +47,12 @@
     <ClCompile Include="textview_tests.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="overscroll_tests.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\OverScroll\OverScroll.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="test_helpers.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
