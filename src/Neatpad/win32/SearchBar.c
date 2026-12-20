@@ -18,6 +18,11 @@
 #include "../../TextView/TextView.h"
 #include "Neatpad.h"
 #include "resource.h"
+#include "chrome/Chrome.h"
+
+// the palette's colours, with the chrome
+#define GetSysColor ChromeSysColour
+#define GetSysColorBrush ChromeSysColourBrush
 
 extern HWND g_hwndSearchBar;
 extern HWND g_hwndStatusbar;
@@ -730,6 +735,7 @@ HWND CreateSearchBar(HWND hwndParent)
 		RECT rect;
 
 		g_hwndSearchBar = CreateDialog(g_hResourceModule, MAKEINTRESOURCE(IDD_SEARCHBAR), hwndParent, SearchBarProc);
+		ChromeSearchBar(g_hwndSearchBar);
 		GetWindowRect(g_hwndSearchBar, &rect);
 		g_nSearchBarHeight = rect.bottom - rect.top;
 

@@ -21,6 +21,9 @@
     <ClCompile Include="chrome\ChromeMenu.c">
       <Filter>chrome</Filter>
     </ClCompile>
+    <ClCompile Include="chrome\ChromeSearchBar.c">
+      <Filter>chrome</Filter>
+    </ClCompile>
     <ClCompile Include="chrome\ChromeStatusBar.c">
       <Filter>chrome</Filter>
     </ClCompile>

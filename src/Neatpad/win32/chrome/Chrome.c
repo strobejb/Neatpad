@@ -139,6 +139,10 @@ void ChromeApplyPalette(void)
 #if CHROME_MENU
     ChromeMenuApply(&colours);
 #endif
+
+#if CHROME_SEARCHBAR
+    ChromeSearchBarApply(&colours);
+#endif
 }
 
 //
