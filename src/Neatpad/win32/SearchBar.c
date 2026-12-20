@@ -59,6 +59,7 @@ static void SearchBarReplace(BOOL fAll);
 static void SearchBarShowMatches(void);
 static void ShowSearchOptionsMenu(HWND hwnd);
 static void ShowSearchOptionsState(void);
+static void ToggleSearchOption(UINT cmd);
 static COLORREF SearchModeBlend(COLORREF a, COLORREF b, int amount);
 static void DrawSearchRoundedRect(HDC hdc, RECT rect, COLORREF fill, COLORREF border, int radius);
 
@@ -482,6 +483,21 @@ static LRESULT CALLBACK SearchEditProc(HWND hwnd, UINT msg, WPARAM wParam, LPARA
 			return 0;
 		break;
 
+	// Alt+C and Alt+W, as GTK's: only while the bar has the focus, so the
+	// menu bar keeps its Alt keys elsewhere
+	case WM_SYSKEYDOWN:
+		if(wParam == 'C' || wParam == 'W')
+		{
+			ToggleSearchOption(wParam == 'C' ? IDM_SEARCH_MATCHCASE : IDM_SEARCH_WHOLEWORD);
+			return 0;
+		}
+		break;
+
+	case WM_SYSCHAR:
+		if(_totlower((TCHAR)wParam) == 'c' || _totlower((TCHAR)wParam) == 'w')
+			return 0;
+		break;
+
 	case WM_SETFOCUS:
 	case WM_KILLFOCUS:
 		retval = CallWindowProc(g_OldSearchEditProc, hwnd, msg, wParam, lParam);
@@ -823,6 +839,19 @@ static void ShowSearchOptionsState(void)
 	SendMessage(g_hwndOptionsTB, TB_SETSTATE, IDC_SEARCH_OPTIONS, MAKELONG(TBSTATE_ENABLED | (on ? TBSTATE_CHECKED : 0), 0));
 }
 
+// Match case or Match whole word: from the options menu, or Alt+C and Alt+W
+static void ToggleSearchOption(UINT cmd)
+{
+	if(cmd == IDM_SEARCH_MATCHCASE)
+		g_fSearchMatchCase = !g_fSearchMatchCase;
+	else
+		g_fSearchWholeWord = !g_fSearchWholeWord;
+
+	SaveRegSettings();
+	ShowSearchOptionsState();
+	SearchBarShowMatches();
+}
+
 static void ShowSearchOptionsMenu(HWND hwnd)
 {
 	HMENU hmenu;
@@ -833,8 +862,8 @@ static void ShowSearchOptionsMenu(HWND hwnd)
 	if(hmenu == 0)
 		return;
 
-	AppendMenu(hmenu, MF_STRING | (g_fSearchMatchCase ? MF_CHECKED : MF_UNCHECKED), IDM_SEARCH_MATCHCASE, _T("Match case"));
-	AppendMenu(hmenu, MF_STRING | (g_fSearchWholeWord ? MF_CHECKED : MF_UNCHECKED), IDM_SEARCH_WHOLEWORD, _T("Match whole word"));
+	AppendMenu(hmenu, MF_STRING | (g_fSearchMatchCase ? MF_CHECKED : MF_UNCHECKED), IDM_SEARCH_MATCHCASE, _T("Match case\tAlt+C"));
+	AppendMenu(hmenu, MF_STRING | (g_fSearchWholeWord ? MF_CHECKED : MF_UNCHECKED), IDM_SEARCH_WHOLEWORD, _T("Match whole word\tAlt+W"));
 	AppendMenu(hmenu, MF_STRING | (g_fSearchWrap ? MF_CHECKED : MF_UNCHECKED), IDM_SEARCH_WRAP, _T("Wrap around"));
 
 	GetWindowRect(g_hwndOptionsTB, &rect);
@@ -844,17 +873,8 @@ static void ShowSearchOptionsMenu(HWND hwnd)
 	switch(cmd)
 	{
 	case IDM_SEARCH_MATCHCASE:
-		g_fSearchMatchCase = !g_fSearchMatchCase;
-		SaveRegSettings();
-		ShowSearchOptionsState();
-		SearchBarShowMatches();
-		break;
-
 	case IDM_SEARCH_WHOLEWORD:
-		g_fSearchWholeWord = !g_fSearchWholeWord;
-		SaveRegSettings();
-		ShowSearchOptionsState();
-		SearchBarShowMatches();
+		ToggleSearchOption(cmd);
 		break;
 
 	case IDM_SEARCH_WRAP:

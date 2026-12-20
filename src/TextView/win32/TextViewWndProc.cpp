@@ -872,6 +872,22 @@ HMENU TextViewWin32::CreateContextMenu()
 //
 LONG TextViewWin32::OnContextMenu(HWND hwndParam, int x, int y)
 {
+    // Shift+F10 or the Menu key: below the caret, as GTK's text views, kept in the view
+    if (x == -1 && y == -1)
+    {
+        POINT pt;
+        RECT  client;
+
+        GetClientRect(m_hWnd, &client);
+        GetCaretPos(&pt);
+        pt.y += m_nCaretHeight;
+        pt.x = max(client.left, min(pt.x, client.right - 1));
+        pt.y = max(client.top, min(pt.y, client.bottom - 1));
+        ClientToScreen(m_hWnd, &pt);
+        x = pt.x;
+        y = pt.y;
+    }
+
     if (m_hUserMenu == 0)
     {
         HMENU hMenu = CreateContextMenu();

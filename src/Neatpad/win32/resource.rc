@@ -35,9 +35,10 @@ BEGIN
         MENUITEM "&Go to File...\tCtrl+P",      IDM_FILE_GOTOFILE
         MENUITEM SEPARATOR
         MENUITEM "&Save\tCtrl+S",               IDM_FILE_SAVE
-        MENUITEM "Save &As...",                 IDM_FILE_SAVEAS
+        MENUITEM "Save &As...\tCtrl+Shift+S",   IDM_FILE_SAVEAS
         MENUITEM "&Discard Changes...",         IDM_FILE_DISCARD
         MENUITEM "&Follow File",                IDM_FILE_FOLLOW
+        MENUITEM "&Close\tCtrl+W",              IDM_FILE_CLOSE
         MENUITEM SEPARATOR
         POPUP "&Recent"
         BEGIN
@@ -46,7 +47,7 @@ BEGIN
             MENUITEM "&Clear",                      IDM_RECENT_CLEAR
         END
         MENUITEM SEPARATOR
-        MENUITEM "E&xit",                       IDM_FILE_EXIT
+        MENUITEM "E&xit\tCtrl+Q",               IDM_FILE_EXIT
     END
     POPUP "&Edit"
     BEGIN
@@ -89,7 +90,7 @@ BEGIN
         MENUITEM "&Line Numbers",               IDM_VIEW_LINENUMBERS, CHECKED
         MENUITEM "&Highlight Long Lines",       IDM_VIEW_LONGLINES
         MENUITEM SEPARATOR
-        MENUITEM "&Options...",                 IDM_VIEW_OPTIONS
+        MENUITEM "&Options...\tCtrl+,",         IDM_VIEW_OPTIONS
     END
     POPUP "&Help"
     BEGIN
@@ -188,6 +189,8 @@ BEGIN
     "F",            IDM_EDIT_FIND,          VIRTKEY, CONTROL, NOINVERT
     "F",            IDM_EDIT_FINDINFILES,   VIRTKEY, SHIFT, CONTROL, NOINVERT
     VK_F3,          IDM_EDIT_FINDNEXT,      VIRTKEY, NOINVERT
+    VK_F3,          IDM_EDIT_FINDPREVIOUS,  VIRTKEY, SHIFT, NOINVERT
+    "G",            IDM_EDIT_FINDPREVIOUS,  VIRTKEY, SHIFT, CONTROL, NOINVERT
     "G",            IDM_EDIT_GOTO,          VIRTKEY, CONTROL, NOINVERT
     "I",            IDM_EDIT_GOTO,          VIRTKEY, CONTROL, NOINVERT
     "H",            IDM_EDIT_REPLACE,       VIRTKEY, CONTROL, NOINVERT
@@ -199,6 +202,11 @@ BEGIN
     "R",            IDM_FILE_SHOWINEXPLORER, VIRTKEY, CONTROL, ALT, NOINVERT
     VK_F9,          IDM_VIEW_FOLDERPANEL,   VIRTKEY, NOINVERT
     "R",            IDM_RECENT_PREVIOUS,    VIRTKEY, SHIFT, CONTROL, NOINVERT
+    "S",            IDM_FILE_SAVE,          VIRTKEY, CONTROL, NOINVERT
+    "S",            IDM_FILE_SAVEAS,        VIRTKEY, SHIFT, CONTROL, NOINVERT
+    "W",            IDM_FILE_CLOSE,         VIRTKEY, CONTROL, NOINVERT
+    "Q",            IDM_FILE_EXIT,          VIRTKEY, CONTROL, NOINVERT
+    VK_OEM_COMMA,   IDM_VIEW_OPTIONS,       VIRTKEY, CONTROL, NOINVERT
     "V",            IDM_EDIT_PASTE,         VIRTKEY, CONTROL, NOINVERT
     "X",            IDM_EDIT_CUT,           VIRTKEY, CONTROL, NOINVERT
     VK_OEM_PLUS,    ID_ZOOM_ZOOMIN,         VIRTKEY, CONTROL, NOINVERT

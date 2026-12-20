@@ -142,6 +142,7 @@ class TextViewWin32 : public TextViewHost
     HTHEME    m_hTheme;
     HMENU     m_hUserMenu;     // the context menu the parent gave, if any
     HCURSOR   m_hMarginCursor; // the margin's right-pointing arrow
+    int       m_nCaretHeight;  // for the keyboard's context menu, below the caret
 
     // fonts, the first the main one, and the margin's images
     static const int MAX_FONTS   = 32;

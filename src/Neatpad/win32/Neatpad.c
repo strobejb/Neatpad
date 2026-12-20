@@ -677,6 +677,8 @@ UINT CommandHandler(HWND hwnd, UINT nCtrlId, UINT nCtrlCode, HWND hwndFrom)
 
 	switch(nCtrlId)
 	{
+	// Ctrl+W: this document closed, as GTK's, to an empty one, as a window keeps one
+	case IDM_FILE_CLOSE:
 	case IDM_FILE_NEW:
 
 		if(!QuerySaveChanges(hwnd))
@@ -775,6 +777,10 @@ UINT CommandHandler(HWND hwnd, UINT nCtrlId, UINT nCtrlCode, HWND hwndFrom)
 
 	case IDM_EDIT_FINDNEXT:
 		SearchBarFindNext(hwnd);
+		return 0;
+
+	case IDM_EDIT_FINDPREVIOUS:
+		SearchBarFindPrevious(hwnd);
 		return 0;
 		
 	case IDM_EDIT_REPLACE:

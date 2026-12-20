@@ -96,8 +96,8 @@ static uint64_t GetScrollPos64(HWND hwnd, int nBar, UINT fMask, uint64_t nMax64)
 
 TextViewWin32::TextViewWin32(HWND hwnd)
     : m_hWnd(hwnd), m_pView(0), m_hTheme(OpenThemeData(hwnd, L"edit")), m_hUserMenu(0),
-      m_hMarginCursor(CreateCursor(GetModuleHandle(0), 21, 5, 32, 32, XORMask, ANDMask)), m_nNumFonts(1),
-      m_hImageList(0)
+      m_hMarginCursor(CreateCursor(GetModuleHandle(0), 21, 5, 32, 32, XORMask, ANDMask)), m_nCaretHeight(0),
+      m_nNumFonts(1), m_hImageList(0)
 {
     memset(m_fonts, 0, sizeof(m_fonts));
 
@@ -350,6 +350,7 @@ int TextViewWin32::HScrollTrackPos()
 void TextViewWin32::CreateCaret(int width, int height)
 {
     ::CreateCaret(m_hWnd, (HBITMAP)NULL, width, height);
+    m_nCaretHeight = height;
 }
 
 void TextViewWin32::DestroyCaret()

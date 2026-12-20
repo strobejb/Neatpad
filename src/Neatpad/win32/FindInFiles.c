@@ -118,6 +118,7 @@ static BOOL        g_fStepping;     // Enter before the search was done: to the 
 static BOOL        g_fHidPanel;     // the panel was hidden when the bar opened, and will be again
 
 static void Search(void);
+static void ToggleOption(UINT cmd);
 
 static int Scale(int value)
 {
@@ -965,6 +966,23 @@ static LRESULT CALLBACK EditProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
 
         break;
 
+    // Alt+C and Alt+W, as GTK's: only while the bar has the focus, so the
+    // menu bar keeps its Alt keys elsewhere
+    case WM_SYSKEYDOWN:
+        if (wParam == 'C' || wParam == 'W')
+        {
+            ToggleOption(wParam == 'C' ? IDM_FIF_MATCHCASE : IDM_FIF_WHOLEWORD);
+            return 0;
+        }
+
+        break;
+
+    case WM_SYSCHAR:
+        if (_totlower((TCHAR)wParam) == 'c' || _totlower((TCHAR)wParam) == 'w')
+            return 0;
+
+        break;
+
     case WM_SETFOCUS:
     case WM_KILLFOCUS:
         retval = CallWindowProc(g_OldEditProc, hwnd, msg, wParam, lParam);
@@ -1094,6 +1112,19 @@ static void ShowOptionsState(void)
                 MAKELONG(TBSTATE_ENABLED | (on ? TBSTATE_CHECKED : 0), 0));
 }
 
+// Match case or Match whole word: from the options menu, or Alt+C and Alt+W
+static void ToggleOption(UINT cmd)
+{
+    if (cmd == IDM_FIF_MATCHCASE)
+        g_fSearchMatchCase = !g_fSearchMatchCase;
+    else
+        g_fSearchWholeWord = !g_fSearchWholeWord;
+
+    SaveRegSettings();
+    ShowOptionsState();
+    Search();
+}
+
 // Match case and Match whole word, the search bar's own
 static void ShowOptionsMenu(HWND hwnd)
 {
@@ -1104,23 +1135,15 @@ static void ShowOptionsMenu(HWND hwnd)
     if (menu == 0)
         return;
 
-    AppendMenu(menu, MF_STRING | (g_fSearchMatchCase ? MF_CHECKED : 0), IDM_FIF_MATCHCASE, _T("Match &case"));
-    AppendMenu(menu, MF_STRING | (g_fSearchWholeWord ? MF_CHECKED : 0), IDM_FIF_WHOLEWORD, _T("Match &whole word"));
+    AppendMenu(menu, MF_STRING | (g_fSearchMatchCase ? MF_CHECKED : 0), IDM_FIF_MATCHCASE, _T("Match &case\tAlt+C"));
+    AppendMenu(menu, MF_STRING | (g_fSearchWholeWord ? MF_CHECKED : 0), IDM_FIF_WHOLEWORD, _T("Match &whole word\tAlt+W"));
 
     GetWindowRect(g_hwndOptionsTB, &rect);
     cmd = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_LEFTALIGN | TPM_TOPALIGN, rect.left, rect.bottom, 0, hwnd, 0);
     DestroyMenu(menu);
 
-    if (cmd == IDM_FIF_MATCHCASE)
-        g_fSearchMatchCase = !g_fSearchMatchCase;
-    else if (cmd == IDM_FIF_WHOLEWORD)
-        g_fSearchWholeWord = !g_fSearchWholeWord;
-    else
-        return;
-
-    SaveRegSettings();
-    ShowOptionsState();
-    Search();
+    if (cmd == IDM_FIF_MATCHCASE || cmd == IDM_FIF_WHOLEWORD)
+        ToggleOption(cmd);
 }
 
 static INT_PTR CALLBACK BarProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
