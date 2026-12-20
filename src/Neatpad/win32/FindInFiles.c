@@ -19,6 +19,7 @@
 #include <windows.h>
 #include <tchar.h>
 #include <commctrl.h>
+#include <shlwapi.h>
 #include <uxtheme.h>
 #include "../../TextView/TextView.h"
 #include "../../FileSearch/FileSearch.h"
@@ -101,8 +102,10 @@ static HFONT  g_hSmallFont;
 static HBRUSH g_hbrBack;
 static int    g_nRowHeight;
 static int    g_nSummaryHeight;
+static int    g_nPromptHeight; // the summary's, with the prompt below it
 static TCHAR  g_szSummary[1200];
-static TCHAR  g_szSearched[1100]; // how the search ran: its options and files, after the summary
+static TCHAR  g_szPrompt[MAX_PATH + 1100]; // below the summary, before a search
+static TCHAR  g_szSearched[1100];          // how the search ran: its options and files, after the summary
 
 // the search
 static FileSearch *g_pFound;     // what was found
@@ -186,17 +189,35 @@ static void ShowMatches(void)
 
 //
 //	Above the matches: how many, and how the search ran, so that no
-//	matches with whole words on says why: "No matches · whole words, match
-//	case · in *.c". Its window text too, for a screen reader.
+//	matches with whole words on says why: "No matches Â· whole words, match
+//	case Â· in *.c". Its window text too, for a screen reader.
 //
 static void SetSummary(const TCHAR *text)
 {
+    RECT rect;
+
     if (text[0] && g_szSearched[0])
         wsprintf(g_szSummary, _T("%s%s"), text, g_szSearched);
     else
         lstrcpyn(g_szSummary, text, ARRAYSIZE(g_szSummary));
 
+    g_szPrompt[0] = 0;
     SetWindowText(g_hwndResults, g_szSummary);
+    GetClientRect(g_hwndResults, &rect);
+    SendMessage(g_hwndResults, WM_SIZE, 0, MAKELPARAM(rect.right, rect.bottom));
+    InvalidateRect(g_hwndResults, 0, TRUE);
+}
+
+// Before a search: a heading, and what to do, in place of a blank panel
+static void ShowPrompt(void)
+{
+    RECT rect;
+
+    lstrcpy(g_szSummary, _T("Find results"));
+    wsprintf(g_szPrompt, _T("Type to search in %s%s"), PathFindFileName(g_szSidebarFolder), g_szSearched);
+    SetWindowText(g_hwndResults, g_szSummary);
+    GetClientRect(g_hwndResults, &rect);
+    SendMessage(g_hwndResults, WM_SIZE, 0, MAKELPARAM(rect.right, rect.bottom));
     InvalidateRect(g_hwndResults, 0, TRUE);
 }
 
@@ -305,7 +326,10 @@ static void Search(void)
     SetSearched(patterns);
 
     if (text[0] == 0 || g_szSidebarFolder[0] == 0)
+    {
+        ShowPrompt();
         return;
+    }
 
     searching = HeapAlloc(GetProcessHeap(), HEAP_ZERO_MEMORY, sizeof(SEARCHING));
 
@@ -666,11 +690,13 @@ static LRESULT CALLBACK ResultsProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
     COLORREF    dim;
     COLORREF    text;
     HDC         hdc;
+    int         top;
 
     switch (msg)
     {
     case WM_SIZE:
-        MoveWindow(g_hwndBox, 0, g_nSummaryHeight, LOWORD(lParam), max(0, HIWORD(lParam) - g_nSummaryHeight), TRUE);
+        top = g_szPrompt[0] ? g_nPromptHeight : g_nSummaryHeight;
+        MoveWindow(g_hwndBox, 0, top, LOWORD(lParam), max(0, HIWORD(lParam) - top), TRUE);
         return 0;
 
     case WM_ERASEBKGND:
@@ -680,14 +706,32 @@ static LRESULT CALLBACK ResultsProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         hdc = BeginPaint(hwnd, &ps);
         SidebarColours(&back, &dim, &text);
         GetClientRect(hwnd, &rect);
-        rect.bottom = g_nSummaryHeight;
+        rect.bottom = g_szPrompt[0] ? g_nPromptHeight : g_nSummaryHeight;
         SetDCBrushColor(hdc, back);
         FillRect(hdc, &rect, GetStockObject(DC_BRUSH));
-        rect.left += Scale(FIF_ROW_PADX);
-        SelectObject(hdc, g_hSmallFont);
+        rect.left  += Scale(FIF_ROW_PADX);
+        rect.right -= Scale(FIF_ROW_PADX);
         SetBkMode(hdc, TRANSPARENT);
-        SetTextColor(hdc, dim);
-        DrawText(hdc, g_szSummary, -1, &rect, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS);
+
+        // before a search: a heading in the text's colour, and the prompt below it
+        if (g_szPrompt[0])
+        {
+            rect.top += Scale(8);
+            SelectObject(hdc, g_hBoldFont);
+            SetTextColor(hdc, text);
+            DrawText(hdc, g_szSummary, -1, &rect, DT_LEFT | DT_TOP | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS);
+            rect.top    = rect.bottom - g_nSummaryHeight + Scale(2);
+            rect.bottom = rect.top + g_nSummaryHeight - Scale(8);
+            SelectObject(hdc, g_hSmallFont);
+            SetTextColor(hdc, dim);
+            DrawText(hdc, g_szPrompt, -1, &rect, DT_LEFT | DT_TOP | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS);
+        }
+        else
+        {
+            SelectObject(hdc, g_hSmallFont);
+            SetTextColor(hdc, dim);
+            DrawText(hdc, g_szSummary, -1, &rect, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS);
+        }
         EndPaint(hwnd, &ps);
         return 0;
     }
@@ -745,6 +789,7 @@ void FindInFilesThemeChanged(void)
     // as the panel's rows
     g_nRowHeight     = max(tm.tmHeight, MulDiv(16, dpi, 96)) + MulDiv(8, dpi, 96);
     g_nSummaryHeight = tmSmall.tmHeight + MulDiv(12, dpi, 96);
+    g_nPromptHeight  = tm.tmHeight + tmSmall.tmHeight + MulDiv(16, dpi, 96);
     SendMessage(g_hwndList, LB_SETITEMHEIGHT, 0, g_nRowHeight);
 
     SidebarColours(&back, &dim, &text);
@@ -761,7 +806,7 @@ void FindInFilesThemeChanged(void)
     OverSB_SetColors(g_hwndList, &bars);
 
     GetClientRect(g_hwndResults, &rect);
-    MoveWindow(g_hwndBox, 0, g_nSummaryHeight, rect.right, max(0, rect.bottom - g_nSummaryHeight), TRUE);
+    SendMessage(g_hwndResults, WM_SIZE, 0, MAKELPARAM(rect.right, rect.bottom));
     RedrawWindow(g_hwndResults, 0, 0, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
 }
 
@@ -1043,7 +1088,7 @@ static void PaintBar(HWND hwnd)
 // The options button shows when one is on: the search bar's too
 static void ShowOptionsState(void)
 {
-    BOOL on = g_fSearchMatchCase || g_fSearchWholeWord;
+    BOOL on = ChromeEnabled() && (g_fSearchMatchCase || g_fSearchWholeWord);
 
     SendMessage(g_hwndOptionsTB, TB_SETSTATE, IDC_FIF_OPTIONS,
                 MAKELONG(TBSTATE_ENABLED | (on ? TBSTATE_CHECKED : 0), 0));

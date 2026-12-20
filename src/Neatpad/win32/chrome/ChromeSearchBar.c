@@ -191,6 +191,36 @@ static void RoundedFill(HDC hdc, const RECT *rect, COLORREF colour, int radius)
     SelectObject(hdc, oldPen);
 }
 
+// An icon's shape in one colour: its mask, through a brush of the colour
+static void DrawIconIn(HDC hdc, HIMAGELIST images, int index, int x, int y, int cx, int cy, COLORREF colour)
+{
+    HDC      mem   = CreateCompatibleDC(hdc);
+    HBITMAP  mask  = CreateBitmap(cx, cy, 1, 1, 0);
+    HBRUSH   brush = CreateSolidBrush(colour);
+    HGDIOBJ  oldBitmap;
+    HGDIOBJ  oldBrush;
+    COLORREF oldBack;
+    COLORREF oldText;
+
+    oldBitmap = SelectObject(mem, mask);
+    PatBlt(mem, 0, 0, cx, cy, WHITENESS);
+    ImageList_Draw(images, index, mem, 0, 0, ILD_MASK);
+
+    // the mask's black is the icon: the brush there, and what's behind elsewhere
+    oldBack  = SetBkColor(hdc, RGB(255, 255, 255));
+    oldText  = SetTextColor(hdc, RGB(0, 0, 0));
+    oldBrush = SelectObject(hdc, brush);
+    BitBlt(hdc, x, y, cx, cy, mem, 0, 0, 0x00B8074A);
+    SelectObject(hdc, oldBrush);
+    SetTextColor(hdc, oldText);
+    SetBkColor(hdc, oldBack);
+
+    SelectObject(mem, oldBitmap);
+    DeleteObject(brush);
+    DeleteObject(mask);
+    DeleteDC(mem);
+}
+
 static LRESULT DrawToolbar(NMTBCUSTOMDRAW *draw)
 {
     HWND       hwndTB = draw->nmcd.hdr.hwndFrom;
@@ -221,13 +251,13 @@ static LRESULT DrawToolbar(NMTBCUSTOMDRAW *draw)
     else if (draw->nmcd.uItemState & CDIS_HOT)
         RoundedFill(draw->nmcd.hdc, &rect, g_searchColours.hot, max(4, (rect.bottom - rect.top) / 6));
 
-    // an option on: the search options' button, tinted with the accent, as GNOME's
-    else if (button.fsState & TBSTATE_CHECKED)
-        RoundedFill(draw->nmcd.hdc, &rect, Mix(g_searchColours.back, g_searchColours.link, 30),
-                    max(4, (rect.bottom - rect.top) / 6));
-
-    ImageList_Draw(images, button.iBitmap, draw->nmcd.hdc, (rect.left + rect.right - cx) / 2,
-                   (rect.top + rect.bottom - cy) / 2, ILD_TRANSPARENT);
+    // an option on: the search options' icon in the accent colour, as GNOME's cog
+    if (button.fsState & TBSTATE_CHECKED)
+        DrawIconIn(draw->nmcd.hdc, images, button.iBitmap, (rect.left + rect.right - cx) / 2,
+                   (rect.top + rect.bottom - cy) / 2, cx, cy, g_searchColours.link);
+    else
+        ImageList_Draw(images, button.iBitmap, draw->nmcd.hdc, (rect.left + rect.right - cx) / 2,
+                       (rect.top + rect.bottom - cy) / 2, ILD_TRANSPARENT);
 
     if (GetFocus() == hwndTB && SendMessage(hwndTB, TB_GETHOTITEM, 0, 0) == index &&
         !(SendMessage(hwndTB, WM_QUERYUISTATE, 0, 0) & UISF_HIDEFOCUS))

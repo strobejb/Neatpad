@@ -818,7 +818,7 @@ BOOL SearchBarIsVisible(void)
 // The options button shows when Match case or Match whole word is on
 static void ShowSearchOptionsState(void)
 {
-	BOOL on = g_fSearchMatchCase || g_fSearchWholeWord;
+	BOOL on = ChromeEnabled() && (g_fSearchMatchCase || g_fSearchWholeWord);
 
 	SendMessage(g_hwndOptionsTB, TB_SETSTATE, IDC_SEARCH_OPTIONS, MAKELONG(TBSTATE_ENABLED | (on ? TBSTATE_CHECKED : 0), 0));
 }
