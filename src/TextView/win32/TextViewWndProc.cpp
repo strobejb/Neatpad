@@ -371,6 +371,13 @@ LRESULT TextViewWin32::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_CONTEXTMENU:
         return OnContextMenu((HWND)wParam, (short)LOWORD(lParam), (short)HIWORD(lParam));
 
+    // the parent's context menu: the parent enables its items, as for its own menus
+    case WM_INITMENU:
+        if (m_hUserMenu && (HMENU)wParam != 0)
+            return SendMessage(GetParent(m_hWnd), WM_INITMENU, wParam, lParam);
+
+        break;
+
     // Ctrl+wheel is left to DefWindowProc, which passes it to the parent to zoom
     case WM_MOUSEWHEEL:
         if (GET_KEYSTATE_WPARAM(wParam) & MK_CONTROL)
@@ -849,18 +856,16 @@ HMENU TextViewWin32::CreateContextMenu()
     UINT fCanUndo = m_pView->CanUndo() ? MF_ENABLED : MF_GRAYED | MF_DISABLED;
     UINT fCanRedo = m_pView->CanRedo() ? MF_ENABLED : MF_GRAYED | MF_DISABLED;
 
-    AppendMenu(hMenu, MF_STRING | fCanUndo, WM_UNDO, _T("&Undo"));
-    AppendMenu(hMenu, MF_STRING | fCanRedo, TXM_REDO, _T("&Redo"));
-    AppendMenu(hMenu, MF_SEPARATOR, 0, 0);
+    // as GTK's text views: editing, then undo, then Select All
     AppendMenu(hMenu, MF_STRING | fSelection, WM_CUT, _T("Cu&t"));
     AppendMenu(hMenu, MF_STRING | fSelection, WM_COPY, _T("&Copy"));
     AppendMenu(hMenu, MF_STRING | fClipboard, WM_PASTE, _T("&Paste"));
     AppendMenu(hMenu, MF_STRING | fSelection, WM_CLEAR, _T("&Delete"));
     AppendMenu(hMenu, MF_SEPARATOR, 0, 0);
-    AppendMenu(hMenu, MF_STRING | MF_ENABLED, TXM_SETSELALL, _T("&Select All"));
+    AppendMenu(hMenu, MF_STRING | fCanUndo, WM_UNDO, _T("&Undo"));
+    AppendMenu(hMenu, MF_STRING | fCanRedo, TXM_REDO, _T("&Redo"));
     AppendMenu(hMenu, MF_SEPARATOR, 0, 0);
-    AppendMenu(hMenu, MF_STRING | MF_ENABLED, WM_USER + 7, _T("&Right to left Reading order"));
-    AppendMenu(hMenu, MF_STRING | MF_ENABLED, WM_USER + 8, _T("&Show Unicode control characters"));
+    AppendMenu(hMenu, MF_STRING | MF_ENABLED, TXM_SETSELALL, _T("Select &All"));
 
     return hMenu;
 }

@@ -808,32 +808,39 @@ static void ShowItemMenu(HTREEITEM item, POINT pt)
     if (hMenu == 0 || !ItemPath(item, path))
         return;
 
+    // as GTK's: the open folder's is the panel's menu, finding in it first;
+    // then a folder's, or a file's; then the panel's own commands
+    if (root)
+    {
+        AppendMenu(hMenu, MF_STRING, IDM_SIDEBAR_GOTOFILE, _T("&Go to File...\tCtrl+P"));
+        AppendMenu(hMenu, MF_STRING, IDM_SIDEBAR_FINDINFILES, _T("Find in F&iles...\tCtrl+Shift+F"));
+        AppendMenu(hMenu, MF_SEPARATOR, 0, 0);
+    }
+
     if (folder)
     {
-        AppendMenu(hMenu, MF_STRING, IDM_SIDEBAR_NEWFILE, _T("New &File\tCtrl+N"));
-        AppendMenu(hMenu, MF_STRING, IDM_SIDEBAR_NEWFOLDER, _T("New Fol&der\tCtrl+Shift+N"));
+        AppendMenu(hMenu, MF_STRING, IDM_SIDEBAR_NEWFILE, _T("New &File...\tCtrl+N"));
+        AppendMenu(hMenu, MF_STRING, IDM_SIDEBAR_NEWFOLDER, _T("New F&older...\tCtrl+Shift+N"));
         AppendMenu(hMenu, MF_SEPARATOR, 0, 0);
         AppendMenu(hMenu, MF_STRING, IDM_SIDEBAR_EXPLORER, _T("Open in &Explorer\tCtrl+Alt+R"));
     }
     else
     {
         AppendMenu(hMenu, MF_STRING, IDM_SIDEBAR_OPEN, _T("&Open\tEnter"));
-        AppendMenu(hMenu, MF_STRING, IDM_SIDEBAR_NEWWINDOW, _T("Open in &New Window\tCtrl+Enter"));
+        AppendMenu(hMenu, MF_STRING, IDM_SIDEBAR_NEWWINDOW, _T("Open in New &Window\tCtrl+Enter"));
         AppendMenu(hMenu, MF_SEPARATOR, 0, 0);
         AppendMenu(hMenu, MF_STRING, IDM_SIDEBAR_EXPLORER, _T("Show in &Explorer\tCtrl+Alt+R"));
     }
 
-    AppendMenu(hMenu, MF_STRING, IDM_SIDEBAR_COPYPATH, _T("Copy &Path\tCtrl+Shift+C"));
+    AppendMenu(hMenu, MF_STRING, IDM_SIDEBAR_COPYPATH, _T("&Copy Path\tCtrl+Shift+C"));
 
     if (root)
     {
         AppendMenu(hMenu, MF_SEPARATOR, 0, 0);
-        AppendMenu(hMenu, MF_STRING, IDM_SIDEBAR_GOTOFILE, _T("&Go to File...\tCtrl+P"));
-        AppendMenu(hMenu, MF_STRING, IDM_SIDEBAR_FINDINFILES, _T("Find in F&iles...\tCtrl+Shift+F"));
-        AppendMenu(hMenu, MF_STRING, IDM_SIDEBAR_OPENFOLDER, _T("Open Folder...\tCtrl+Shift+O"));
+        AppendMenu(hMenu, MF_STRING, IDM_SIDEBAR_OPENFOLDER, _T("Op&en Folder...\tCtrl+Shift+O"));
         AppendMenu(hMenu, MF_STRING | (g_fSidebarHidden ? MF_CHECKED : 0), IDM_SIDEBAR_HIDDEN,
                    _T("Show &Hidden Files\tCtrl+H"));
-        AppendMenu(hMenu, MF_STRING, IDM_SIDEBAR_CLOSE, _T("&Close Folder"));
+        AppendMenu(hMenu, MF_STRING, IDM_SIDEBAR_CLOSE, _T("Clo&se Folder"));
     }
 
     cmd = TrackPopupMenu(hMenu, TPM_RETURNCMD | TPM_RIGHTBUTTON, pt.x, pt.y, 0, g_hwndPanel, 0);

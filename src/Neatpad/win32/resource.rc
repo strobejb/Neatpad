@@ -64,7 +64,7 @@ BEGIN
         MENUITEM "&Replace...\tCtrl+H",         IDM_EDIT_REPLACE
         MENUITEM "&Go to Line...\tCtrl+G",      IDM_EDIT_GOTO
         MENUITEM SEPARATOR
-        MENUITEM "&Select All",                 IDM_EDIT_SELECTALL
+        MENUITEM "Select &All\tCtrl+A",         IDM_EDIT_SELECTALL
     END
     POPUP "&View"
     BEGIN
@@ -78,13 +78,12 @@ BEGIN
         POPUP "Line Endings"
         BEGIN
             MENUITEM "&Normalize",                  ID_LINEENDINGS_NORMALISE
-            MENUITEM SEPARATOR
             MENUITEM "Convert to &Windows (CRLF)",  ID_LINEENDINGS_CONVERTTOWINDOWS
-            MENUITEM "Convert to &UNIX (LF)",       ID_LINEENDINGS_CONVERTTOLINUX
+            MENUITEM "Convert to &Unix (LF)",       ID_LINEENDINGS_CONVERTTOLINUX
             MENUITEM "Convert to &Mac (CR)",        ID_LINEENDINGS_CONVERTTOMAC
             MENUITEM SEPARATOR
-            MENUITEM "&Always show",                ID_LINEENDINGS_ALWAYSSHOW
-            MENUITEM "Only &mismatched",            ID_LINEENDINGS_HIGHLIGHTMALFORMED, CHECKED
+            MENUITEM "&Always Show",                ID_LINEENDINGS_ALWAYSSHOW
+            MENUITEM "Only &Mismatched",            ID_LINEENDINGS_HIGHLIGHTMALFORMED, CHECKED
         END
         MENUITEM "&Folder Panel\tF9",           IDM_VIEW_FOLDERPANEL
         MENUITEM "&Line Numbers",               IDM_VIEW_LINENUMBERS, CHECKED
@@ -102,36 +101,15 @@ IDR_EDITCONTEXT MENU
 BEGIN
     POPUP "Popup"
     BEGIN
-        MENUITEM "&Undo\tCtrl+Z",               IDM_EDIT_UNDO
-        MENUITEM "&Redo\tCtrl+Y",               IDM_EDIT_REDO
-        MENUITEM SEPARATOR
-        MENUITEM "C&ut\tCtrl+X",                IDM_EDIT_CUT
+        MENUITEM "Cu&t\tCtrl+X",                IDM_EDIT_CUT
         MENUITEM "&Copy\tCtrl+C",               IDM_EDIT_COPY
         MENUITEM "&Paste\tCtrl+V",              IDM_EDIT_PASTE
         MENUITEM "&Delete\tDel",                IDM_EDIT_DELETE
         MENUITEM SEPARATOR
-        MENUITEM "Right to Left reading order", 0
-        MENUITEM "&Show Unicode control characters", 0
-        POPUP "&Insert Unicode control character"
-        BEGIN
-            MENUITEM "LRM\tLeft-to-right mark",     0
-            MENUITEM "RLM\tRight-to-left mark",     0
-            MENUITEM "ZWJ\tZero width joiner",      0
-            MENUITEM "ZWNJ\tZero width non-joiner", 0
-            MENUITEM "LRE\tStart of left-to-right embedding", 0
-            MENUITEM "RLE\tStart of right-to-left embedding", 0
-            MENUITEM "LRO\tStart of left-to-right override", 0
-            MENUITEM "RLO\tStart of right-to-left override", 0
-            MENUITEM "PDF\tPop directional formatting", 0
-            MENUITEM "NADS\tNational digit shapes function", 0
-            MENUITEM "NODS\tNominal (European) digit shapes", 0
-            MENUITEM "ASS\tActivate symmetric swapping", 0
-            MENUITEM "ISS\tInhibit symmetric swapping", 0
-            MENUITEM "AAFS\tActivate Arabic form shaping", 0
-            MENUITEM "IAFS\tInhibit Arabic form shaping", 0
-            MENUITEM "RS\tRecord separator (Block separator)", 0
-            MENUITEM "US\tUnit Separator (Segment separator)", 0
-        END
+        MENUITEM "&Undo\tCtrl+Z",               IDM_EDIT_UNDO
+        MENUITEM "&Redo\tCtrl+Y",               IDM_EDIT_REDO
+        MENUITEM SEPARATOR
+        MENUITEM "Select &All\tCtrl+A",         IDM_EDIT_SELECTALL
     END
 END
 
@@ -185,6 +163,7 @@ IDI_ICON4               ICON                    "icon4.ico"
 
 IDR_ACCELERATOR1 ACCELERATORS
 BEGIN
+    "A",            IDM_EDIT_SELECTALL,     VIRTKEY, CONTROL, NOINVERT
     "C",            IDM_EDIT_COPY,          VIRTKEY, CONTROL, NOINVERT
     "F",            IDM_EDIT_FIND,          VIRTKEY, CONTROL, NOINVERT
     "F",            IDM_EDIT_FINDINFILES,   VIRTKEY, SHIFT, CONTROL, NOINVERT

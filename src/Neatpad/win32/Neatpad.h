@@ -32,7 +32,6 @@ extern BOOL		g_fShowLineEndings;
 extern BOOL		g_fShowStatusbar;
 extern BOOL		g_fSearchMatchCase;
 extern BOOL		g_fSearchWholeWord;
-extern BOOL		g_fSearchWrap;
 extern LONG     g_nFilterContext;
 extern LONG     g_nTabWidth;
 extern TCHAR    g_szSidebarFolder[];

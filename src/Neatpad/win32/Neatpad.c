@@ -636,6 +636,21 @@ UINT NotifyHandler(HWND hwnd, NMHDR *nmhdr)
 }
 
 //
+//	Where Ctrl+C, Ctrl+X, Ctrl+V, Del and Ctrl+A go: a bar's text box while it
+//	has the focus, as the accelerators come before it sees its keys, or the text
+//
+static HWND EditTarget(void)
+{
+	HWND  hwnd = GetFocus();
+	TCHAR name[16];
+
+	if(hwnd && GetClassName(hwnd, name, ARRAYSIZE(name)) && lstrcmpi(name, _T("Edit")) == 0)
+		return hwnd;
+
+	return g_hwndTextView;
+}
+
+//
 //	An empty, untitled document in place of this one
 //
 static void NewDocument(HWND hwnd)
@@ -756,19 +771,19 @@ UINT CommandHandler(HWND hwnd, UINT nCtrlId, UINT nCtrlCode, HWND hwndFrom)
 		return 0;
 		
 	case IDM_EDIT_COPY: case WM_COPY:	
-		SendMessage(g_hwndTextView, WM_COPY, 0, 0);
+		SendMessage(EditTarget(), WM_COPY, 0, 0);
 		return 0;
 		
 	case IDM_EDIT_CUT: case WM_CUT:
-		SendMessage(g_hwndTextView, WM_CUT, 0, 0);
+		SendMessage(EditTarget(), WM_CUT, 0, 0);
 		return 0;
 		
 	case IDM_EDIT_PASTE: case WM_PASTE:
-		SendMessage(g_hwndTextView, WM_PASTE, 0, 0);
+		SendMessage(EditTarget(), WM_PASTE, 0, 0);
 		return 0;
 			
 	case IDM_EDIT_DELETE: case WM_CLEAR:
-		SendMessage(g_hwndTextView, WM_CLEAR, 0, 0);
+		SendMessage(EditTarget(), WM_CLEAR, 0, 0);
 		return 0;
 
 	case IDM_EDIT_FIND:
@@ -817,7 +832,10 @@ UINT CommandHandler(HWND hwnd, UINT nCtrlId, UINT nCtrlCode, HWND hwndFrom)
 
 
 	case IDM_EDIT_SELECTALL:
-		TextView_SelectAll(g_hwndTextView);
+		if(EditTarget() != g_hwndTextView)
+			SendMessage(EditTarget(), EM_SETSEL, 0, -1);
+		else
+			TextView_SelectAll(g_hwndTextView);
 		return 0;
 		
 	case IDM_VIEW_OPTIONS:

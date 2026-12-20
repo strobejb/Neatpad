@@ -38,7 +38,6 @@ extern HWND g_hwndStatusbar;
 #define SEARCHBAR_MODE_PADDING 2
 #define SEARCHBAR_EDIT_PADX 8
 #define IDM_SEARCH_MATCHCASE 50000
-#define IDM_SEARCH_WRAP 50001
 #define IDM_SEARCH_WHOLEWORD 50002
 
 static WNDPROC g_OldSearchEditProc;
@@ -862,9 +861,8 @@ static void ShowSearchOptionsMenu(HWND hwnd)
 	if(hmenu == 0)
 		return;
 
-	AppendMenu(hmenu, MF_STRING | (g_fSearchMatchCase ? MF_CHECKED : MF_UNCHECKED), IDM_SEARCH_MATCHCASE, _T("Match case\tAlt+C"));
-	AppendMenu(hmenu, MF_STRING | (g_fSearchWholeWord ? MF_CHECKED : MF_UNCHECKED), IDM_SEARCH_WHOLEWORD, _T("Match whole word\tAlt+W"));
-	AppendMenu(hmenu, MF_STRING | (g_fSearchWrap ? MF_CHECKED : MF_UNCHECKED), IDM_SEARCH_WRAP, _T("Wrap around"));
+	AppendMenu(hmenu, MF_STRING | (g_fSearchMatchCase ? MF_CHECKED : MF_UNCHECKED), IDM_SEARCH_MATCHCASE, _T("Match &Case\tAlt+C"));
+	AppendMenu(hmenu, MF_STRING | (g_fSearchWholeWord ? MF_CHECKED : MF_UNCHECKED), IDM_SEARCH_WHOLEWORD, _T("Match &Whole Word\tAlt+W"));
 
 	GetWindowRect(g_hwndOptionsTB, &rect);
 	cmd = TrackPopupMenu(hmenu, TPM_RETURNCMD | TPM_LEFTALIGN | TPM_TOPALIGN, rect.left, rect.bottom, 0, hwnd, 0);
@@ -875,11 +873,6 @@ static void ShowSearchOptionsMenu(HWND hwnd)
 	case IDM_SEARCH_MATCHCASE:
 	case IDM_SEARCH_WHOLEWORD:
 		ToggleSearchOption(cmd);
-		break;
-
-	case IDM_SEARCH_WRAP:
-		g_fSearchWrap = !g_fSearchWrap;
-		SaveRegSettings();
 		break;
 	}
 }
@@ -903,7 +896,7 @@ static UINT SearchBarFind(BOOL backwards)
 	find.text = text;
 	find.length = lstrlen(text);
 	find.backwards = backwards;
-	find.wrap = g_fSearchWrap;
+	find.wrap = TRUE; // always, as GNOME's
 	find.matchcase = g_fSearchMatchCase;
 	find.wholeword = g_fSearchWholeWord;
 
@@ -954,7 +947,7 @@ static void SearchBarReplace(BOOL fAll)
 	find.text = text;
 	find.length = lstrlen(text);
 	find.backwards = FALSE;
-	find.wrap = g_fSearchWrap;
+	find.wrap = TRUE; // always, as GNOME's
 	find.matchcase = g_fSearchMatchCase;
 	find.wholeword = g_fSearchWholeWord;
 	find.replace = with;

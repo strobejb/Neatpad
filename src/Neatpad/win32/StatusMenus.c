@@ -80,13 +80,12 @@ static void ShowLineEndingsMenu(HWND hwnd)
         return;
 
     AppendMenu(menu, MF_STRING, ID_LINEENDINGS_NORMALISE, _T("&Normalize"));
-    AppendMenu(menu, MF_SEPARATOR, 0, 0);
     AppendMenu(menu, MF_STRING, ID_LINEENDINGS_CONVERTTOWINDOWS, _T("Convert to &Windows (CRLF)"));
-    AppendMenu(menu, MF_STRING, ID_LINEENDINGS_CONVERTTOLINUX, _T("Convert to &UNIX (LF)"));
+    AppendMenu(menu, MF_STRING, ID_LINEENDINGS_CONVERTTOLINUX, _T("Convert to &Unix (LF)"));
     AppendMenu(menu, MF_STRING, ID_LINEENDINGS_CONVERTTOMAC, _T("Convert to &Mac (CR)"));
     AppendMenu(menu, MF_SEPARATOR, 0, 0);
-    AppendMenu(menu, MF_STRING, ID_LINEENDINGS_ALWAYSSHOW, _T("&Always show"));
-    AppendMenu(menu, MF_STRING, ID_LINEENDINGS_HIGHLIGHTMALFORMED, _T("Only &mismatched"));
+    AppendMenu(menu, MF_STRING, ID_LINEENDINGS_ALWAYSSHOW, _T("&Always Show"));
+    AppendMenu(menu, MF_STRING, ID_LINEENDINGS_HIGHLIGHTMALFORMED, _T("Only &Mismatched"));
     CheckMenuRadioItem(menu, ID_LINEENDINGS_ALWAYSSHOW, ID_LINEENDINGS_HIGHLIGHTMALFORMED,
                        g_fShowLineEndings ? ID_LINEENDINGS_ALWAYSSHOW : ID_LINEENDINGS_HIGHLIGHTMALFORMED,
                        MF_BYCOMMAND);

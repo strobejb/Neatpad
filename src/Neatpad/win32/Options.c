@@ -49,7 +49,6 @@ BOOL  g_fShowLineEndings;
 BOOL  g_fShowStatusbar;
 BOOL  g_fSearchMatchCase;
 BOOL  g_fSearchWholeWord;
-BOOL  g_fSearchWrap;
 LONG  g_nFilterContext = 2;
 LONG  g_nTabWidth      = 4;
 
@@ -539,7 +538,6 @@ void LoadRegSettings()
 	GetSettingInt(hKey, _T("ShowLineEndings"), &g_fShowLineEndings, FALSE);
 	GetSettingInt(hKey, _T("SearchMatchCase"), &g_fSearchMatchCase, FALSE);
 	GetSettingInt(hKey, _T("SearchWholeWord"), &g_fSearchWholeWord, FALSE);
-	GetSettingInt(hKey, _T("SearchWrap"), &g_fSearchWrap, TRUE);
     GetSettingInt(hKey, _T("TabWidth"), &g_nTabWidth, 4);
     if (g_nTabWidth < 1 || g_nTabWidth > TV_MAX_TAB_WIDTH)
         g_nTabWidth = 4;
@@ -590,7 +588,6 @@ void SaveRegSettings()
     WriteSettingInt(hKey, _T("ShowLineEndings"), g_fShowLineEndings);
     WriteSettingInt(hKey, _T("SearchMatchCase"), g_fSearchMatchCase);
     WriteSettingInt(hKey, _T("SearchWholeWord"), g_fSearchWholeWord);
-    WriteSettingInt(hKey, _T("SearchWrap"), g_fSearchWrap);
     WriteSettingInt(hKey, _T("TabWidth"), g_nTabWidth);
     WriteSettingInt(hKey, _T("InsertSpaces"), g_fInsertSpaces);
     WriteSettingInt(hKey, _T("AutoIndent"), g_fAutoIndent);

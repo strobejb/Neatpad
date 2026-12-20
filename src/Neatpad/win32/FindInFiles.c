@@ -190,8 +190,8 @@ static void ShowMatches(void)
 
 //
 //	Above the matches: how many, and how the search ran, so that no
-//	matches with whole words on says why: "No matches · whole words, match
-//	case · in *.c". Its window text too, for a screen reader.
+//	matches with whole words on says why: "No matches - whole words, match
+//	case - in *.c", with middle dots. Its window text too, for a screen reader.
 //
 static void SetSummary(const TCHAR *text)
 {
@@ -1135,8 +1135,8 @@ static void ShowOptionsMenu(HWND hwnd)
     if (menu == 0)
         return;
 
-    AppendMenu(menu, MF_STRING | (g_fSearchMatchCase ? MF_CHECKED : 0), IDM_FIF_MATCHCASE, _T("Match &case\tAlt+C"));
-    AppendMenu(menu, MF_STRING | (g_fSearchWholeWord ? MF_CHECKED : 0), IDM_FIF_WHOLEWORD, _T("Match &whole word\tAlt+W"));
+    AppendMenu(menu, MF_STRING | (g_fSearchMatchCase ? MF_CHECKED : 0), IDM_FIF_MATCHCASE, _T("Match &Case\tAlt+C"));
+    AppendMenu(menu, MF_STRING | (g_fSearchWholeWord ? MF_CHECKED : 0), IDM_FIF_WHOLEWORD, _T("Match &Whole Word\tAlt+W"));
 
     GetWindowRect(g_hwndOptionsTB, &rect);
     cmd = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_LEFTALIGN | TPM_TOPALIGN, rect.left, rect.bottom, 0, hwnd, 0);
