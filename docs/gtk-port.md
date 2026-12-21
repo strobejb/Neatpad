@@ -432,7 +432,7 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
   Find in Files. A folder opens in a new Neatpad (Ctrl+click, Ctrl+Enter, or Open in New Window in its menu), an
   empty document with that folder in its panel: `Neatpad.exe -folder <path>`, which, as `-new`, doesn't restore
   the last session; Ctrl+click on a file is `-folder <path> <file>`, the file beside the same folder. As in the GTK
-  app, a plain start shows no folder unless Options' Remember Last Folder is on (it's off at first); only a plain
+  app, a plain start shows no folder unless Preferences' Remember Last Folder is on (it's off at first); only a plain
   start's window or a file's keeps its folder for that, not a `-new` or `-folder` one. File > Recent lists the
   last five folders opened in the panel above the files (with a folder icon, each opening in the panel), and Clear clears
   both.
@@ -461,9 +461,9 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
   Endings' items), the encoding's (Save with Encoding: Save As with the one picked), the language's, and the zoom
   pane resets it. With the chrome they have a rounded fill under the pointer and while pressed.
 - **Done:** View > Style on Win32, as the GTK main menu's style switcher: Follow System, Light and Dark (radio
-  items), the same setting as Options' style, applied at once; below them the palettes, as Options lists them
+  items), applied at once; below them the palettes, as Preferences lists them
   (Custom only where there are saved colours). Classic and Custom have no dark colours, so the styles are greyed
-  out while one of them is picked, as in Options. The palettes are listed as the GTK app lists them
+  out while one of them is picked. The palettes are listed as the GTK app lists them
   (`Palettes.c`): the `PALETTE` resources and the user's `.palette` files in `%APPDATA%\Catch22\neatpad\palettes`
   (which replace a built-in one of the same file name), each named by its `[palette] name=`, Adwaita first, then
   by name, and following the styles if it has `[dark]` colours. A palette added to `syntax.rc` needs no code. The
@@ -485,11 +485,11 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
   their own with a back button. It's a dialog of real controls (statics in the palette's colours, owner-drawn
   buttons for the rows, over painted cards), so Tab, Enter, Escape and screen readers work; without the chrome it
   takes the system's colours. The old `IDD_ABOUT` is gone.
-- **Done:** Help > Keyboard Shortcuts on Win32 (`Shortcuts.c`, Ctrl+?), as the GTK app's `shortcuts-dialog.ui`:
-  its sections in its order, each a heading over a card of rows, the keys as keycaps, only what Win32 has and in
-  its own keys. The rows come from one table, and are static controls named for their action and keys, so screen
-  readers read them. The view scrolls with an overlay bar when it's taller than 80% of the screen; it doesn't
-  depend on the dialog, so it can move into Options once Options is restyled.
+- **Done:** Keyboard Shortcuts on Win32 (`Shortcuts.c`, Ctrl+? or Help > Keyboard Shortcuts), as the GTK app's
+  `shortcuts-dialog.ui`: its sections in its order, each a heading over a card of rows, the keys as keycaps, only
+  what Win32 has and in its own keys. The rows come from one table, and are static controls named for their action
+  and keys, so screen readers read them. It's a window of its own, as GTK's is, and scrolls with an overlay bar
+  when it's taller than 80% of the screen.
 - **Done:** the Win32 app's settings are in `%APPDATA%\Catch22\neatpad\settings.ini`, in the GTK app's format
   (GKeyFile's: UTF-8, its escapes and lists) and its `[editor]` keys where the GTK app has the setting, so the
   file is the same on both. `IniFile.c` reads and writes such files, with an API like Win32's profile functions
@@ -497,14 +497,27 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
   change it in memory, `IniSave` writes it in one step (a temp file moved over it), keeping comments and keys it
   doesn't know. `Options.c` keeps its setting names and a table of their keys. The registry isn't read for
   settings any more, and older settings aren't brought over; only Explorer's "Open with Neatpad" is still there.
-  Settings are saved as they change (Options, the View menu, the style and palette, the folder panel, recent files),
+  Settings are saved as they change (Preferences, the View menu, the style and palette, the folder panel, recent files),
   as the GTK app's are, and again on exit. Recovery data is in `%APPDATA%\Catch22\neatpad\recovery`, as the GTK
   app's is in `~/.local/state/catch22/neatpad/recovery`; what was in `%LOCALAPPDATA%\Neatpad\Recovery` is moved
   there once. Long Lines and Highlight Modified Text are off at first. As in the GTK app, the selection margin is
   always shown (its setting is gone), there's no Save on Exit (settings save as they change), the in-memory limit
-  is 16 MB rather than a setting, and Options' Settings page has Restore Session (`restore-session`, on at first):
+  is 16 MB rather than a setting, and Preferences has Restore Session (`restore-session`, on at first):
   off, closing a window with unsaved changes asks to save or discard them, and a discarded document's recovery
   store goes. New, Close and opening another file always ask, in both apps.
+- **Done:** View > Preferences on Win32 (`Preferences.c`, Ctrl+,), as the GTK app's `AdwPreferencesDialog`, in
+  place of the tabbed Options dialog: one page that has the GTK app's groups in its order (Appearance, Margin, Highlighting, Indentation, Filter, Behavior), each a
+  heading over a card of rows, then Windows (Explorer's "Open with Neatpad") and Restore Defaults. A row is a real
+  control, the whole row clicked as GTK's are: a check box drawn as a switch (custom draw, so screen readers read
+  a check box), an owner-drawn button for a choice, or a label, a number to type (Up and Down step it) and its - and + buttons. The
+  palette is picked from a menu under its row, as a combo row's list; the font with `ChooseFont`, fixed-width only,
+  as GTK's font dialog. Each change applies at once and is saved, with no OK or Cancel; Escape closes it. Restore
+  Defaults asks first, then sets what Preferences shows as it was at first, as the GTK app's. There's no Use
+  System Font (Windows has no monospace font setting) and no style, which is View > Style's, as in GTK. The window
+  is in the palette's colours, its title bar too, and is drawn again as the palette changes; without the chrome it
+  takes the system's. The rows are on one page, a child window that the view moves up and down as it
+  scrolls: Windows moves what's drawn, and what comes into view is drawn at once, off screen first (buffered
+  paint), with nothing erased. The Keyboard Shortcuts window scrolls the same way. `OptionsFont.c`, `OptionsDisplay.c`, `OptionsMisc.c` and their dialogs are gone.
 - **Next:** Perhaps a COPR spec for Fedora, from the same install rules. Smaller
   gaps, as wanted: input-method preedit.
 

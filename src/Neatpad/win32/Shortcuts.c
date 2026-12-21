@@ -17,14 +17,16 @@
 //				overlay bar, when they're taller than most of the screen: the
 //				wheel, the arrows, Page Up and Down, Home and End.
 //
-//				The table and the view don't depend on the dialog round them,
-//				so they can move to a page of Options, once Options is restyled.
+//				The view looks as Preferences' (Preferences.c) does, and scrolls
+//				as it does: the rows are on a page that the view moves up and
+//				down.
 //
 #define STRICT
 
 #include <windows.h>
 #include <tchar.h>
 #include <dwmapi.h>
+#include <uxtheme.h>
 #include "../../TextView/TextView.h"
 #include "Neatpad.h"
 #include "resource.h"
@@ -32,6 +34,7 @@
 #include "chrome/OverScroll.h"
 
 #define VIEW_CLASS _T("NeatpadShortcutsView")
+#define PAGE_CLASS _T("NeatpadShortcutsPage")
 
 // The shortcuts: a section's title (with no keys), then its rows. Keys are
 // joined with +, and a row's other keys follow a |.
@@ -46,7 +49,7 @@ static const SHORTCUT g_shortcuts[] = {
     {_T("New Document"), _T("Ctrl+N")},
     {_T("New Window"), _T("Ctrl+Shift+N")},
     {_T("Close"), _T("Ctrl+W")},
-    {_T("Options"), _T("Ctrl+,")},
+    {_T("Preferences"), _T("Ctrl+,")},
     {_T("Keyboard Shortcuts"), _T("Ctrl+?")},
     {_T("Quit"), _T("Ctrl+Q")},
 
@@ -87,7 +90,8 @@ static const SHORTCUT g_shortcuts[] = {
 
 #define FIRST_ID 100
 
-static HWND          g_hwndView;
+static HWND          g_hwndView; // what scrolls: the page in it, moved up and down
+static HWND          g_hwndPage; // the rows, all of them
 static int           g_nCap;
 static int           g_nPos;    // how far the view's scrolled
 static int           g_nHeight; // the rows' height, all of them
@@ -218,21 +222,18 @@ static int Layout(int width)
     return y + Adw(18);
 }
 
-// The controls where the scroll puts them
+// The rows where the layout puts them, on the page
 static void PlaceControls(void)
 {
-    HDWP hdwp = BeginDeferWindowPos(ARRAYSIZE(g_shortcuts));
-    int  i;
+    int i;
 
     for (i = 0; i < ARRAYSIZE(g_shortcuts); i++)
     {
         RECT *r = &g_places[i];
 
-        hdwp = DeferWindowPos(hdwp, GetDlgItem(g_hwndView, FIRST_ID + i), 0, r->left, r->top - g_nPos,
-                              r->right - r->left, r->bottom - r->top, SWP_NOZORDER | SWP_NOACTIVATE);
+        SetWindowPos(GetDlgItem(g_hwndPage, FIRST_ID + i), 0, r->left, r->top, r->right - r->left, r->bottom - r->top,
+                     SWP_NOZORDER | SWP_NOACTIVATE);
     }
-
-    EndDeferWindowPos(hdwp);
 }
 
 //
@@ -251,31 +252,30 @@ static void RoundCard(HDC hdc, const RECT *rect, int radius, COLORREF fill, COLO
     DeleteObject(hPen);
 }
 
-// A card in the view's coordinates
-static RECT CardAt(int i)
-{
-    RECT rect = g_cards[i];
-
-    OffsetRect(&rect, 0, -g_nPos);
-    return rect;
-}
-
 static void OnPaint(HWND hwnd)
 {
-    PAINTSTRUCT ps;
-    HDC         hdc = BeginPaint(hwnd, &ps);
-    RECT        client;
-    int         i;
+    PAINTSTRUCT  ps;
+    HDC          target = BeginPaint(hwnd, &ps);
+    HDC          hdc;
+    HPAINTBUFFER buffer = BeginBufferedPaint(target, &ps.rcPaint, BPBF_COMPATIBLEBITMAP, 0, &hdc);
+    RECT         client;
+    int          i;
+
+    if (buffer == 0)
+        hdc = target;
 
     GetClientRect(hwnd, &client);
     FillRect(hdc, &client, g_hbrBack);
 
     for (i = 0; i < g_nCards; i++)
     {
-        RECT card = CardAt(i);
+        RECT card = g_cards[i];
 
         RoundCard(hdc, &card, Adw(12) * 2, CardColour(), g_colours.line);
     }
+
+    if (buffer)
+        EndBufferedPaint(buffer, TRUE);
 
     EndPaint(hwnd, &ps);
 }
@@ -366,7 +366,7 @@ static void DrawKeys(HDC hdc, const TCHAR *keys, int right, int middle)
     }
 }
 
-static void DrawRow(const DRAWITEMSTRUCT *dis)
+static void DrawRowOn(const DRAWITEMSTRUCT *dis)
 {
     const SHORTCUT *shortcut = &g_shortcuts[dis->CtlID - FIRST_ID];
     HDC             hdc      = dis->hDC;
@@ -410,9 +410,68 @@ static void DrawRow(const DRAWITEMSTRUCT *dis)
     SelectObject(hdc, old);
 }
 
+// Drawn off screen, then shown in one step, so a row never shows its card
+// before its text
+static void DrawRow(const DRAWITEMSTRUCT *dis)
+{
+    DRAWITEMSTRUCT copy   = *dis;
+    HPAINTBUFFER   buffer = BeginBufferedPaint(dis->hDC, &dis->rcItem, BPBF_COMPATIBLEBITMAP, 0, &copy.hDC);
+
+    DrawRowOn(buffer ? &copy : dis);
+
+    if (buffer)
+        EndBufferedPaint(buffer, TRUE);
+}
+
 //
-//	The view: the rows, scrolled
+//	The page, and the view it scrolls in
 //
+static LRESULT CALLBACK PageProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+{
+    switch (msg)
+    {
+    // the strip at the right is the view's, as the pointer goes: there it
+    // nears the overlay bar, which then widens
+    case WM_NCHITTEST:
+    {
+        POINT pt = {(short)LOWORD(lParam), (short)HIWORD(lParam)};
+        RECT  client;
+
+        ScreenToClient(hwnd, &pt);
+        GetClientRect(hwnd, &client);
+
+        if (pt.x >= client.right - Adw(24))
+            return HTTRANSPARENT;
+
+        break;
+    }
+
+    case WM_ERASEBKGND:
+        return 1;
+
+    case WM_PAINT:
+        OnPaint(hwnd);
+        return 0;
+
+    case WM_DRAWITEM:
+        DrawRow((DRAWITEMSTRUCT *)lParam);
+        return TRUE;
+
+    case WM_CTLCOLORSTATIC:
+        SetBkMode((HDC)wParam, TRANSPARENT);
+        SetTextColor((HDC)wParam, g_colours.subtext);
+        return (LRESULT)g_hbrBack;
+
+    case WM_LBUTTONDOWN:
+        SetFocus(g_hwndView);
+        return 0;
+    }
+
+    return DefWindowProc(hwnd, msg, wParam, lParam);
+}
+
+// The page moved: Windows moves what's drawn, and what comes into view is
+// drawn at once, off screen first, so nothing flickers
 static void ScrollTo(HWND hwnd, int pos)
 {
     SCROLLINFO si = {sizeof(si), SIF_ALL};
@@ -424,8 +483,8 @@ static void ScrollTo(HWND hwnd, int pos)
     if (pos != g_nPos)
     {
         g_nPos = pos;
-        PlaceControls();
-        InvalidateRect(hwnd, 0, TRUE);
+        SetWindowPos(g_hwndPage, 0, 0, -pos, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        RedrawWindow(g_hwndPage, 0, 0, RDW_UPDATENOW | RDW_ALLCHILDREN);
     }
 
     si.nMin  = 0;
@@ -450,19 +509,6 @@ static LRESULT CALLBACK ViewProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
 
     case WM_ERASEBKGND:
         return 1;
-
-    case WM_PAINT:
-        OnPaint(hwnd);
-        return 0;
-
-    case WM_DRAWITEM:
-        DrawRow((DRAWITEMSTRUCT *)lParam);
-        return TRUE;
-
-    case WM_CTLCOLORSTATIC:
-        SetBkMode((HDC)wParam, TRANSPARENT);
-        SetTextColor((HDC)wParam, g_colours.subtext);
-        return (LRESULT)g_hbrBack;
 
     // the arrows here, not between controls; Tab and Escape to the dialog
     case WM_GETDLGCODE:
@@ -564,6 +610,9 @@ static int MakeView(HWND hwndParent, int width)
         wc.hInstance     = GetModuleHandle(0);
         wc.hCursor       = LoadCursor(0, IDC_ARROW);
         wc.lpszClassName = VIEW_CLASS;
+        RegisterClassEx(&wc);
+        wc.lpfnWndProc   = PageProc;
+        wc.lpszClassName = PAGE_CLASS;
         registered       = RegisterClassEx(&wc) != 0;
     }
 
@@ -572,6 +621,9 @@ static int MakeView(HWND hwndParent, int width)
     g_hwndView =
         CreateWindowEx(0, VIEW_CLASS, _T("Keyboard Shortcuts"), WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_CLIPCHILDREN, 0,
                        0, width, 0, hwndParent, 0, GetModuleHandle(0), 0);
+    g_hwndPage = CreateWindowEx(0, PAGE_CLASS, 0, WS_CHILD | WS_VISIBLE | WS_CLIPCHILDREN | WS_CLIPSIBLINGS, 0, 0,
+                                width, g_nHeight, g_hwndView, 0, GetModuleHandle(0), 0);
+    SetWindowPos(g_hwndPage, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
 
     // each row's name, for screen readers: its action, then its keys
     for (i = 0; i < ARRAYSIZE(g_shortcuts); i++)
@@ -598,7 +650,7 @@ static int MakeView(HWND hwndParent, int width)
             lstrcpy(name, g_shortcuts[i].title);
         }
 
-        hwnd = CreateWindow(_T("STATIC"), name, style, 0, 0, 0, 0, g_hwndView, (HMENU)(INT_PTR)(FIRST_ID + i),
+        hwnd = CreateWindow(_T("STATIC"), name, style, 0, 0, 0, 0, g_hwndPage, (HMENU)(INT_PTR)(FIRST_ID + i),
                             GetModuleHandle(0), 0);
         SendMessage(hwnd, WM_SETFONT, (WPARAM)(g_shortcuts[i].keys ? g_hFont : g_hHeading), 0);
     }
@@ -699,6 +751,7 @@ static INT_PTR CALLBACK ShortcutsProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
         g_hFont = g_hHeading = 0;
         g_hbrBack            = 0;
         g_hwndView           = 0;
+        g_hwndPage           = 0;
         return FALSE;
     }
 
@@ -714,7 +767,13 @@ void ShowShortcutsDlg(HWND hwndParent)
     {
         DLGTEMPLATE dlg;
         WORD        menu, wndclass, title;
-    } tmpl = {{DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU, WS_EX_CONTROLPARENT, 0, 0, 0, 0, 0}, 0, 0, 0};
+    } tmpl = {
+        {DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_CLIPCHILDREN, WS_EX_CONTROLPARENT, 0, 0, 0, 0, 0},
+        0,
+        0,
+        0};
 
+    BufferedPaintInit();
     DialogBoxIndirectParam(GetModuleHandle(0), &tmpl.dlg, hwndParent, ShortcutsProc, 0);
+    BufferedPaintUnInit();
 }

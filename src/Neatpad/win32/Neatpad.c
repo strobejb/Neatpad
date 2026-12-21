@@ -787,7 +787,7 @@ UINT CommandHandler(HWND hwnd, UINT nCtrlId, UINT nCtrlCode, HWND hwndFrom)
 		return 0;
 		
 	case IDM_VIEW_OPTIONS:
-		ShowOptions(hwnd);
+		ShowPreferences(hwnd);
 		return 0;
 		
 	case IDM_VIEW_LINENUMBERS:

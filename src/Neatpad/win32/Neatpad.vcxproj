@@ -170,9 +170,7 @@
     <ClCompile Include="NeatUtils.c" />
     <ClCompile Include="OpenSave.c" />
     <ClCompile Include="Options.c" />
-    <ClCompile Include="OptionsDisplay.c" />
-    <ClCompile Include="OptionsFont.c" />
-    <ClCompile Include="OptionsMisc.c" />
+    <ClCompile Include="Preferences.c" />
     <ClCompile Include="Printing.c" />
     <ClCompile Include="Search.c" />
     <ClCompile Include="NotifyBar.c" />

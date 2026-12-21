@@ -66,13 +66,7 @@
     <ClCompile Include="Options.c">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="OptionsDisplay.c">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="OptionsFont.c">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="OptionsMisc.c">
+    <ClCompile Include="Preferences.c">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="Printing.c">

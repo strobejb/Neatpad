@@ -28,19 +28,13 @@
 #define CONTEXT_APP_LOC _T("Software\\Classes\\*\\shell\\Open with Neatpad")
 #define CONTEXT_CMD_LOC CONTEXT_APP_LOC _T("\\command")
 
-INT_PTR CALLBACK AppearanceOptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
-INT_PTR CALLBACK MiscOptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
-INT_PTR CALLBACK DisplayOptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
-
-static LONG  g_nFontSize;
-static BOOL  g_fFontBold;
-static BOOL  g_fFontItalic;
-static TCHAR g_szFontName[LF_FACESIZE];
-static LONG  g_nLineSpacing;
+LONG         g_nFontSize;
+BOOL         g_fFontBold;
+BOOL         g_fFontItalic;
+TCHAR        g_szFontName[LF_FACESIZE];
+LONG         g_nLineSpacing;
 static LONG  g_nAppearanceStyle;
 static TCHAR g_szPalette[PALETTE_ID_MAX]; // as settings.ini has it, though no palette has that id
-
-C_ASSERT(sizeof(((OPTIONS *)0)->szPalette) == sizeof(g_szPalette));
 
 BOOL  g_fLineNumbers;
 BOOL  g_fLongLines;
@@ -288,7 +282,7 @@ BOOL GetSettingInt(INIFILE *ini, TCHAR szKeyName[], LONG *pnReturnVal, LONG nDef
 
     *pnReturnVal = nDefault;
 
-    if (i < 0 || !IniHasKey(ini, g_settingKeys[i].section, g_settingKeys[i].key))
+    if (i < 0 || ini == 0 || !IniHasKey(ini, g_settingKeys[i].section, g_settingKeys[i].key))
         return FALSE;
 
     switch (g_settingKeys[i].type)
@@ -346,7 +340,7 @@ BOOL GetSettingStr(INIFILE *ini, TCHAR szKeyName[], TCHAR pszReturnStr[], DWORD 
 
     lstrcpyn(pszReturnStr, szDefault, nLength);
 
-    if (i < 0 || !IniHasKey(ini, g_settingKeys[i].section, g_settingKeys[i].key))
+    if (i < 0 || ini == 0 || !IniHasKey(ini, g_settingKeys[i].section, g_settingKeys[i].key))
         return FALSE;
 
     if (g_settingKeys[i].type == KEY_FONT)
@@ -891,19 +885,14 @@ static void LoadLegacyPalette(INIFILE *ini)
     }
 }
 
-void LoadRegSettings()
+// The settings Preferences shows, from settings.ini, or their defaults
+// without it (Restore Defaults)
+static void LoadEditorSettings(INIFILE *hKey)
 {
-    INIFILE *hKey = SettingsOpen();
-
     GetSettingInt(hKey, _T("FontSize"), &g_nFontSize, DEFAULT_EDITOR_FONT_SIZE);
     GetSettingInt(hKey, _T("FontBold"), &g_fFontBold, FALSE);
     GetSettingInt(hKey, _T("FontItalic"), &g_fFontItalic, FALSE);
     GetSettingStr(hKey, _T("FontName"), g_szFontName, LF_FACESIZE, DEFAULT_EDITOR_FONT);
-
-    LoadLegacyPalette(hKey);
-    GetSettingInt(hKey, _T("AppearanceStyle"), &g_nAppearanceStyle, STYLE_SYSTEM);
-    if (g_nAppearanceStyle < STYLE_SYSTEM || g_nAppearanceStyle > STYLE_DARK)
-        g_nAppearanceStyle = STYLE_SYSTEM;
 
     // kept as it is, though no palette has that id (another Neatpad's, perhaps):
     // Adwaita is shown in its place (PaletteShown)
@@ -915,14 +904,11 @@ void LoadRegSettings()
 
     GetSettingInt(hKey, _T("ChangeIndicators"), &g_fChangeIndicators, TRUE);
     GetSettingInt(hKey, _T("HighlightChanges"), &g_fHighlightChanges, FALSE);
-	GetSettingInt(hKey, _T("LineNumbers"),   &g_fLineNumbers, FALSE);
-	GetSettingInt(hKey, _T("LongLines"),	 &g_fLongLines, FALSE);
-	GetSettingInt(hKey, _T("LongLineLimit"), &g_nLongLineLimit, 80);
-	GetSettingInt(hKey, _T("RestoreSession"), &g_fRestoreSession, TRUE);
-	GetSettingInt(hKey, _T("HLCurLine"),	 &g_nHLCurLine, FALSE);
-	GetSettingInt(hKey, _T("ShowLineEndings"), &g_fShowLineEndings, FALSE);
-	GetSettingInt(hKey, _T("SearchMatchCase"), &g_fSearchMatchCase, FALSE);
-	GetSettingInt(hKey, _T("SearchWholeWord"), &g_fSearchWholeWord, FALSE);
+    GetSettingInt(hKey, _T("LineNumbers"), &g_fLineNumbers, FALSE);
+    GetSettingInt(hKey, _T("LongLines"), &g_fLongLines, FALSE);
+    GetSettingInt(hKey, _T("LongLineLimit"), &g_nLongLineLimit, 80);
+    GetSettingInt(hKey, _T("RestoreSession"), &g_fRestoreSession, TRUE);
+    GetSettingInt(hKey, _T("HLCurLine"), &g_nHLCurLine, FALSE);
     GetSettingInt(hKey, _T("TabWidth"), &g_nTabWidth, 4);
     if (g_nTabWidth < 1 || g_nTabWidth > TV_MAX_TAB_WIDTH)
         g_nTabWidth = 4;
@@ -933,17 +919,39 @@ void LoadRegSettings()
     if (g_nFilterContext < 0 || g_nFilterContext > TV_MAX_FILTER_CONTEXT)
         g_nFilterContext = 2;
 
-    // files under 16 MB are read into memory and released; larger ones are read
-	// from disk and locked while they're open. 0 reads every file from disk.
+    GetSettingInt(hKey, _T("ShowStatusbar"), &g_fShowStatusbar, TRUE);
+    GetSettingInt(hKey, _T("RememberFolder"), &g_fRememberFolder, FALSE);
+}
 
-	GetSettingInt(hKey, _T("ShowStatusbar"), &g_fShowStatusbar, TRUE);
+void LoadRegSettings()
+{
+    INIFILE *hKey = SettingsOpen();
+
+    LoadLegacyPalette(hKey);
+    GetSettingInt(hKey, _T("AppearanceStyle"), &g_nAppearanceStyle, STYLE_SYSTEM);
+    if (g_nAppearanceStyle < STYLE_SYSTEM || g_nAppearanceStyle > STYLE_DARK)
+        g_nAppearanceStyle = STYLE_SYSTEM;
+
+    LoadEditorSettings(hKey);
+
+    GetSettingInt(hKey, _T("ShowLineEndings"), &g_fShowLineEndings, FALSE);
+    GetSettingInt(hKey, _T("SearchMatchCase"), &g_fSearchMatchCase, FALSE);
+    GetSettingInt(hKey, _T("SearchWholeWord"), &g_fSearchWholeWord, FALSE);
     GetSettingInt(hKey, _T("SidebarWidth"), &g_nSidebarWidth, 240);
     GetSettingInt(hKey, _T("SidebarHidden"), &g_fSidebarHidden, FALSE);
-    GetSettingInt(hKey, _T("RememberFolder"), &g_fRememberFolder, FALSE);
     GetSettingStr(hKey, _T("SidebarFolder"), g_szSidebarFolder, MAX_PATH, _T(""));
-	LoadRecentFiles(hKey);
+    LoadRecentFiles(hKey);
 
     SettingsClose(hKey, FALSE);
+}
+
+// Preferences' Restore Defaults, as the GTK app's: every setting it shows back
+// as it was at first, but the style, the line endings shown and the folder
+void RestoreDefaultSettings(void)
+{
+    LoadEditorSettings(0);
+    ApplyRegSettings();
+    SaveRegSettings();
 }
 
 void SaveRegSettings()
@@ -1162,202 +1170,4 @@ void ApplyRegSettings()
 
     ApplyFonts();
     ApplyAppearancePalette();
-}
-
-#define WM_FIT_OPTIONS_PAGE (WM_APP + 2)
-
-void OptionsPageActivated(HWND page)
-{
-    // The property sheet positions the page after PSN_SETACTIVE returns.
-    PostMessage(GetParent(page), WM_FIT_OPTIONS_PAGE, 0, 0);
-}
-
-static void FitOptionsPage(HWND sheet)
-{
-    static const int buttons[] = {IDOK, IDCANCEL};
-    HWND page = PropSheet_GetCurrentPageHwnd(sheet);
-    HWND tabs = PropSheet_GetTabControl(sheet);
-    RECT pageRect, tabRect, tabBody, sheetRect;
-    RECT padding = {0, 0, 0, 7};
-    int  bottom, delta, height, top;
-    HDWP positions;
-
-    if (!page || !tabs)
-        return;
-
-    GetWindowRect(page, &pageRect);
-    GetWindowRect(tabs, &tabRect);
-    GetWindowRect(sheet, &sheetRect);
-    GetClientRect(tabs, &tabBody);
-    TabCtrl_AdjustRect(tabs, FALSE, &tabBody);
-    MapWindowPoints(tabs, 0, (POINT *)&tabBody, 2);
-    MapDialogRect(page, &padding);
-
-    bottom = pageRect.top;
-    for (HWND control = GetWindow(page, GW_CHILD); control; control = GetWindow(control, GW_HWNDNEXT))
-    {
-        RECT bounds;
-
-        if ((GetWindowLongPtr(control, GWL_STYLE) & WS_VISIBLE) && GetWindowRect(control, &bounds))
-            bottom = max(bottom, bounds.bottom);
-    }
-    bottom += padding.bottom;
-    delta = bottom - tabBody.bottom;
-
-    positions = BeginDeferWindowPos(2 + ARRAYSIZE(buttons));
-    if (!positions)
-        return;
-
-    positions = DeferWindowPos(positions, page, 0, 0, 0, pageRect.right - pageRect.left, bottom - pageRect.top,
-                               SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
-    if (positions)
-    {
-        positions = DeferWindowPos(positions, tabs, 0, 0, 0, tabRect.right - tabRect.left,
-                                   tabRect.bottom - tabRect.top + delta, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
-    }
-
-    for (UINT i = 0; positions && i < ARRAYSIZE(buttons); ++i)
-    {
-        HWND button = GetDlgItem(sheet, buttons[i]);
-        RECT bounds;
-
-        if (button && GetWindowRect(button, &bounds))
-        {
-            MapWindowPoints(0, sheet, (POINT *)&bounds, 2);
-            positions = DeferWindowPos(positions, button, 0, bounds.left, bounds.top + delta, 0, 0,
-                                       SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
-        }
-    }
-
-    if (!positions || !EndDeferWindowPos(positions) || !delta)
-        return;
-
-    height = sheetRect.bottom - sheetRect.top + delta;
-    top    = sheetRect.top;
-    if (delta > 0)
-    {
-        MONITORINFO monitor = {sizeof(monitor)};
-
-        if (GetMonitorInfo(MonitorFromWindow(sheet, MONITOR_DEFAULTTONEAREST), &monitor))
-            top = max(monitor.rcWork.top, min(top, monitor.rcWork.bottom - height));
-    }
-
-    SetWindowPos(sheet, 0, sheetRect.left, top, sheetRect.right - sheetRect.left, height, SWP_NOZORDER | SWP_NOACTIVATE);
-}
-
-static LRESULT CALLBACK OptionsSheetProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR id, DWORD_PTR data)
-{
-    UNREFERENCED_PARAMETER(data);
-
-    if (msg == WM_FIT_OPTIONS_PAGE)
-    {
-        FitOptionsPage(hwnd);
-        return 0;
-    }
-    if (msg == WM_NCDESTROY)
-        RemoveWindowSubclass(hwnd, OptionsSheetProc, id);
-
-    return DefSubclassProc(hwnd, msg, wp, lp);
-}
-
-static int CALLBACK InitOptionsSheet(HWND hwnd, UINT msg, LPARAM lp)
-{
-    UNREFERENCED_PARAMETER(lp);
-
-    if (msg == PSCB_INITIALIZED && SetWindowSubclass(hwnd, OptionsSheetProc, 0, 0))
-        PostMessage(hwnd, WM_FIT_OPTIONS_PAGE, 0, 0);
-
-    return 0;
-}
-
-void ShowOptions(HWND hwndParent)
-{
-    PROPSHEETHEADER psh    = {sizeof(psh)};
-    PROPSHEETPAGE   psp[3] = {
-        {sizeof(psp[0])},
-        {sizeof(psp[1])},
-        {sizeof(psp[2])},
-    };
-
-    OPTIONS options;
-
-    options.nFontSize             = g_nFontSize;
-    options.fFontBold             = g_fFontBold;
-    options.fFontItalic           = g_fFontItalic;
-    options.nLineSpacing          = g_nLineSpacing;
-    options.nAppearanceStyle      = g_nAppearanceStyle;
-    lstrcpyn(options.szPalette, g_szPalette, ARRAYSIZE(options.szPalette));
-    options.fShowStatusbar        = g_fShowStatusbar;
-    options.fLineNumbers          = g_fLineNumbers;
-    options.fLongLines            = g_fLongLines;
-    options.fChangeIndicators     = g_fChangeIndicators;
-    options.fHighlightChanges     = g_fHighlightChanges;
-    options.nLongLineLimit        = g_nLongLineLimit;
-    options.fHighlightCurrentLine = g_nHLCurLine;
-    options.nTabWidth             = g_nTabWidth;
-    options.fInsertSpaces         = g_fInsertSpaces;
-    options.fAutoIndent           = g_fAutoIndent;
-    options.nFilterContext        = g_nFilterContext;
-    memcpy(options.szFontName, g_szFontName, sizeof(options.szFontName));
-
-    CoInitialize(0);
-
-    // configure property sheet
-    psh.dwFlags    = PSH_PROPSHEETPAGE | PSH_NOAPPLYNOW | PSH_USECALLBACK;
-    psh.hwndParent = hwndParent;
-    psh.nPages     = sizeof(psp) / sizeof(psp[0]);
-    psh.ppsp       = psp;
-    psh.pszCaption = _T("Options");
-    psh.pfnCallback = InitOptionsSheet;
-
-    // configure property sheet page(1)
-    psp[0].lParam      = (LPARAM)&options;
-    psp[0].dwFlags     = PSP_USETITLE;
-    psp[0].hInstance   = g_hResourceModule; // GetModuleHandle(0);
-    psp[0].pfnDlgProc  = AppearanceOptionsDlgProc;
-    psp[0].pszTemplate = MAKEINTRESOURCE(IDD_FONT);
-    psp[0].pszTitle    = _T("Appearance");
-
-    // configure property sheet page(2)
-    psp[1].lParam      = (LPARAM)&options;
-    psp[1].dwFlags     = PSP_USETITLE;
-    psp[1].hInstance   = g_hResourceModule; // GetModuleHandle(0);
-    psp[1].pfnDlgProc  = DisplayOptionsDlgProc;
-    psp[1].pszTemplate = MAKEINTRESOURCE(IDD_DISPLAY);
-    psp[1].pszTitle    = _T("Display");
-
-    // configure property sheet page(3)
-    psp[2].lParam      = (LPARAM)&options;
-    psp[2].dwFlags     = PSP_USETITLE;
-    psp[2].hInstance   = g_hResourceModule; // GetModuleHandle(0);
-    psp[2].pfnDlgProc  = MiscOptionsDlgProc;
-    psp[2].pszTemplate = MAKEINTRESOURCE(IDD_OPTIONS);
-    psp[2].pszTitle    = _T("Settings");
-
-    if (PropertySheet(&psh) > 0)
-    {
-        g_nFontSize         = options.nFontSize;
-        g_fFontBold         = options.fFontBold;
-        g_fFontItalic       = options.fFontItalic;
-        g_nLineSpacing      = options.nLineSpacing;
-        g_nAppearanceStyle  = options.nAppearanceStyle;
-        lstrcpyn(g_szPalette, options.szPalette, PALETTE_ID_MAX);
-        g_fShowStatusbar    = options.fShowStatusbar;
-        g_fLineNumbers      = options.fLineNumbers;
-        g_fLongLines        = options.fLongLines;
-        g_fChangeIndicators = options.fChangeIndicators;
-        g_fHighlightChanges = options.fHighlightChanges;
-        g_nLongLineLimit    = options.nLongLineLimit;
-        g_nHLCurLine        = options.fHighlightCurrentLine;
-        g_nTabWidth         = options.nTabWidth;
-        g_fInsertSpaces     = options.fInsertSpaces;
-        g_fAutoIndent       = options.fAutoIndent;
-        g_nFilterContext    = options.nFilterContext;
-        memcpy(g_szFontName, options.szFontName, sizeof(options.szFontName));
-        ApplyRegSettings();
-        SaveRegSettings();
-        SendMessage(hwndParent, WM_SIZE, 0, 0);
-    }
-
-    CoUninitialize();
 }

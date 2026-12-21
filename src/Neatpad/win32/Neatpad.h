@@ -55,28 +55,12 @@ enum
 
 extern BOOL g_fHasCustomPalette;
 
-// Edits stay local to the dialog until all pages accept OK.
-typedef struct
-{
-    LONG     nFontSize;
-    BOOL     fFontBold;
-    BOOL     fFontItalic;
-    TCHAR    szFontName[LF_FACESIZE];
-    LONG     nLineSpacing;
-    LONG     nAppearanceStyle;
-    TCHAR    szPalette[64]; // the palette's id (Palettes.h), as settings.ini has it
-    BOOL     fShowStatusbar;
-    BOOL     fLineNumbers;
-    BOOL     fLongLines;
-    BOOL     fChangeIndicators;
-    BOOL     fHighlightChanges;
-    int      nLongLineLimit;
-    BOOL     fHighlightCurrentLine;
-    LONG     nTabWidth;
-    BOOL     fInsertSpaces;
-    BOOL     fAutoIndent;
-    LONG     nFilterContext;
-} OPTIONS;
+// the editor's font and line spacing (Options.c), as Preferences changes them
+extern LONG  g_nFontSize;
+extern BOOL  g_fFontBold;
+extern BOOL  g_fFontItalic;
+extern TCHAR g_szFontName[LF_FACESIZE];
+extern LONG  g_nLineSpacing;
 
 //	Global runtime variables
 extern HWND		g_hwndTextView;
@@ -98,9 +82,8 @@ HDC		ShowPrintDlg(HWND hwndParent);
 //
 //	Options.c functions
 //
-void ShowOptions(HWND hwndParent);
-void OptionsPageActivated(HWND page);
 void ApplyRegSettings();
+void RestoreDefaultSettings(void);
 void ApplyAppearancePalette();
 void ApplyEditorPalette(HWND view, const TCHAR *palette, LONG style);
 HFONT CreateEditorFont(const TCHAR *face, int points, BOOL bold, BOOL italic, int zoom);
@@ -252,6 +235,11 @@ UINT TrackPaneMenu(HWND hwnd, HMENU menu, int part);
 //	About.c functions: Help > About, as GNOME's
 //
 void ShowAboutDlg(HWND hwndParent);
+
+//
+//	Preferences.c functions: View > Preferences, as GNOME's
+//
+void ShowPreferences(HWND hwndParent);
 
 //
 //	Shortcuts.c functions: Help > Keyboard Shortcuts, as GNOME's
