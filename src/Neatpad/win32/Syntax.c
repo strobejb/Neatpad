@@ -5,7 +5,7 @@
 //	MODULE:		Syntax.c
 //
 //	PURPOSE:	The syntax definitions the TextView colours by: the user's own,
-//				from %APPDATA%\catch22\neatpad\syntax, then the built-in ones
+//				from %APPDATA%\Catch22\neatpad\syntax, then the built-in ones
 //				(src/TextView/syntax, RCDATA from syntax.rc), but those a user's
 //				file of the same name replaces
 //
@@ -149,13 +149,8 @@ static int LoadUserSyntax(HWND hwndTextView, USERSYNTAX *found)
     int             kept  = 0;
     int             i;
 
-    if (FAILED(SHGetFolderPath(0, CSIDL_APPDATA, 0, 0, folder)))
+    if (!AppDataFolder(folder, _T("syntax"), FALSE))
         return 0;
-
-    if (lstrlen(folder) + 40 >= MAX_PATH)
-        return 0;
-
-    lstrcat(folder, _T("\\catch22\\neatpad\\syntax"));
     wsprintf(path, _T("%s\\*.syntax"), folder);
 
     hFind = FindFirstFile(path, &fd);

@@ -709,6 +709,7 @@ UINT CommandHandler(HWND hwnd, UINT nCtrlId, UINT nCtrlCode, HWND hwndFrom)
 	case IDM_VIEW_LINENUMBERS:
 		g_fLineNumbers = !g_fLineNumbers;
 		TextView_SetStyleBool(g_hwndTextView, TXS_LINENUMBERS, g_fLineNumbers);
+		SaveRegSettings();
 		return 0;
 		
 	// as GTK's style switcher: follow the system, light or dark
@@ -734,12 +735,14 @@ UINT CommandHandler(HWND hwnd, UINT nCtrlId, UINT nCtrlCode, HWND hwndFrom)
 	case IDM_VIEW_LONGLINES:
 		g_fLongLines = !g_fLongLines;
 		TextView_SetStyleBool(g_hwndTextView, TXS_LONGLINES, g_fLongLines);
+		SaveRegSettings();
 		return 0;
 
 	case ID_LINEENDINGS_ALWAYSSHOW:
 	case ID_LINEENDINGS_HIGHLIGHTMALFORMED:
 		g_fShowLineEndings = (nCtrlId == ID_LINEENDINGS_ALWAYSSHOW);
 		TextView_SetStyleBool(g_hwndTextView, TXS_SHOWLINEENDINGS, g_fShowLineEndings);
+		SaveRegSettings();
 		return 0;
 
 	// normalizing converts stray line endings to the file's own format

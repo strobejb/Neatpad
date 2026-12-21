@@ -18,6 +18,7 @@
 #include <uxtheme.h>
 #include <commctrl.h>
 #include "neatpad.h"
+#include "IniFile.h"
 #include "resource.h"
 
 
@@ -68,11 +69,13 @@ BOOL EnableDlgItem(HWND hDlg, UINT nCommandId, BOOL fEnable)
 	return EnableWindow(GetDlgItem(hDlg, nCommandId), fEnable);
 }
 
+#define PLACEMENT_NUMBERS ((sizeof(WINDOWPLACEMENT) - sizeof(UINT)) / sizeof(int))
+
 // Remember one app position, without adding metadata to edited files.
 void SaveWindowPosition(HWND hwnd)
 {
     WINDOWPLACEMENT placement = {sizeof(placement)};
-    HKEY            key;
+    INIFILE        *ini;
 
     if (!GetWindowPlacement(hwnd, &placement))
     {
@@ -85,11 +88,11 @@ void SaveWindowPosition(HWND hwnd)
     }
     placement.flags = 0;
 
-    if (RegCreateKeyEx(HKEY_CURRENT_USER, REGLOC, 0, NULL, 0, KEY_SET_VALUE, NULL, &key, NULL) == ERROR_SUCCESS)
-    {
-        RegSetValueEx(key, _T("WindowPlacement"), 0, REG_BINARY, (const BYTE *)&placement, sizeof(placement));
-        RegCloseKey(key);
-    }
+    // the placement's numbers after its length: flags, show, minimized and
+    // maximized positions, and the normal rectangle
+    ini = SettingsOpen();
+    IniWriteIntList(ini, L"editor", L"window-placement", (int *)&placement.flags, PLACEMENT_NUMBERS);
+    SettingsClose(ini, TRUE);
 }
 
 int RestoreWindowPosition(HWND hwnd, int showCmd)
@@ -97,21 +100,14 @@ int RestoreWindowPosition(HWND hwnd, int showCmd)
     WINDOWPLACEMENT placement;
     MONITORINFO     monitorInfo = {sizeof(monitorInfo)};
     HMONITOR        monitor;
-    HKEY            key;
-    DWORD           size = sizeof(placement);
-    DWORD           type;
-    LONG            status;
+    INIFILE        *ini   = SettingsOpen();
+    int             count = IniGetIntList(ini, L"editor", L"window-placement", (int *)&placement.flags, PLACEMENT_NUMBERS);
     int             savedShowCmd;
 
-    if (RegOpenKeyEx(HKEY_CURRENT_USER, REGLOC, 0, KEY_QUERY_VALUE, &key) != ERROR_SUCCESS)
-    {
-        return showCmd;
-    }
+    SettingsClose(ini, FALSE);
+    placement.length = sizeof(placement);
 
-    status = RegQueryValueEx(key, _T("WindowPlacement"), NULL, &type, (BYTE *)&placement, &size);
-    RegCloseKey(key);
-    if (status != ERROR_SUCCESS || type != REG_BINARY || size != sizeof(placement) ||
-        placement.length != sizeof(placement) || placement.rcNormalPosition.right <= placement.rcNormalPosition.left ||
+    if (count != PLACEMENT_NUMBERS || placement.rcNormalPosition.right <= placement.rcNormalPosition.left ||
         placement.rcNormalPosition.bottom <= placement.rcNormalPosition.top)
     {
         return showCmd;

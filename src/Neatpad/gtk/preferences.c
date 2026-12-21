@@ -58,9 +58,9 @@ static void read_settings(GKeyFile *file)
                                      ? CLAMP(g_key_file_get_integer(file, "editor", "line-spacing", 0), 0, 40)
                                      : 0;
     settings.current_line      = read_boolean(file, "highlight-current-line", FALSE);
-    settings.highlight_changes = read_boolean(file, "highlight-changes", TRUE);
+    settings.highlight_changes = read_boolean(file, "highlight-changes", FALSE);
     settings.change_markers    = read_boolean(file, "change-markers", TRUE);
-    settings.long_lines        = read_boolean(file, "long-lines", TRUE);
+    settings.long_lines        = read_boolean(file, "long-lines", FALSE);
     settings.show_line_endings = read_boolean(file, "show-line-endings", FALSE);
     settings.long_line_column  = g_key_file_has_key(file, "editor", "long-line-column", 0)
                                      ? CLAMP(g_key_file_get_integer(file, "editor", "long-line-column", 0), 1, 999)

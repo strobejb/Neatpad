@@ -16,6 +16,7 @@
 #include <tchar.h>
 #include "../../../TextView/TextView.h"
 #include "../Neatpad.h"
+#include "../IniFile.h"
 #include "Chrome.h"
 
 #pragma comment(lib, "dwmapi.lib")
@@ -150,16 +151,16 @@ void ChromeApplyPalette(void)
 }
 
 //
-//	Turn the chrome on, unless the registry's Chrome value is 0
+//	Turn the chrome on, unless settings.ini's chrome is false
 //
 void ChromeInit(HWND hwndMain, HWND hwndStatusbar)
 {
-    DWORD on   = 1;
-    DWORD size = sizeof(on);
+    INIFILE *ini = SettingsOpen();
+    BOOL     on  = IniGetBool(ini, L"editor", L"chrome", TRUE);
 
-    RegGetValue(HKEY_CURRENT_USER, REGLOC, _T("Chrome"), RRF_RT_REG_DWORD, 0, &on, &size);
+    SettingsClose(ini, FALSE);
 
-    if (on == 0)
+    if (!on)
         return;
 
     g_hwndChromeMain = hwndMain;

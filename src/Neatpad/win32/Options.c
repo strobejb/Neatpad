@@ -17,6 +17,7 @@
 #include <shlobj.h>
 #include "resource.h"
 #include "Neatpad.h"
+#include "IniFile.h"
 #include "chrome/Chrome.h"
 #include "../../TextView/TextView.h"
 
@@ -80,41 +81,367 @@ TCHAR g_szRecentFiles[MAX_RECENT_FILES][MAX_PATH];
 
 TCHAR g_szRecentFolders[MAX_RECENT_FOLDERS][MAX_PATH];
 
-// Get an integer value from the registry
-BOOL GetSettingInt(HKEY hkey, TCHAR szKeyName[], LONG *pnReturnVal, LONG nDefault)
+//
+//	The settings file, %APPDATA%\catch22\neatpad\settings.ini, as the GTK
+//	app's ~/.config/catch22/neatpad/settings.ini (IniFile.c), in its [editor]
+//	section, with its keys where the GTK app has the setting. Each setting keeps
+//	its name here, and this table gives its key and how its value is written.
+//
+enum
 {
-	ULONG len = sizeof(nDefault);
+    KEY_INT,
+    KEY_BOOL,
+    KEY_STRING,
+    KEY_STYLE,   // GTK's names for the style, by STYLE_*
+    KEY_PALETTE, // the palettes' file names, by PALETTE_*
+    KEY_COLOUR,  // #rrggbb, or a number for a system colour
+    KEY_FONT,    // a part of GTK's font, "Courier New Bold Italic 10"
+};
 
-	*pnReturnVal = nDefault;
+static const struct
+{
+    const TCHAR *name;
+    const WCHAR *section;
+    const WCHAR *key;
+    int          type;
+} g_settingKeys[] = {
+    // as the GTK app's
+    {_T("AppearanceStyle"), L"editor", L"style", KEY_STYLE},
+    {_T("Palette"), L"editor", L"palette", KEY_PALETTE},
+    {_T("FontName"), L"editor", L"font", KEY_FONT},
+    {_T("FontSize"), L"editor", L"font", KEY_FONT},
+    {_T("FontBold"), L"editor", L"font", KEY_FONT},
+    {_T("FontItalic"), L"editor", L"font", KEY_FONT},
+    {_T("LineSpacing"), L"editor", L"line-spacing", KEY_INT},
+    {_T("ChangeIndicators"), L"editor", L"change-markers", KEY_BOOL},
+    {_T("HighlightChanges"), L"editor", L"highlight-changes", KEY_BOOL},
+    {_T("LineNumbers"), L"editor", L"line-numbers", KEY_BOOL},
+    {_T("LongLines"), L"editor", L"long-lines", KEY_BOOL},
+    {_T("LongLineLimit"), L"editor", L"long-line-column", KEY_INT},
+    {_T("HLCurLine"), L"editor", L"highlight-current-line", KEY_BOOL},
+    {_T("ShowLineEndings"), L"editor", L"show-line-endings", KEY_BOOL},
+    {_T("TabWidth"), L"editor", L"tab-width", KEY_INT},
+    {_T("InsertSpaces"), L"editor", L"insert-spaces", KEY_BOOL},
+    {_T("AutoIndent"), L"editor", L"auto-indent", KEY_BOOL},
+    {_T("FilterContext"), L"editor", L"filter-context", KEY_INT},
+    {_T("ShowStatusbar"), L"editor", L"status-bar", KEY_BOOL},
+    {_T("SidebarWidth"), L"editor", L"folder-width", KEY_INT},
+    {_T("SidebarHidden"), L"editor", L"hidden-files", KEY_BOOL},
+    {_T("SidebarFolder"), L"editor", L"folder", KEY_STRING},
 
-	return !RegQueryValueEx(hkey, szKeyName, 0, 0, (BYTE *)pnReturnVal, &len);
+    // Win32's own
+    {_T("SelMargin"), L"editor", L"selection-margin", KEY_BOOL},
+    {_T("SaveOnExit"), L"editor", L"save-on-exit", KEY_BOOL},
+    {_T("SearchMatchCase"), L"editor", L"match-case", KEY_BOOL},
+    {_T("SearchWholeWord"), L"editor", L"whole-word", KEY_BOOL},
+    {_T("InMemoryLimit"), L"editor", L"in-memory-limit", KEY_INT},
+    {_T("RememberFolder"), L"editor", L"remember-folder", KEY_BOOL},
+
+    // the Custom palette: the colours Options once kept for each display item
+    {_T("Foreground"), L"colours", L"foreground", KEY_COLOUR},
+    {_T("Background"), L"colours", L"background", KEY_COLOUR},
+    {_T("SelFG"), L"colours", L"selection-text", KEY_COLOUR},
+    {_T("SelBG"), L"colours", L"selection", KEY_COLOUR},
+    {_T("SelFG2"), L"colours", L"inactive-selection-text", KEY_COLOUR},
+    {_T("SelBG2"), L"colours", L"inactive-selection", KEY_COLOUR},
+    {_T("Margin1"), L"colours", L"margin", KEY_COLOUR},
+    {_T("Margin2"), L"colours", L"margin-edge", KEY_COLOUR},
+    {_T("LinenoText"), L"colours", L"line-numbers-text", KEY_COLOUR},
+    {_T("Lineno"), L"colours", L"line-numbers", KEY_COLOUR},
+    {_T("LongLineText"), L"colours", L"long-line-text", KEY_COLOUR},
+    {_T("LongLine"), L"colours", L"long-line", KEY_COLOUR},
+    {_T("CurlineText"), L"colours", L"current-line-text", KEY_COLOUR},
+    {_T("Curline"), L"colours", L"current-line", KEY_COLOUR},
+    {_T("SearchMatchText"), L"colours", L"search-match-text", KEY_COLOUR},
+    {_T("SearchMatch"), L"colours", L"search-match", KEY_COLOUR},
+    {_T("ChangedText"), L"colours", L"changed-text", KEY_COLOUR},
+    {_T("ChangedLine"), L"colours", L"changed-line", KEY_COLOUR},
+    {_T("ChangedLineBG"), L"colours", L"changed-line-background", KEY_COLOUR},
+};
+
+static const WCHAR *g_styleNames[]   = {L"follow", L"light", L"dark"};
+static const WCHAR *g_paletteNames[] = {L"adwaita", L"classic", L"solarized", L"custom", L"github"};
+
+// Neatpad's folder, %APPDATA%\Catch22\neatpad, or a folder in it, made if
+// asked and it isn't there: settings.ini, the user's syntax files and the
+// recovery data, as the GTK app's ~/.config/catch22/neatpad. APPDATA as the
+// environment gives it, so a test can point it elsewhere
+BOOL AppDataFolder(TCHAR *out, const TCHAR *sub, BOOL fCreate)
+{
+    TCHAR folder[MAX_PATH];
+    DWORD n = GetEnvironmentVariable(_T("APPDATA"), folder, MAX_PATH);
+
+    if ((n == 0 || n >= MAX_PATH) && FAILED(SHGetFolderPath(0, CSIDL_APPDATA, 0, 0, folder)))
+        return FALSE;
+
+    if (lstrlen(folder) + lstrlen(sub) + 20 >= MAX_PATH)
+        return FALSE;
+
+    wsprintf(out, sub[0] ? _T("%s\\Catch22\\neatpad\\%s") : _T("%s\\Catch22\\neatpad%s"), folder, sub);
+
+    if (!fCreate)
+        return TRUE;
+
+    n = SHCreateDirectoryEx(0, out, 0);
+    return n == ERROR_SUCCESS || n == ERROR_ALREADY_EXISTS || n == ERROR_FILE_EXISTS;
 }
 
-// Get a string buffer from the registry
-BOOL GetSettingStr(HKEY hkey, TCHAR szKeyName[], TCHAR pszReturnStr[], DWORD nLength, TCHAR szDefault[])
+// The settings file, opened (and locked from other Neatpads until it's
+// closed), and closed, saved first if it's asked to be
+INIFILE *SettingsOpen(void)
 {
-	ULONG len = nLength * sizeof(TCHAR);
+    TCHAR path[MAX_PATH + 16];
 
-	lstrcpyn(pszReturnStr, szDefault, nLength);
+    if (!AppDataFolder(path, _T(""), TRUE))
+        path[0] = 0;
 
-	return !RegQueryValueEx(hkey, szKeyName, 0, 0, (BYTE *)pszReturnStr, &len);
+    lstrcat(path, _T("\\settings.ini"));
+    return IniOpen(path);
 }
 
-// Write an integer value from the registry
-BOOL WriteSettingInt(HKEY hkey, TCHAR szKeyName[], LONG nValue)
+void SettingsClose(INIFILE *ini, BOOL fSave)
 {
-	return !RegSetValueEx(hkey, szKeyName, 0, REG_DWORD, (BYTE *)&nValue, sizeof(nValue));
+    if (fSave)
+        IniSave(ini);
+
+    IniClose(ini);
 }
 
-// Get a string buffer from the registry
-BOOL WriteSettingStr(HKEY hkey, TCHAR szKeyName[], TCHAR szString[])
+static int SettingKey(const TCHAR *name)
 {
-	return !RegSetValueEx(hkey, szKeyName, 0, REG_SZ, (BYTE *)szString, (lstrlen(szString) + 1) * sizeof(TCHAR));
+    int i;
+
+    for (i = 0; i < ARRAYSIZE(g_settingKeys); i++)
+    {
+        if (lstrcmp(g_settingKeys[i].name, name) == 0)
+            return i;
+    }
+
+    return -1;
 }
 
-void GetRecentValueName(int index, TCHAR *szName)
+// GTK's font: the family, then Bold and Italic if it is, then the size
+static void ReadFont(INIFILE *ini, TCHAR *name, LONG *size, BOOL *bold, BOOL *italic)
 {
-	wsprintf(szName, _T("RecentFile%d"), index);
+    TCHAR  font[LF_FACESIZE + 32];
+    TCHAR *space;
+
+    IniGetString(ini, L"editor", L"font", L"", font, ARRAYSIZE(font));
+    *size = DEFAULT_EDITOR_FONT_SIZE;
+    *bold = *italic = FALSE;
+
+    space = _tcsrchr(font, ' ');
+
+    if (space && _istdigit(space[1]))
+    {
+        *size  = _ttol(space + 1);
+        *space = 0;
+    }
+
+    while ((space = _tcsrchr(font, ' ')) != 0)
+    {
+        if (lstrcmpi(space + 1, _T("Bold")) == 0)
+            *bold = TRUE;
+        else if (lstrcmpi(space + 1, _T("Italic")) == 0)
+            *italic = TRUE;
+        else
+            break;
+
+        *space = 0;
+    }
+
+    lstrcpyn(name, font[0] ? font : DEFAULT_EDITOR_FONT, LF_FACESIZE);
+}
+
+static void WriteFont(INIFILE *ini, const TCHAR *name, LONG size, BOOL bold, BOOL italic)
+{
+    TCHAR font[LF_FACESIZE + 32];
+
+    wsprintf(font, _T("%.31s%s%s %ld"), name[0] ? name : DEFAULT_EDITOR_FONT, bold ? _T(" Bold") : _T(""),
+             italic ? _T(" Italic") : _T(""), size);
+    IniWriteString(ini, L"editor", L"font", font);
+}
+
+// The index of a name in a list of them, or -1
+static int NameIndex(const WCHAR *text, const WCHAR **names, int count)
+{
+    int n;
+
+    for (n = 0; n < count; n++)
+    {
+        if (lstrcmpi(text, names[n]) == 0)
+            return n;
+    }
+
+    return -1;
+}
+
+// Get an integer value from the settings
+BOOL GetSettingInt(INIFILE *ini, TCHAR szKeyName[], LONG *pnReturnVal, LONG nDefault)
+{
+    int   i = SettingKey(szKeyName);
+    TCHAR text[LF_FACESIZE];
+    LONG  size;
+    BOOL  bold, italic;
+    int   n = -1;
+
+    *pnReturnVal = nDefault;
+
+    if (i < 0 || !IniHasKey(ini, g_settingKeys[i].section, g_settingKeys[i].key))
+        return FALSE;
+
+    switch (g_settingKeys[i].type)
+    {
+    case KEY_INT:
+        *pnReturnVal = IniGetInt(ini, g_settingKeys[i].section, g_settingKeys[i].key, nDefault);
+        return TRUE;
+
+    case KEY_BOOL:
+        *pnReturnVal = IniGetBool(ini, g_settingKeys[i].section, g_settingKeys[i].key, nDefault);
+        return TRUE;
+
+    case KEY_STYLE:
+    case KEY_PALETTE:
+        IniGetString(ini, g_settingKeys[i].section, g_settingKeys[i].key, L"", text, ARRAYSIZE(text));
+
+        if (g_settingKeys[i].type == KEY_STYLE)
+            n = NameIndex(text, g_styleNames, ARRAYSIZE(g_styleNames));
+        else
+            n = NameIndex(text, g_paletteNames, ARRAYSIZE(g_paletteNames));
+
+        if (n >= 0)
+            *pnReturnVal = n;
+
+        return n >= 0;
+
+    case KEY_COLOUR:
+        IniGetString(ini, g_settingKeys[i].section, g_settingKeys[i].key, L"", text, ARRAYSIZE(text));
+
+        if (text[0] == '#')
+        {
+            ULONG rgb = _tcstoul(text + 1, 0, 16);
+
+            *pnReturnVal = RGB(rgb >> 16, (rgb >> 8) & 0xff, rgb & 0xff);
+        }
+        else
+        {
+            *pnReturnVal = (LONG)_tcstoul(text, 0, 0);
+        }
+
+        return TRUE;
+
+    case KEY_FONT:
+        ReadFont(ini, text, &size, &bold, &italic);
+        *pnReturnVal = lstrcmp(szKeyName, _T("FontSize")) == 0   ? size
+                       : lstrcmp(szKeyName, _T("FontBold")) == 0 ? bold
+                                                                 : italic;
+        return TRUE;
+    }
+
+    return FALSE;
+}
+
+// Get a string from the settings
+BOOL GetSettingStr(INIFILE *ini, TCHAR szKeyName[], TCHAR pszReturnStr[], DWORD nLength, TCHAR szDefault[])
+{
+    int  i = SettingKey(szKeyName);
+    LONG size;
+    BOOL bold, italic;
+
+    lstrcpyn(pszReturnStr, szDefault, nLength);
+
+    if (i < 0 || !IniHasKey(ini, g_settingKeys[i].section, g_settingKeys[i].key))
+        return FALSE;
+
+    if (g_settingKeys[i].type == KEY_FONT)
+    {
+        TCHAR name[LF_FACESIZE];
+
+        ReadFont(ini, name, &size, &bold, &italic);
+        lstrcpyn(pszReturnStr, name, nLength);
+        return TRUE;
+    }
+
+    IniGetString(ini, g_settingKeys[i].section, g_settingKeys[i].key, szDefault, pszReturnStr, nLength);
+    return TRUE;
+}
+
+// Write an integer value to the settings
+BOOL WriteSettingInt(INIFILE *ini, TCHAR szKeyName[], LONG nValue)
+{
+    int   i = SettingKey(szKeyName);
+    TCHAR text[LF_FACESIZE];
+    TCHAR name[LF_FACESIZE];
+    LONG  size;
+    BOOL  bold, italic;
+
+    if (i < 0)
+        return FALSE;
+
+    switch (g_settingKeys[i].type)
+    {
+    case KEY_INT:
+        return IniWriteInt(ini, g_settingKeys[i].section, g_settingKeys[i].key, nValue);
+
+    case KEY_BOOL:
+        return IniWriteBool(ini, g_settingKeys[i].section, g_settingKeys[i].key, nValue != 0);
+
+    case KEY_STYLE:
+        if (nValue < 0 || nValue >= ARRAYSIZE(g_styleNames))
+            return FALSE;
+
+        return IniWriteString(ini, g_settingKeys[i].section, g_settingKeys[i].key, g_styleNames[nValue]);
+
+    case KEY_PALETTE:
+        if (nValue < 0 || nValue >= ARRAYSIZE(g_paletteNames))
+            return FALSE;
+
+        return IniWriteString(ini, g_settingKeys[i].section, g_settingKeys[i].key, g_paletteNames[nValue]);
+
+    case KEY_COLOUR:
+        if ((nValue & 0xff000000) == 0)
+            wsprintf(text, _T("#%02x%02x%02x"), GetRValue(nValue), GetGValue(nValue), GetBValue(nValue));
+        else
+            wsprintf(text, _T("0x%08lx"), nValue);
+
+        return IniWriteString(ini, g_settingKeys[i].section, g_settingKeys[i].key, text);
+
+    case KEY_FONT:
+        ReadFont(ini, name, &size, &bold, &italic);
+
+        if (lstrcmp(szKeyName, _T("FontSize")) == 0)
+            size = nValue;
+        else if (lstrcmp(szKeyName, _T("FontBold")) == 0)
+            bold = nValue != 0;
+        else
+            italic = nValue != 0;
+
+        WriteFont(ini, name, size, bold, italic);
+        return TRUE;
+    }
+
+    return FALSE;
+}
+
+// Write a string to the settings
+BOOL WriteSettingStr(INIFILE *ini, TCHAR szKeyName[], TCHAR szString[])
+{
+    int   i = SettingKey(szKeyName);
+    TCHAR name[LF_FACESIZE];
+    LONG  size;
+    BOOL  bold, italic;
+
+    if (i < 0)
+        return FALSE;
+
+    if (g_settingKeys[i].type == KEY_FONT)
+    {
+        ReadFont(ini, name, &size, &bold, &italic);
+        WriteFont(ini, szString, size, bold, italic);
+        return TRUE;
+    }
+
+    return IniWriteString(ini, g_settingKeys[i].section, g_settingKeys[i].key, szString);
 }
 
 int RecentFileCount()
@@ -130,49 +457,40 @@ int RecentFileCount()
 	return i;
 }
 
-void LoadRecentFiles(HKEY hKey)
+// The recent files and folders, as lists, newest first
+void LoadRecentFiles(INIFILE *ini)
 {
-	int i;
-	TCHAR szName[32];
+    ZeroMemory(g_szRecentFiles, sizeof(g_szRecentFiles));
+    ZeroMemory(g_szRecentFolders, sizeof(g_szRecentFolders));
 
-	for(i = 0; i < MAX_RECENT_FILES; i++)
-	{
-		GetRecentValueName(i, szName);
-		GetSettingStr(hKey, szName, g_szRecentFiles[i], MAX_PATH, _T(""));
-	}
-
-	for (i = 0; i < MAX_RECENT_FOLDERS; i++)
-	{
-		wsprintf(szName, _T("RecentFolder%d"), i);
-		GetSettingStr(hKey, szName, g_szRecentFolders[i], MAX_PATH, _T(""));
-	}
+    IniGetStringList(ini, L"editor", L"recent-files", g_szRecentFiles[0], MAX_RECENT_FILES, MAX_PATH);
+    IniGetStringList(ini, L"editor", L"recent-folders", g_szRecentFolders[0], MAX_RECENT_FOLDERS, MAX_PATH);
 }
 
-void SaveRecentFiles(HKEY hKey)
+static int CountFilled(TCHAR (*items)[MAX_PATH], int count)
 {
-	int i;
-	TCHAR szName[32];
+    int n = 0;
 
-	for(i = 0; i < MAX_RECENT_FILES; i++)
-	{
-		GetRecentValueName(i, szName);
-		WriteSettingStr(hKey, szName, g_szRecentFiles[i]);
-	}
+    while (n < count && items[n][0])
+        n++;
 
-	for (i = 0; i < MAX_RECENT_FOLDERS; i++)
-	{
-		wsprintf(szName, _T("RecentFolder%d"), i);
-		WriteSettingStr(hKey, szName, g_szRecentFolders[i]);
-	}
+    return n;
+}
+
+void SaveRecentFiles(INIFILE *ini)
+{
+    IniWriteStringList(ini, L"editor", L"recent-files", g_szRecentFiles[0], CountFilled(g_szRecentFiles, MAX_RECENT_FILES),
+                     MAX_PATH);
+    IniWriteStringList(ini, L"editor", L"recent-folders", g_szRecentFolders[0],
+                     CountFilled(g_szRecentFolders, MAX_RECENT_FOLDERS), MAX_PATH);
 }
 
 void SaveRecentFilesNow()
 {
-	HKEY hKey;
+    INIFILE *ini = SettingsOpen();
 
-	RegCreateKeyEx(HKEY_CURRENT_USER, REGLOC, 0, 0, 0, KEY_WRITE, 0, &hKey, 0);
-	SaveRecentFiles(hKey);
-	RegCloseKey(hKey);
+    SaveRecentFiles(ini);
+    SettingsClose(ini, TRUE);
 }
 
 int FindRecentFile(TCHAR *szFileName)
@@ -533,10 +851,10 @@ BOOL SetExplorerContextMenu(BOOL enabled)
 }
 
 //
-// Keep saved per-colour settings available as Custom. The old registry
-// entries are read in TXC_* order and left intact when a preset is selected.
+// Keep saved per-colour settings available as Custom: settings.ini's
+// [colours], read in TXC_* order and left intact when a preset is selected.
 //
-static void LoadLegacyPalette(HKEY hKey)
+static void LoadLegacyPalette(INIFILE *ini)
 {
     static const struct
     {
@@ -563,19 +881,15 @@ static void LoadLegacyPalette(HKEY hKey)
         {_T("ChangedLine"), RGB(88, 132, 164)},
         {_T("ChangedLineBG"), MIXED_SYSCOL2(COLOR_3DFACE, COLOR_WINDOW)},
     };
-    HKEY colourKey;
 
     C_ASSERT(ARRAYSIZE(colours) == TXC_MAX_COLOURS);
     g_fHasCustomPalette = FALSE;
-
-    if (RegOpenKeyEx(hKey, _T("Colours"), 0, KEY_QUERY_VALUE, &colourKey) != ERROR_SUCCESS)
-        return;
 
     for (UINT i = 0; i < ARRAYSIZE(colours); ++i)
     {
         LONG colour;
 
-        GetSettingInt(colourKey, colours[i].name, &colour, colours[i].automatic);
+        GetSettingInt(ini, colours[i].name, &colour, colours[i].automatic);
 
         // The previous automatic outline colour predates the current default.
         if (i == TXC_CHANGEDLINE && (COLORREF)colour == RGB(202, 151, 54))
@@ -585,15 +899,11 @@ static void LoadLegacyPalette(HKEY hKey)
         if (g_legacyColours[i] != colours[i].automatic)
             g_fHasCustomPalette = TRUE;
     }
-
-    RegCloseKey(colourKey);
 }
 
 void LoadRegSettings()
 {
-    HKEY hKey = 0;
-
-    RegCreateKeyEx(HKEY_CURRENT_USER, REGLOC, 0, 0, 0, KEY_READ, 0, &hKey, 0);
+    INIFILE *hKey = SettingsOpen();
 
     GetSettingInt(hKey, _T("FontSize"), &g_nFontSize, DEFAULT_EDITOR_FONT_SIZE);
     GetSettingInt(hKey, _T("FontBold"), &g_fFontBold, FALSE);
@@ -610,26 +920,15 @@ void LoadRegSettings()
         (g_nPalette == PALETTE_CUSTOM && !g_fHasCustomPalette))
         g_nPalette = PALETTE_ADWAITA;
 
-    // Migrate the old separate values, keeping their total extra space.
-    {
-        LONG above, below;
-
-        GetSettingInt(hKey, _T("PaddingAbove"), &above, 0);
-        GetSettingInt(hKey, _T("PaddingBelow"), &below, 1);
-        above = max(0, min(above, MAX_LINE_SPACING));
-        below = max(0, min(below, MAX_LINE_SPACING));
-        GetSettingInt(hKey, _T("LineSpacing"), &g_nLineSpacing, min(above + below, MAX_LINE_SPACING));
-        if (g_nLineSpacing < 0 || g_nLineSpacing > MAX_LINE_SPACING)
-        {
-            g_nLineSpacing = 1;
-        }
-    }
+    GetSettingInt(hKey, _T("LineSpacing"), &g_nLineSpacing, 1);
+    if (g_nLineSpacing < 0 || g_nLineSpacing > MAX_LINE_SPACING)
+        g_nLineSpacing = 1;
 
     GetSettingInt(hKey, _T("SelMargin"),	 &g_fSelMargin, TRUE);
     GetSettingInt(hKey, _T("ChangeIndicators"), &g_fChangeIndicators, TRUE);
-    GetSettingInt(hKey, _T("HighlightChanges"), &g_fHighlightChanges, TRUE);
+    GetSettingInt(hKey, _T("HighlightChanges"), &g_fHighlightChanges, FALSE);
 	GetSettingInt(hKey, _T("LineNumbers"),   &g_fLineNumbers, FALSE);
-	GetSettingInt(hKey, _T("LongLines"),	 &g_fLongLines, TRUE);
+	GetSettingInt(hKey, _T("LongLines"),	 &g_fLongLines, FALSE);
 	GetSettingInt(hKey, _T("LongLineLimit"), &g_nLongLineLimit, 80);
 	GetSettingInt(hKey, _T("SaveOnExit"),	 &g_fSaveOnExit, TRUE);
 	GetSettingInt(hKey, _T("HLCurLine"),	 &g_nHLCurLine, FALSE);
@@ -656,16 +955,13 @@ void LoadRegSettings()
     GetSettingInt(hKey, _T("RememberFolder"), &g_fRememberFolder, FALSE);
     GetSettingStr(hKey, _T("SidebarFolder"), g_szSidebarFolder, MAX_PATH, _T(""));
 	LoadRecentFiles(hKey);
-	
-    RegCloseKey(hKey);
+
+    SettingsClose(hKey, FALSE);
 }
 
 void SaveRegSettings()
 {
-    HKEY hKey;
-
-    if (RegCreateKeyEx(HKEY_CURRENT_USER, REGLOC, 0, 0, 0, KEY_WRITE, 0, &hKey, 0) != ERROR_SUCCESS)
-        return;
+    INIFILE *hKey = SettingsOpen();
 
     WriteSettingInt(hKey, _T("AppearanceStyle"), g_nAppearanceStyle);
     WriteSettingInt(hKey, _T("Palette"), g_nPalette);
@@ -702,7 +998,7 @@ void SaveRegSettings()
     WriteSettingInt(hKey, _T("SidebarHidden"), g_fSidebarHidden);
     SaveRecentFiles(hKey);
 
-    RegCloseKey(hKey);
+    SettingsClose(hKey, TRUE);
 }
 
 static HFONT g_hFallbackFonts[3];
@@ -776,18 +1072,15 @@ void DeleteRuntimeFonts()
 
 static BOOL UseDarkEditorStyle(LONG style)
 {
-    HKEY key;
-    LONG light = TRUE;
+    DWORD light = TRUE;
+    DWORD size  = sizeof(light);
 
     if (style != STYLE_SYSTEM)
         return style == STYLE_DARK;
 
-    if (RegOpenKeyEx(HKEY_CURRENT_USER, _T("Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize"),
-                     0, KEY_QUERY_VALUE, &key) == ERROR_SUCCESS)
-    {
-        GetSettingInt(key, _T("AppsUseLightTheme"), &light, TRUE);
-        RegCloseKey(key);
-    }
+    // Windows' own light or dark setting for apps
+    RegGetValue(HKEY_CURRENT_USER, _T("Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize"),
+                _T("AppsUseLightTheme"), RRF_RT_REG_DWORD, 0, &light, &size);
 
     return !light;
 }
@@ -1078,6 +1371,7 @@ void ShowOptions(HWND hwndParent)
         g_nFilterContext    = options.nFilterContext;
         memcpy(g_szFontName, options.szFontName, sizeof(options.szFontName));
         ApplyRegSettings();
+        SaveRegSettings();
         SendMessage(hwndParent, WM_SIZE, 0, 0);
     }
 

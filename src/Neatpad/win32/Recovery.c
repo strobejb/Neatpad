@@ -38,19 +38,26 @@ static BOOL RecoveryRoot(TCHAR *out)
 
     return RecoveryTestRoot(out);
 #else
-    TCHAR local[MAX_PATH], app[MAX_PATH];
+    TCHAR old[MAX_PATH];
 
-    if (FAILED(SHGetFolderPath(0, CSIDL_LOCAL_APPDATA | CSIDL_FLAG_CREATE, 0, 0, local)))
+    // as the GTK app's ~/.local/state/catch22/neatpad/recovery
+    if (!AppDataFolder(out, _T(""), TRUE) || lstrlen(out) + 10 >= MAX_PATH)
         return FALSE;
 
-    if (!RecoveryPath(app, local, _T("Neatpad")))
-        return FALSE;
+    lstrcat(out, _T("\\recovery"));
 
-    if (!CreateDirectory(app, 0) && GetLastError() != ERROR_ALREADY_EXISTS)
-        return FALSE;
+    // once: what Neatpad kept in %LOCALAPPDATA%\\Neatpad\\Recovery before
+    if (GetFileAttributes(out) == INVALID_FILE_ATTRIBUTES &&
+        SUCCEEDED(SHGetFolderPath(0, CSIDL_LOCAL_APPDATA, 0, 0, old)) && lstrlen(old) + 20 < MAX_PATH)
+    {
+        lstrcat(old, _T("\\Neatpad\\Recovery"));
 
-    if (!RecoveryPath(out, app, _T("Recovery")))
-        return FALSE;
+        if (MoveFile(old, out))
+        {
+            *_tcsrchr(old, '\\') = 0;
+            RemoveDirectory(old);
+        }
+    }
 
     return CreateDirectory(out, 0) || GetLastError() == ERROR_ALREADY_EXISTS;
 #endif
