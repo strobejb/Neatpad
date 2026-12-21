@@ -383,7 +383,10 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
     ones over 32 MB, at most 2000 matches. Both list what `.gitignore` leaves out last and dimmed, Find in Files under a heading of
     its own, rather than hiding it. They apply `.gitignore`s as git does: each in its folder, those of the
     repository the folder is in above it, and in a repository inside it (a folder with `.git`) only its own. Settings keep the folder, its width and
-    whether it's shown, for the next start.
+    whether it's shown, for the next start, with Preferences' Remember Last Folder (off at first, as Win32's); only
+    a plain start's window or a file's keeps its folder for that, not a new window's. The last five folders opened
+    in the panel are listed under Open Folder in the recent files (`recent-folders`, as Win32's), and Clear clears
+    them too.
   - **Done:** CMake installs the app: `neatpad`, its desktop entry, its AppStream data
     (`net.catch22.Neatpad.metainfo.xml`, in `src/Neatpad/gtk`) and its icon. ctest checks the entry and the
     AppStream data where `desktop-file-validate` and `appstreamcli` are installed.
@@ -428,11 +431,11 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
   settings.ini. `FileSearch` is built into the Win32 app, with UTF-8 path helpers (`Utf8.c`), for Go to File and
   Find in Files. A folder opens in a new Neatpad (Ctrl+click, Ctrl+Enter, or Open in New Window in its menu), an
   empty document with that folder in its panel: `Neatpad.exe -folder <path>`, which, as `-new`, doesn't restore
-  the last session; Ctrl+click on a file is `-folder <path> <file>`, the file beside the same folder. Unlike the GTK
+  the last session; Ctrl+click on a file is `-folder <path> <file>`, the file beside the same folder. As in the GTK
   app, a plain start shows no folder unless Options' Remember Last Folder is on (it's off at first); only a plain
   start's window or a file's keeps its folder for that, not a `-new` or `-folder` one. File > Recent lists the
   last five folders opened in the panel above the files (with a folder icon, each opening in the panel), and Clear clears
-  both; the GTK app has no recent folders yet.
+  both.
 - **Done:** overlay scrollbars on Win32, as GNOME's: OverScroll, in the manner of Cool Scrollbars
   (`src/Neatpad/win32/chrome/OverScroll.md` is the API), the Win32 scrollbar calls prefixed `OverSB_`. A bar is a child window over the
   content, a thin thumb as it scrolls that fades once it stops, wide with a track as the pointer nears it, in any

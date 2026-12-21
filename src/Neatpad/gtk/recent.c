@@ -5,7 +5,8 @@
 //	MODULE:		recent.c
 //
 //	PURPOSE:	Recent files: GNOME's list, as the Open button's popover shows
-//				them, with unsaved documents to restore or discard
+//				them, with unsaved documents to restore or discard, and the
+//				recent folders (settings.ini's, as Win32's) above them
 //
 #include "editor.h"
 
@@ -57,9 +58,12 @@ GList *recent_files(void)
     return g_list_sort(files, newest_first);
 }
 
-// Clear Recent Files, as Win32's Recent > Clear: the files leave GNOME's list
+// Clear Recent Files, as Win32's Recent > Clear: the files leave GNOME's list,
+// and the recent folders go
 static void clear_recent(void)
 {
+    clear_recent_folders();
+
     GList *files = recent_files();
 
     for (GList *i = files; i; i = i->next)
@@ -80,6 +84,17 @@ void on_recent_activated(GtkListBox *list, GtkListBoxRow *row, gpointer data)
     {
         gtk_popover_popdown(GTK_POPOVER(editor->recent_popover));
         gtk_widget_activate_action(GTK_WIDGET(editor->window), "win.open-folder", 0);
+        return;
+    }
+
+    // a recent folder: in this window's panel
+    if (g_object_get_data(G_OBJECT(row), "folder"))
+    {
+        GFile *folder = g_file_new_for_path(g_object_get_data(G_OBJECT(row), "folder"));
+
+        gtk_popover_popdown(GTK_POPOVER(editor->recent_popover));
+        open_folder(editor, folder);
+        g_object_unref(folder);
         return;
     }
 
@@ -238,14 +253,45 @@ static GtkWidget *open_folder_row(void)
     return row;
 }
 
+// A recent folder: its icon, its name over where it is, as Win32's Recent
+// shows it with the folder panel's icon
+static GtkWidget *folder_row(const char *path)
+{
+    GFile     *file  = g_file_new_for_path(path);
+    char      *name  = g_filename_display_basename(path);
+    char      *where = display_path(file);
+    GtkWidget *row   = list_row(name, where, 0);
+    GtkWidget *box   = gtk_list_box_row_get_child(GTK_LIST_BOX_ROW(row));
+
+    gtk_box_prepend(GTK_BOX(box), gtk_image_new_from_icon_name("folder-symbolic"));
+    gtk_widget_set_visible(g_object_get_data(G_OBJECT(row), "remove"), FALSE);
+    g_object_set_data_full(G_OBJECT(row), "folder", g_strdup(path), g_free);
+
+    g_free(where);
+    g_free(name);
+    g_object_unref(file);
+    return row;
+}
+
 void update_recent(Editor *editor)
 {
-    GList     *items  = recent_files();
-    GPtrArray *stores = recovery_list();
-    int        count  = 0;
+    GList     *items   = recent_files();
+    GPtrArray *stores  = recovery_list();
+    int        count   = 0;
+    int        folders = 0;
 
     gtk_list_box_remove_all(editor->recent_list);
     gtk_list_box_append(editor->recent_list, open_folder_row());
+
+    // the recent folders, under Open Folder, those still there
+    for (char **f = settings.recent_folders; f && *f; f++)
+    {
+        if (g_file_test(*f, G_FILE_TEST_IS_DIR))
+        {
+            gtk_list_box_append(editor->recent_list, folder_row(*f));
+            folders++;
+        }
+    }
 
     // unsaved documents first, those the files below don't bring back
     for (guint i = 0; i < stores->len; i++)
@@ -272,7 +318,7 @@ void update_recent(Editor *editor)
         count++;
     }
 
-    if (count == 0 && stores->len == 0)
+    if (count == 0 && folders == 0 && stores->len == 0)
     {
         GtkWidget *row   = gtk_list_box_row_new();
         GtkWidget *label = gtk_label_new("No Recent Files");
@@ -284,7 +330,7 @@ void update_recent(Editor *editor)
         gtk_list_box_row_set_activatable(GTK_LIST_BOX_ROW(row), FALSE);
         gtk_list_box_append(editor->recent_list, row);
     }
-    else if (count > 0)
+    else if (count > 0 || folders > 0)
     {
         GtkWidget *row   = gtk_list_box_row_new();
         GtkWidget *label = gtk_label_new("Clear Recent Files");

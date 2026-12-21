@@ -324,10 +324,16 @@ static void action_close(GSimpleAction *action, GVariant *parameter, gpointer da
 //
 //	A folder's files, in a panel beside the text: none until Open Folder,
 //	then shown and hidden with F9. Settings remember the last folder, to come
-//	back as Neatpad starts.
+//	back as Neatpad starts (with Remember Last Folder), and the recent folders.
 //
 void set_folder(Editor *editor, GFile *folder, gboolean shown)
 {
+    char *path = folder ? g_file_get_path(folder) : 0;
+
+    if (path)
+        add_recent_folder(path);
+
+    g_free(path);
     sidebar_set_folder(editor->sidebar, folder);
     gtk_widget_set_visible(editor->folder_button, folder != 0);
     g_simple_action_set_enabled(window_action(editor, "show-folder"), folder != 0);
@@ -337,9 +343,15 @@ void set_folder(Editor *editor, GFile *folder, gboolean shown)
     gtk_widget_set_visible(sidebar_widget(editor->sidebar), folder && shown);
 }
 
-static void remember_folder(GFile *folder)
+// Only a window that keeps its folder remembers it for the next start
+static void remember_folder(Editor *editor, GFile *folder)
 {
-    char *path = folder ? g_file_get_path(folder) : 0;
+    char *path;
+
+    if (!editor->keeps_folder)
+        return;
+
+    path = folder ? g_file_get_path(folder) : 0;
 
     g_free(settings.folder);
     settings.folder = g_strdup(path ? path : "");
@@ -357,7 +369,7 @@ static void on_folder_shown(GObject *panel, GParamSpec *spec, gpointer data)
 
     g_simple_action_set_state(window_action(editor, "show-folder"), g_variant_new_boolean(shown));
 
-    if (sidebar_get_folder(editor->sidebar) && settings.show_folder != shown)
+    if (editor->keeps_folder && sidebar_get_folder(editor->sidebar) && settings.show_folder != shown)
     {
         settings.show_folder = shown;
         save_settings();
@@ -429,6 +441,13 @@ static void on_folder_width(GObject *paned, GParamSpec *spec, gpointer data)
     editor->width_idle = g_timeout_add(500, save_folder_width, editor);
 }
 
+// A folder opened in the panel: Open Folder, or a recent folder
+void open_folder(Editor *editor, GFile *folder)
+{
+    set_folder(editor, folder, TRUE);
+    remember_folder(editor, folder);
+}
+
 static void on_folder_chosen(GObject *source, GAsyncResult *result, gpointer data)
 {
     Pending *pending = data;
@@ -436,8 +455,7 @@ static void on_folder_chosen(GObject *source, GAsyncResult *result, gpointer dat
 
     if (folder)
     {
-        set_folder(editor_of(pending->window), folder, TRUE);
-        remember_folder(folder);
+        open_folder(editor_of(pending->window), folder);
         g_object_unref(folder);
     }
 
@@ -506,7 +524,7 @@ static void on_sidebar_open(GFile *file, gboolean new_window, gpointer data)
 static void on_sidebar_close(gpointer data)
 {
     set_folder(data, 0, FALSE);
-    remember_folder(0);
+    remember_folder(data, 0);
 }
 
 static const GActionEntry window_actions[] = {

@@ -175,8 +175,11 @@ static void open_last(Editor *editor)
         }
     }
 
-    // and the folder beside it
-    if (*settings.folder && g_file_test(settings.folder, G_FILE_TEST_IS_DIR))
+    // and the folder beside it, with Remember Last Folder: this window's folder
+    // is the next start's
+    editor->keeps_folder = TRUE;
+
+    if (settings.remember_folder && *settings.folder && g_file_test(settings.folder, G_FILE_TEST_IS_DIR))
     {
         GFile *folder = g_file_new_for_path(settings.folder);
 
@@ -208,8 +211,17 @@ static void on_open(GApplication *app, GFile **files, int count, const char *hin
 
     started = TRUE;
 
+    // a file's window keeps its folder for the next start, as a plain start's
     for (int i = 0; i < count; i++)
+    {
+        GtkWindow *window;
+
         present_file(GTK_APPLICATION(app), files[i]);
+        window = window_of(GTK_APPLICATION(app), files[i]);
+
+        if (window)
+            editor_of(window)->keeps_folder = TRUE;
+    }
 }
 
 static void on_shutdown(GApplication *app, gpointer data)

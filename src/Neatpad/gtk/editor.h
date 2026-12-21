@@ -90,6 +90,8 @@ typedef struct
     Sidebar         *sidebar;
     GtkWidget       *folder_button; // shows and hides it, once there's a folder
     guint            width_idle;    // saves the panel's width, once it's dragged
+    gboolean         keeps_folder;  // its folder is the next start's: a plain start's
+                                    // window or a file's, not a new window's, as Win32's
 } Editor;
 
 // What the banner below the header bar says, as Win32 Neatpad's notification bar
@@ -145,6 +147,7 @@ char      *display_path(GFile *file);
 char      *display_folder(GFile *file);
 void       update_title(Editor *editor);
 void       set_folder(Editor *editor, GFile *folder, gboolean shown);
+void       open_folder(Editor *editor, GFile *folder); // shown, and remembered
 GtkWindow *editor_window_new(GtkApplication *app, GFile *file);
 
 // Opening, saving and closing (files.c)
