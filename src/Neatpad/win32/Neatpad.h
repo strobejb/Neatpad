@@ -101,6 +101,7 @@ void SaveRegSettings();
 void DeleteRuntimeFonts();
 void AddRecentFile(TCHAR *szFileName);
 BOOL OpenRecentFile(HWND hwnd, UINT nCommandId);
+BOOL OpenRecentStore(HWND hwnd, UINT nCommandId);
 BOOL OpenPreviousFile(HWND hwnd);
 void ClearRecentFiles();
 void UpdateRecentMenu(HMENU hMenu);
@@ -149,6 +150,22 @@ BOOL RecoveryBeforeSave(void);
 BOOL RecoveryClose(void);
 void RecoveryShutdown(void);
 BOOL RecoveryRestore(HWND hwnd);
+
+// An unsaved document kept: its store, and the file it's for ("" untitled)
+#define RECOVERY_LIST_MAX 64
+
+typedef struct
+{
+    TCHAR    directory[MAX_PATH];
+    TCHAR    filename[MAX_PATH];
+    FILETIME time;
+    BOOL     named; // its file could be read from the store
+} RECOVERYSTORE;
+
+int  RecoveryList(RECOVERYSTORE *stores, int max);
+BOOL RecoveryStoreFor(const TCHAR *filename, TCHAR *directory);
+BOOL RecoveryRestoreStore(HWND hwnd, const TCHAR *directory);
+BOOL RecoveryDiscardStore(const TCHAR *directory);
 void RecoveryRevert(HWND hwnd);
 
 //
@@ -310,6 +327,7 @@ int                SidebarFileIcon(const TCHAR *name);
 #define NOTIFY_RECOVERY_ORIGINAL_CHANGED 9
 #define NOTIFY_SESSION_RESTORED 10
 #define NOTIFY_SESSION_RESTORED_UNTITLED 11
+#define NOTIFY_RECOVERY_DISCARDED 12 // a file's kept changes, made to it as it was
 
     HWND CreateNotifyBar(HWND hwndParent);
     void ShowNotifyBar(UINT nNotice);

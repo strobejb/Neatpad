@@ -609,9 +609,22 @@ BOOL NeatpadOpenFile(HWND hwnd, TCHAR *szFile)
 	TCHAR *name;
 	TCHAR szOldFileName[MAX_PATH];
 	TCHAR szOldFileTitle[MAX_PATH];
+	TCHAR szFull[MAX_PATH];
+	TCHAR szStore[MAX_PATH];
+	BOOL  fKept;
 
 	lstrcpy(szOldFileName, g_szFileName);
 	lstrcpy(szOldFileTitle, g_szFileTitle);
+
+	// its unsaved changes come back as it opens, however it's opened, as the GTK app's
+	if(GetFullPathName(szFile, MAX_PATH, szFull, 0) == 0)
+		lstrcpyn(szFull, szFile, MAX_PATH);
+
+	fKept = RecoveryStoreFor(szFull, szStore);
+
+	// the file's gone, but its changes can still be restored
+	if(fKept && GetFileAttributes(szFull) == INVALID_FILE_ATTRIBUTES && RecoveryRestoreStore(hwnd, szStore))
+		return TRUE;
 
 	_tcscpy(g_szFileName, szFile);
 
@@ -619,7 +632,14 @@ BOOL NeatpadOpenFile(HWND hwnd, TCHAR *szFile)
 	_tcscpy(g_szFileTitle, name ? name+1 : szFile);
 
 	if(DoOpenFile(hwnd, g_szFileName, g_szFileTitle))
+	{
+		// the changes were made to the file as it was, and it's changed since:
+		// they go, so as not to be tried again
+		if(fKept && !RecoveryRestoreStore(hwnd, szStore) && RecoveryDiscardStore(szStore))
+			ShowNotifyBar(NOTIFY_RECOVERY_DISCARDED);
+
 		return TRUE;
+	}
 
 	lstrcpy(g_szFileName, szOldFileName);
 	lstrcpy(g_szFileTitle, szOldFileTitle);

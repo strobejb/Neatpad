@@ -126,6 +126,8 @@
 #define IDM_PALETTE_LAST                40263
 #define IDM_DOCINFO                     40094
 #define IDM_HELP_SHORTCUTS              40095
+#define IDM_RECENTSTORE_FIRST           40096
+#define IDM_RECENTSTORE_LAST            40105
 #define IDC_NOTIFY_TEXT                 1061
 #define IDC_NOTIFY_RELOAD               1062
 #define IDC_NOTIFY_TAIL                 1063
@@ -195,7 +197,7 @@
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NEXT_RESOURCE_VALUE        169
-#define _APS_NEXT_COMMAND_VALUE         40096
+#define _APS_NEXT_COMMAND_VALUE         40106
 #define _APS_NEXT_CONTROL_VALUE         1090
 #define _APS_NEXT_SYMED_VALUE           101
 #endif

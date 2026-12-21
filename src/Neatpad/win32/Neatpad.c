@@ -638,6 +638,12 @@ UINT CommandHandler(HWND hwnd, UINT nCtrlId, UINT nCtrlCode, HWND hwndFrom)
 		return 0;
 	}
 
+	if(nCtrlId >= IDM_RECENTSTORE_FIRST && nCtrlId <= IDM_RECENTSTORE_LAST)
+	{
+		OpenRecentStore(hwnd, nCtrlId);
+		return 0;
+	}
+
 	switch(nCtrlId)
 	{
 	// Ctrl+W: this document closed, as GTK's, to an empty one, as a window keeps one

@@ -664,13 +664,90 @@ void MakeRecentMenuText(int index, TCHAR *szText, int cchText)
 	*dst = '\0';
 }
 
+//
+//	Unsaved documents kept, as the GTK app's recent list shows them: those the
+//	recent files don't bring back (untitled, or for a file not listed), above
+//	the files. Read again each time the menu opens, as other windows close.
+//
+static RECOVERYSTORE g_RecentStores[IDM_RECENTSTORE_LAST - IDM_RECENTSTORE_FIRST + 1];
+
+static int ListRecentStores(void)
+{
+    RECOVERYSTORE stores[RECOVERY_LIST_MAX];
+    int           count = RecoveryList(stores, RECOVERY_LIST_MAX);
+    int           shown = 0;
+    int           i, f;
+
+    for (i = 0; i < count && shown < ARRAYSIZE(g_RecentStores); i++)
+    {
+        BOOL listed = FALSE;
+
+        for (f = 0; f < MAX_RECENT_FILES && stores[i].filename[0] && !listed; f++)
+            listed = lstrcmpi(g_szRecentFiles[f], stores[i].filename) == 0;
+
+        if (stores[i].named && !listed)
+            g_RecentStores[shown++] = stores[i];
+    }
+
+    return shown;
+}
+
+// Its file, or Untitled, then when it was kept, as GTK's "Unsaved changes, 21 Dec, 18:05"
+static void MakeStoreMenuText(const RECOVERYSTORE *store, TCHAR *szText, int cchText)
+{
+    const TCHAR *src = store->filename[0] ? store->filename : _T("Untitled");
+    TCHAR       *dst = szText;
+    TCHAR       *end = szText + cchText - 48;
+    TCHAR        date[24], time[16];
+    SYSTEMTIME   utc, local;
+
+    while (*src && dst < end)
+    {
+        if (*src == _T('&'))
+            *dst++ = _T('&');
+
+        *dst++ = *src++;
+    }
+
+    FileTimeToSystemTime(&store->time, &utc);
+    SystemTimeToTzSpecificLocalTime(0, &utc, &local);
+    GetDateFormat(LOCALE_USER_DEFAULT, 0, &local, _T("d MMM"), date, ARRAYSIZE(date));
+    GetTimeFormat(LOCALE_USER_DEFAULT, 0, &local, _T("HH':'mm"), time, ARRAYSIZE(time));
+    wsprintf(dst, _T("\tUnsaved changes, %s, %s"), date, time);
+}
+
+// One restored in place of the document, after asking about its own changes;
+// if they can't be, the file they're for as it's saved, as the GTK app's
+BOOL OpenRecentStore(HWND hwnd, UINT nCommandId)
+{
+    int           index = nCommandId - IDM_RECENTSTORE_FIRST;
+    RECOVERYSTORE store;
+
+    if (index < 0 || index >= ARRAYSIZE(g_RecentStores) || !g_RecentStores[index].directory[0])
+        return FALSE;
+
+    store = g_RecentStores[index];
+
+    if (!QuerySaveChanges(hwnd))
+        return FALSE;
+
+    if (RecoveryRestoreStore(hwnd, store.directory))
+        return TRUE;
+
+    if (store.filename[0] && GetFileAttributes(store.filename) != INVALID_FILE_ATTRIBUTES)
+        return NeatpadOpenFile(hwnd, store.filename);
+
+    return FALSE;
+}
+
 void UpdateRecentMenu(HMENU hMenu)
 {
 	int i;
 	int count = RecentFileCount();
 	int folders;
+	int stores;
 	HMENU hRecent = FindRecentMenu(hMenu);
-	TCHAR szText[MAX_PATH + 16];
+	TCHAR szText[MAX_PATH + 64];
 
 	if(hRecent == 0)
 		return;
@@ -681,12 +758,15 @@ void UpdateRecentMenu(HMENU hMenu)
 	for (i = IDM_RECENTFOLDER_FIRST; i <= IDM_RECENTFOLDER_SEPARATOR; i++)
 		DeleteMenu(hRecent, i, MF_BYCOMMAND);
 
+	for (i = IDM_RECENTSTORE_FIRST; i <= IDM_RECENTSTORE_LAST; i++)
+		DeleteMenu(hRecent, i, MF_BYCOMMAND);
+
 	DeleteMenu(hRecent, IDM_RECENT_EMPTY, MF_BYCOMMAND);
 
 	// the folders first, then a line, then the files
 	for (folders = 0; folders < MAX_RECENT_FOLDERS && g_szRecentFolders[folders][0]; folders++)
 	{
-		MakeRecentMenuText(-folders - 1, szText, MAX_PATH + 16);
+		MakeRecentMenuText(-folders - 1, szText, MAX_PATH + 64);
 		InsertMenu(hRecent, folders, MF_BYPOSITION | MF_STRING, IDM_RECENTFOLDER_FIRST + folders, szText);
 		ChromeMenuItemIcon(hRecent, IDM_RECENTFOLDER_FIRST + folders, 0xE8B7);
 	}
@@ -694,7 +774,10 @@ void UpdateRecentMenu(HMENU hMenu)
 	if (folders)
 		InsertMenu(hRecent, folders, MF_BYPOSITION | MF_SEPARATOR, IDM_RECENTFOLDER_SEPARATOR, 0);
 
-	if(count == 0 && folders == 0)
+	ZeroMemory(g_RecentStores, sizeof(g_RecentStores));
+	stores = ListRecentStores();
+
+	if(count == 0 && folders == 0 && stores == 0)
 	{
 		InsertMenu(hRecent, 0, MF_BYPOSITION | MF_STRING | MF_GRAYED, IDM_RECENT_EMPTY, _T("(Empty)"));
 	}
@@ -702,9 +785,19 @@ void UpdateRecentMenu(HMENU hMenu)
 	{
 		int first = folders ? folders + 1 : 0;
 
+		// unsaved documents first, with an icon of their own, as files are numbered
+		for(i = 0; i < stores; i++)
+		{
+			MakeStoreMenuText(&g_RecentStores[i], szText, MAX_PATH + 64);
+			InsertMenu(hRecent, first + i, MF_BYPOSITION | MF_STRING, IDM_RECENTSTORE_FIRST + i, szText);
+			ChromeMenuItemIcon(hRecent, IDM_RECENTSTORE_FIRST + i, 0xE70F);
+		}
+
+		first += stores;
+
 		for(i = 0; i < count; i++)
 		{
-			MakeRecentMenuText(i, szText, MAX_PATH + 16);
+			MakeRecentMenuText(i, szText, MAX_PATH + 64);
 			InsertMenu(hRecent, first + i, MF_BYPOSITION | MF_STRING, IDM_RECENT_FIRST + i, szText);
 		}
 	}

@@ -26,6 +26,10 @@ BOOL	 InitTextView();
 HWND	 CreateTextView(HWND hwndParent);
 COLORREF RealizeColour(COLORREF col);
 
+// The file a recovery store's state is for, without loading it: "" for an
+// untitled document. FALSE if the state can't be read.
+BOOL	 TextViewStateFilename(const TCHAR *directory, TCHAR *filename, int cchFilename);
+
 
 //
 //	TextView Window Messages defined here

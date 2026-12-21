@@ -284,6 +284,10 @@ void ShowNotifyBar(UINT nNotice)
         SetDlgItemText(g_hwndNotifyBar, IDC_NOTIFY_TEXT,
                        _T("Recovery data could not be opened. It has been kept for recovery."));
         break;
+    case NOTIFY_RECOVERY_DISCARDED:
+        SetDlgItemText(g_hwndNotifyBar, IDC_NOTIFY_TEXT,
+                       _T("The unsaved changes could not be restored, as the file has changed. The saved file is shown."));
+        break;
     case NOTIFY_CHANGED:
 		SetDlgItemText(g_hwndNotifyBar, IDC_NOTIFY_TEXT, _T("This file has been changed by another program."));
 		break;

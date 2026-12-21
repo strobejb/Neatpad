@@ -672,3 +672,17 @@ extern "C" COLORREF RealizeColour(COLORREF col)
 
     return result;
 }
+
+//
+//	The file a recovery store is for, for the application's recent files (TextView.h)
+//
+extern "C" BOOL TextViewStateFilename(const TCHAR *directory, TCHAR *filename, int cchFilename)
+{
+    std::basic_string<seqfilechar> name;
+
+    if (cchFilename < 1 || !TextView::StateFilename(directory, name) || name.size() >= (size_t)cchFilename)
+        return FALSE;
+
+    lstrcpyn(filename, name.c_str(), cchFilename);
+    return TRUE;
+}

@@ -435,7 +435,11 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
   app, a plain start shows no folder unless Preferences' Remember Last Folder is on (it's off at first); only a plain
   start's window or a file's keeps its folder for that, not a `-new` or `-folder` one. File > Recent lists the
   last five folders opened in the panel above the files (with a folder icon, each opening in the panel), and Clear clears
-  both.
+  both. As in the GTK app, the unsaved documents kept that the recent files don't bring back (untitled, or for a
+  file not listed) head the files, each with a pencil icon, its file (or Untitled) and when it was kept; picking
+  one asks about the window's own changes, then restores it. A file's kept changes come back as it opens, however
+  it's opened; if the file has changed since, they're discarded and the notification bar says so. Win32's menu
+  has no button to discard one: it's restored, then File > Discard Changes.
 - **Done:** overlay scrollbars on Win32, as GNOME's: OverScroll, in the manner of Cool Scrollbars
   (`src/Neatpad/win32/chrome/OverScroll.md` is the API), the Win32 scrollbar calls prefixed `OverSB_`. A bar is a child window over the
   content, a thin thumb as it scrolls that fades once it stops, wide with a track as the pointer nears it, in any

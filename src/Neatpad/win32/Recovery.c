@@ -90,15 +90,13 @@ static BOOL RemoveMarker(const TCHAR *name)
     return DeleteFile(path) || GetLastError() == ERROR_FILE_NOT_FOUND;
 }
 
-static BOOL WriteMarker(const TCHAR *name)
+static BOOL WriteMarkerIn(const TCHAR *directory, const TCHAR *name)
 {
     TCHAR  path[MAX_PATH];
     HANDLE file;
     BOOL   ok;
 
-    if (!store[0])
-        return TRUE;
-    if (!RecoveryPath(path, store, name))
+    if (!RecoveryPath(path, directory, name))
         return FALSE;
 
     file = CreateFile(path, GENERIC_WRITE, FILE_SHARE_READ, 0, CREATE_ALWAYS,
@@ -110,6 +108,11 @@ static BOOL WriteMarker(const TCHAR *name)
     ok = FlushFileBuffers(file);
     CloseHandle(file);
     return ok;
+}
+
+static BOOL WriteMarker(const TCHAR *name)
+{
+    return !store[0] || WriteMarkerIn(store, name);
 }
 
 // Called after the view has released its backing files. Never recurse or
@@ -312,126 +315,176 @@ void RecoveryTick(void)
     }
 }
 
-typedef struct
-{
-    TCHAR    directory[MAX_PATH];
-    FILETIME time;
-} RECOVERYCANDIDATE;
-
 static int __cdecl NewestFirst(const void *a, const void *b)
 {
-    return -CompareFileTime(&((const RECOVERYCANDIDATE *)a)->time, &((const RECOVERYCANDIDATE *)b)->time);
+    return -CompareFileTime(&((const RECOVERYSTORE *)a)->time, &((const RECOVERYSTORE *)b)->time);
 }
 
-BOOL RecoveryRestore(HWND hwnd)
+// The unsaved documents kept, newest first: those no window has, with
+// something to restore. A store whose file can't be read has named FALSE.
+int RecoveryList(RECOVERYSTORE *stores, int max)
 {
-    TCHAR                     root[MAX_PATH], pattern[MAX_PATH], directory[MAX_PATH], path[MAX_PATH];
-    RECOVERYCANDIDATE        *items = NULL;
-    size_t                    count = 0, capacity = 0, i;
+    TCHAR                     root[MAX_PATH], pattern[MAX_PATH], path[MAX_PATH];
     WIN32_FIND_DATA           data;
-    WIN32_FILE_ATTRIBUTE_DATA manifest;
-    HANDLE                    find, file;
-    BOOL                      failed = FALSE, originalUnavailable = FALSE, restored = FALSE;
+    WIN32_FILE_ATTRIBUTE_DATA state;
+    HANDLE                    find, lock;
+    int                       count = 0;
 
     if (!RecoveryRoot(root) || !RecoveryPath(pattern, root, _T("*")))
-        return FALSE;
+        return 0;
 
     find = FindFirstFile(pattern, &data);
 
     if (find == INVALID_HANDLE_VALUE)
-        return FALSE;
+        return 0;
 
     do
     {
+        RECOVERYSTORE *item = &stores[count];
+
         if (!(data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) ||
             (data.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) || data.cFileName[0] != _T('{'))
             continue;
 
-        if (!RecoveryPath(directory, root, data.cFileName) || HasMarker(directory, _T("clean")) ||
-            !RecoveryPath(path, directory, _T("state.bin")) ||
-            !GetFileAttributesEx(path, GetFileExInfoStandard, &manifest))
+        if (!RecoveryPath(item->directory, root, data.cFileName) || HasMarker(item->directory, _T("clean")) ||
+            !RecoveryPath(path, item->directory, _T("state.bin")) ||
+            !GetFileAttributesEx(path, GetFileExInfoStandard, &state))
             continue;
 
-        if (count == capacity)
-        {
-            size_t             next = capacity ? capacity * 2 : 8;
-            RECOVERYCANDIDATE *grown;
+        // a window has it
+        if ((lock = LockStore(item->directory)) == INVALID_HANDLE_VALUE)
+            continue;
 
-            if (next <= capacity || next > SIZE_MAX / sizeof(*items))
-            {
-                failed = TRUE;
-                break;
-            }
+        CloseHandle(lock);
+        item->time  = state.ftLastWriteTime;
+        item->named = TextViewStateFilename(item->directory, item->filename, MAX_PATH);
 
-            grown = items ? HeapReAlloc(GetProcessHeap(), 0, items, next * sizeof(*items))
-                          : HeapAlloc(GetProcessHeap(), 0, next * sizeof(*items));
+        if (!item->named)
+            item->filename[0] = 0;
 
-            if (!grown)
-            {
-                failed = TRUE;
-                break;
-            }
-
-            items    = grown;
-            capacity = next;
-        }
-
-        lstrcpy(items[count].directory, directory);
-        items[count++].time = manifest.ftLastWriteTime;
-    } while (FindNextFile(find, &data));
+        count++;
+    } while (count < max && FindNextFile(find, &data));
 
     FindClose(find);
 
     if (count > 1)
-        qsort(items, count, sizeof(*items), NewestFirst);
+        qsort(stores, count, sizeof(*stores), NewestFirst);
 
-    for (i = 0; i < count; ++i)
+    return count;
+}
+
+// The kept changes for a file, if there are any
+BOOL RecoveryStoreFor(const TCHAR *filename, TCHAR *directory)
+{
+    RECOVERYSTORE stores[RECOVERY_LIST_MAX];
+    int           count = RecoveryList(stores, RECOVERY_LIST_MAX);
+    int           i;
+
+    for (i = 0; i < count; i++)
     {
-        TEXTVIEWRECOVERY state = {0};
-        BOOL             session;
-
-        file = LockStore(items[i].directory);
-
-        if (file == INVALID_HANDLE_VALUE)
-            continue;
-
-        if (HasMarker(items[i].directory, _T("clean")))
+        if (stores[i].named && stores[i].filename[0] && lstrcmpi(stores[i].filename, filename) == 0)
         {
-            CloseHandle(file);
-            continue;
+            lstrcpy(directory, stores[i].directory);
+            return TRUE;
         }
-
-        session         = HasMarker(items[i].directory, _T("session"));
-        state.directory = items[i].directory;
-
-        if (TextView_LoadState(g_hwndTextView, &state))
-        {
-            lstrcpy(store, items[i].directory);
-            lease = file;
-            RemoveMarker(_T("session"));
-            written   = revision;
-            attempted = GetTickCount64();
-            ShowRecoveredFile(hwnd, state.filename);
-
-            if (session)
-                ShowNotifyBar(state.filename[0] ? NOTIFY_SESSION_RESTORED : NOTIFY_SESSION_RESTORED_UNTITLED);
-
-            restored = TRUE;
-            break;
-        }
-
-        CloseHandle(file);
-        failed              = TRUE;
-        originalUnavailable = originalUnavailable || state.originalUnavailable;
     }
 
-    if (items)
-        HeapFree(GetProcessHeap(), 0, items);
+    return FALSE;
+}
 
-    if (!restored && failed)
+// A store's changes, in place of the window's document, whose own store goes:
+// 1 if they're restored, 0 if a window has it or it was saved since, -1 if
+// it can't be read (or the file it was made from has changed)
+static int RestoreStore(HWND hwnd, const TCHAR *directory, BOOL *originalUnavailable)
+{
+    TEXTVIEWRECOVERY state = {0};
+    TCHAR            restored[MAX_PATH];
+    HANDLE           file = LockStore(directory);
+    BOOL             session;
+
+    if (file == INVALID_HANDLE_VALUE)
+        return 0;
+
+    if (HasMarker(directory, _T("clean")))
+    {
+        CloseHandle(file);
+        return 0;
+    }
+
+    lstrcpy(restored, directory);
+    session         = HasMarker(restored, _T("session"));
+    state.directory = restored;
+
+    if (!TextView_LoadState(g_hwndTextView, &state))
+    {
+        CloseHandle(file);
+        *originalUnavailable = *originalUnavailable || state.originalUnavailable;
+        return -1;
+    }
+
+    RecoveryReset();
+    lstrcpy(store, restored);
+    lease = file;
+    RemoveMarker(_T("session"));
+    written   = revision;
+    attempted = GetTickCount64();
+    ShowRecoveredFile(hwnd, state.filename);
+
+    if (session)
+        ShowNotifyBar(state.filename[0] ? NOTIFY_SESSION_RESTORED : NOTIFY_SESSION_RESTORED_UNTITLED);
+
+    return 1;
+}
+
+// As Neatpad starts: the newest unsaved document kept
+BOOL RecoveryRestore(HWND hwnd)
+{
+    RECOVERYSTORE stores[RECOVERY_LIST_MAX];
+    int           count  = RecoveryList(stores, RECOVERY_LIST_MAX);
+    BOOL          failed = FALSE, originalUnavailable = FALSE;
+    int           i;
+
+    for (i = 0; i < count; i++)
+    {
+        int result = RestoreStore(hwnd, stores[i].directory, &originalUnavailable);
+
+        if (result > 0)
+            return TRUE;
+
+        failed = failed || result < 0;
+    }
+
+    if (failed)
         ShowNotifyBar(originalUnavailable ? NOTIFY_RECOVERY_ORIGINAL_CHANGED : NOTIFY_RECOVERY_READ_FAILED);
 
-    return restored;
+    return FALSE;
+}
+
+// One store's changes, from File > Recent or as its file opens. FALSE, with the
+// notification bar saying why, if they can't be restored.
+BOOL RecoveryRestoreStore(HWND hwnd, const TCHAR *directory)
+{
+    BOOL originalUnavailable = FALSE;
+    int  result              = RestoreStore(hwnd, directory, &originalUnavailable);
+
+    if (result < 0)
+        ShowNotifyBar(originalUnavailable ? NOTIFY_RECOVERY_ORIGINAL_CHANGED : NOTIFY_RECOVERY_READ_FAILED);
+
+    return result > 0;
+}
+
+// A store's changes thrown away, as they can't be used: its file has changed
+BOOL RecoveryDiscardStore(const TCHAR *directory)
+{
+    HANDLE file = LockStore(directory);
+
+    if (file == INVALID_HANDLE_VALUE)
+        return FALSE;
+
+    WriteMarkerIn(directory, _T("clean"));
+    CloseHandle(file);
+    RemoveStore(directory);
+    return TRUE;
 }
 
 void RecoveryRevert(HWND hwnd)
