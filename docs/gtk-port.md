@@ -477,6 +477,11 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
   their own with a back button. It's a dialog of real controls (statics in the palette's colours, owner-drawn
   buttons for the rows, over painted cards), so Tab, Enter, Escape and screen readers work; without the chrome it
   takes the system's colours. The old `IDD_ABOUT` is gone.
+- **Done:** Help > Keyboard Shortcuts on Win32 (`Shortcuts.c`, Ctrl+?), as the GTK app's `shortcuts-dialog.ui`:
+  its sections in its order, each a heading over a card of rows, the keys as keycaps, only what Win32 has and in
+  its own keys. The rows come from one table, and are static controls named for their action and keys, so screen
+  readers read them. The view scrolls with an overlay bar when it's taller than 80% of the screen; it doesn't
+  depend on the dialog, so it can move into Options once Options is restyled.
 - **Next:** Perhaps a COPR spec for Fedora, from the same install rules. Smaller
   gaps, as wanted: input-method preedit.
 

@@ -99,6 +99,9 @@
     <ClCompile Include="StatusMenus.c">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="Shortcuts.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="Sidebar.c">
       <Filter>Source Files</Filter>
     </ClCompile>

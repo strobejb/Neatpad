@@ -105,6 +105,7 @@ BEGIN
     END
     POPUP "&Help"
     BEGIN
+        MENUITEM "&Keyboard Shortcuts\tCtrl+?", IDM_HELP_SHORTCUTS
         MENUITEM "&About Neatpad",              IDM_HELP_ABOUT
     END
     MENUITEM "&Info",                       IDM_DOCINFO, HELP
@@ -199,6 +200,7 @@ BEGIN
     "W",            IDM_FILE_CLOSE,         VIRTKEY, CONTROL, NOINVERT
     "Q",            IDM_FILE_EXIT,          VIRTKEY, CONTROL, NOINVERT
     VK_OEM_COMMA,   IDM_VIEW_OPTIONS,       VIRTKEY, CONTROL, NOINVERT
+    VK_OEM_2,       IDM_HELP_SHORTCUTS,     VIRTKEY, SHIFT, CONTROL, NOINVERT
     "V",            IDM_EDIT_PASTE,         VIRTKEY, CONTROL, NOINVERT
     "X",            IDM_EDIT_CUT,           VIRTKEY, CONTROL, NOINVERT
     VK_OEM_PLUS,    ID_ZOOM_ZOOMIN,         VIRTKEY, CONTROL, NOINVERT
@@ -581,6 +583,7 @@ BEGIN
     IDM_FILE_OPEN           "Opens an existing document"
     IDM_FILE_EXIT           "Quits the application; prompts to save the document"
     IDM_HELP_ABOUT          "Display program information"
+    IDM_HELP_SHORTCUTS      "Show the keyboard shortcuts"
     IDM_VIEW_LINENUMBERS    "Displays line-numbers in the document margin"
     IDM_VIEW_LONGLINES      "Highlight characters which extend past the long-line limit"
     IDM_VIEW_SAVENOW        "Save program settings now"

@@ -182,6 +182,7 @@
     <ClCompile Include="FindInFiles.c" />
     <ClCompile Include="StatusMenus.c" />
     <ClCompile Include="SearchBar.c" />
+    <ClCompile Include="Shortcuts.c" />
     <ClCompile Include="Sidebar.c" />
     <ClCompile Include="SidebarIcons.c" />
     <ClCompile Include="Syntax.c" />

@@ -263,6 +263,11 @@ UINT TrackPaneMenu(HWND hwnd, HMENU menu, int part);
 void ShowAboutDlg(HWND hwndParent);
 
 //
+//	Shortcuts.c functions: Help > Keyboard Shortcuts, as GNOME's
+//
+void ShowShortcutsDlg(HWND hwndParent);
+
+//
 //	InfoWindow.c functions: the document's information, from the menu bar's (i)
 //
 void ShowInfoWindow(HWND hwndMain);
