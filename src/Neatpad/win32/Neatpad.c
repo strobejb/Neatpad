@@ -1265,6 +1265,7 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPrev, LPSTR lpCmdLine, int iShowC
 	HACCEL		hAccel;
 	//TCHAR		*pszCmdlineFile = 0;
 	TCHAR		arg[MAX_PATH];
+	TCHAR		folder[MAX_PATH] = _T("");
 	BOOL		fNewDocument = FALSE;
 
 	//
@@ -1281,6 +1282,15 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPrev, LPSTR lpCmdLine, int iShowC
         if (lstrcmpi(arg, _T("-new")) == 0)
         {
             fNewDocument = TRUE;
+        }
+        // a folder's New Window: an empty document, the folder in the panel
+        else if (lstrcmpi(arg, _T("-folder")) == 0)
+        {
+            pszCmdline   = GetArg(pszCmdline, arg, MAX_PATH);
+            fNewDocument = TRUE;
+
+            if (arg[0] && GetFullPathName(arg, MAX_PATH, folder, 0) == 0)
+                folder[0] = 0;
         }
         // image-file-execute-options
         else if (lstrcmpi(arg, _T("-ifeo")) == 0)
@@ -1305,6 +1315,13 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPrev, LPSTR lpCmdLine, int iShowC
 	InitTextView();
 
 	LoadRegSettings();
+
+	// the folder given, shown, in place of the last one
+	if(folder[0])
+	{
+		lstrcpyn(g_szSidebarFolder, folder, MAX_PATH);
+		g_fSidebarShown = TRUE;
+	}
 
 	// create the main window!
 	g_hwndMain = CreateMainWnd();

@@ -587,6 +587,19 @@ static void OpenInNewWindow(const TCHAR *path)
 
 // Open a file in this window, after asking about unsaved changes, or in a new
 // one. A folder opens or closes.
+// A folder in a new Neatpad, its panel showing it, as GTK's new window for one
+static void OpenFolderInNewWindow(const TCHAR *path)
+{
+    TCHAR exe[MAX_PATH];
+    TCHAR args[MAX_PATH + 16];
+
+    if (GetModuleFileName(0, exe, MAX_PATH) == 0)
+        return;
+
+    wsprintf(args, _T("-folder \"%s\""), path);
+    ShellExecute(g_hwndMain, 0, exe, args, 0, SW_SHOWNORMAL);
+}
+
 static void OpenItem(HTREEITEM item, BOOL newWindow)
 {
     TCHAR path[MAX_PATH];
@@ -596,7 +609,9 @@ static void OpenItem(HTREEITEM item, BOOL newWindow)
 
     if (IsFolderItem(item))
     {
-        if (!newWindow)
+        if (newWindow)
+            OpenFolderInNewWindow(path);
+        else
             TreeView_Expand(g_hwndTree, item, TVE_TOGGLE);
     }
     else if (newWindow)
@@ -825,6 +840,14 @@ static void ShowItemMenu(HTREEITEM item, POINT pt, UINT align)
         AppendMenu(hMenu, MF_STRING, IDM_SIDEBAR_NEWFILE, _T("New &File...\tCtrl+N"));
         AppendMenu(hMenu, MF_STRING, IDM_SIDEBAR_NEWFOLDER, _T("New F&older...\tCtrl+Shift+N"));
         AppendMenu(hMenu, MF_SEPARATOR, 0, 0);
+
+        // the open folder's own is the panel's menu, which hasn't it, as GTK's
+        if (!root)
+        {
+            AppendMenu(hMenu, MF_STRING, IDM_SIDEBAR_NEWWINDOW, _T("Open in New &Window\tCtrl+Enter"));
+            AppendMenu(hMenu, MF_SEPARATOR, 0, 0);
+        }
+
         AppendMenu(hMenu, MF_STRING, IDM_SIDEBAR_EXPLORER, _T("Open in &Explorer\tCtrl+Alt+R"));
     }
     else

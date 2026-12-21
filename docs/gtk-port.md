@@ -426,7 +426,9 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
   Folder, Show Hidden Files and Close Folder. Ctrl+Alt+R shows the window's file in Explorer, and F9 (View, Folder
   Panel) shows and hides the panel. The folder, the width, whether it's shown and Show Hidden Files are kept in
   the registry. `FileSearch` is built into the Win32 app, with UTF-8 path helpers (`Utf8.c`), for Go to File and
-  Find in Files. Not yet: a folder opened in a new window.
+  Find in Files. A folder opens in a new Neatpad (Ctrl+click, Ctrl+Enter, or Open in New Window in its menu), an
+  empty document with that folder in its panel: `Neatpad.exe -folder <path>`, which, as `-new`, doesn't restore
+  the last session.
 - **Done:** overlay scrollbars on Win32, as GNOME's: OverScroll, in the manner of Cool Scrollbars
   (`src/Neatpad/win32/chrome/OverScroll.md` is the API), the Win32 scrollbar calls prefixed `OverSB_`. A bar is a child window over the
   content, a thin thumb as it scrolls that fades once it stops, wide with a track as the pointer nears it, in any
