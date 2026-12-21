@@ -8,8 +8,8 @@
 //				the title bar (Chrome.c), the status bar (ChromeStatusBar.c),
 //				the menu bar and menus (ChromeMenu.c), the popup menus' items
 //				(ChromeMenuItems.c) and View > Style's switcher
-//				(ChromeStyleSwitcher.c), the search and Go
-//				to Line bars (ChromeSearchBar.c) and the folder panel's tree
+//				(ChromeStyleSwitcher.c), the search, Go to Line
+//				and notification bars (ChromeSearchBar.c) and the folder panel's tree
 //				(ChromeSidebar.c). Neatpad opts in with
 //				ChromeInit and ChromeApplyPalette, each bar with ChromeSearchBar and
 //				its system colours taken from ChromeSysColour.
@@ -65,6 +65,9 @@ COLORREF ChromeLinkColour(void);
 // Once a bar's made: the search bar, or Go to Line's
 void ChromeSearchBar(HWND hwndSearchBar);
 
+// Once the notification bar's made: in the warning colour, as GNOME's banner
+void ChromeNotifyBar(HWND hwndNotifyBar);
+
 // The bars' GetSysColor and GetSysColorBrush: the palette's colours in
 // place of the system's, or the system's own without the chrome
 COLORREF ChromeSysColour(int index);
@@ -112,6 +115,7 @@ BOOL ChromeStyleSwitcher(HMENU hMenu, UINT first, int current, BOOL enabled);
 #define ChromeApplyPalette()
 #define ChromeLinkColour() GetSysColor(COLOR_HOTLIGHT)
 #define ChromeSearchBar(hwndSearchBar)
+#define ChromeNotifyBar(hwndNotifyBar)
 #define ChromeSysColour(index) GetSysColor(index)
 #define ChromeSysColourBrush(index) GetSysColorBrush(index)
 #define ChromeLabelColour() GetSysColor(COLOR_BTNTEXT)

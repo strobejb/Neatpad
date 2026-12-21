@@ -19,13 +19,15 @@
 #include "../../TextView/TextView.h"
 #include "Neatpad.h"
 #include "resource.h"
+#include "chrome/Chrome.h"
 
 extern HWND g_hwndNotifyBar;
 
 #define NOTIFYBAR_PADX	8
 #define NOTIFYBAR_GAP	4
 
-// A light, dusty orange, to stand out from the text and the search bar
+// A light, dusty orange, to stand out from the text and the search bar; with
+// the chrome, GNOME's warning colour over the palette's (ChromeSearchBar.c)
 #define NOTIFYBAR_COLOUR	RGB(244, 226, 200)
 #define NOTIFYBAR_LINE		RGB(222, 196, 160)		// along the bottom
 #define NOTIFYBAR_TEXT		RGB(70, 50, 30)
@@ -245,6 +247,9 @@ HWND CreateNotifyBar(HWND hwndParent)
 	g_nNotifyBarHeight = rect.bottom - rect.top;
 
 	ShowWindow(g_hwndNotifyBar, SW_HIDE);
+
+	// in the palette's colours, as GNOME's banner, with the chrome
+	ChromeNotifyBar(g_hwndNotifyBar);
 	return g_hwndNotifyBar;
 }
 

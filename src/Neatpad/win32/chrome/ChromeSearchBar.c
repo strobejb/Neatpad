@@ -14,6 +14,11 @@
 //				again in the text's colour. The push buttons (Replace, Go)
 //				are Windows' dark ones on a dark palette.
 //
+//				The notification bar (NotifyBar.c) is done here too, as
+//				the bars are alike, but in the warning colour, over the
+//				panels' background as GNOME's banner is, and with its line
+//				along the bottom.
+//
 #define STRICT
 
 #include <windows.h>
@@ -27,7 +32,15 @@
 
 #if NEATPAD_CHROME && CHROME_SEARCHBAR
 
-#define CHROME_BARS 3
+#define CHROME_BARS 4
+
+// a bar's subclass data: the notification bar
+#define NOTIFY_BAR 1
+
+// libadwaita's warning_bg_color, light and dark, 30% over the panels', as the GTK app's banner
+#define WARNING_LIGHT RGB(0xE5, 0xA5, 0x0A)
+#define WARNING_DARK RGB(0xCD, 0x93, 0x09)
+#define WARNING_PERCENT 30
 
 static HWND          g_hwndChromeBars[CHROME_BARS];
 static BOOL          g_fSearchBarChrome; // the bars are in the palette's colours
@@ -36,6 +49,8 @@ static COLORREF      g_rgbField;  // the boxes' background
 static COLORREF      g_rgbShadow; // their borders, and the mode switch's
 static HBRUSH        g_hbrBack;
 static HBRUSH        g_hbrField;
+static CHROMECOLOURS g_notifyColours; // the notification bar's: the bar's own back, hot and pushed
+static HBRUSH        g_hbrNotify;
 static HBRUSH        g_hbrSys[COLOR_MENUBAR + 1];
 
 // colour a, percent of the way to colour b
@@ -114,8 +129,12 @@ static void DeleteBrushes(void)
     if (g_hbrField)
         DeleteObject(g_hbrField);
 
-    g_hbrBack  = 0;
-    g_hbrField = 0;
+    if (g_hbrNotify)
+        DeleteObject(g_hbrNotify);
+
+    g_hbrBack   = 0;
+    g_hbrField  = 0;
+    g_hbrNotify = 0;
 }
 
 //
@@ -221,7 +240,7 @@ static void DrawIconIn(HDC hdc, HIMAGELIST images, int index, int x, int y, int 
     DeleteDC(mem);
 }
 
-static LRESULT DrawToolbar(NMTBCUSTOMDRAW *draw)
+static LRESULT DrawToolbar(NMTBCUSTOMDRAW *draw, const CHROMECOLOURS *colours, HBRUSH hbrBack)
 {
     HWND       hwndTB = draw->nmcd.hdr.hwndFrom;
     HIMAGELIST images = (HIMAGELIST)SendMessage(hwndTB, TB_GETIMAGELIST, 0, 0);
@@ -234,7 +253,7 @@ static LRESULT DrawToolbar(NMTBCUSTOMDRAW *draw)
     if (draw->nmcd.dwDrawStage == CDDS_PREPAINT)
     {
         GetClientRect(hwndTB, &rect);
-        FillRect(draw->nmcd.hdc, &rect, g_hbrBack);
+        FillRect(draw->nmcd.hdc, &rect, hbrBack);
         return CDRF_NOTIFYITEMDRAW;
     }
 
@@ -247,9 +266,9 @@ static LRESULT DrawToolbar(NMTBCUSTOMDRAW *draw)
         return CDRF_DODEFAULT;
 
     if (draw->nmcd.uItemState & CDIS_SELECTED)
-        RoundedFill(draw->nmcd.hdc, &rect, g_searchColours.pushed, max(4, (rect.bottom - rect.top) / 6));
+        RoundedFill(draw->nmcd.hdc, &rect, colours->pushed, max(4, (rect.bottom - rect.top) / 6));
     else if (draw->nmcd.uItemState & CDIS_HOT)
-        RoundedFill(draw->nmcd.hdc, &rect, g_searchColours.hot, max(4, (rect.bottom - rect.top) / 6));
+        RoundedFill(draw->nmcd.hdc, &rect, colours->hot, max(4, (rect.bottom - rect.top) / 6));
 
     // an option on: the search options' icon in the accent colour, as GNOME's cog
     if (button.fsState & TBSTATE_CHECKED)
@@ -277,18 +296,24 @@ static BOOL HighContrast(void)
            (contrast.dwFlags & HCF_HIGHCONTRASTON);
 }
 
-// The bar's background, and a hairline along the top, where it meets the text
-static void PaintBar(HWND hwnd)
+// The bar's background, and a hairline where it meets the text: along the
+// top of the search bars, below the text, and the bottom of the notification
+// bar, above it
+static void PaintBar(HWND hwnd, BOOL notify)
 {
     PAINTSTRUCT ps;
     RECT        rect;
     HDC         hdc = BeginPaint(hwnd, &ps);
 
     GetClientRect(hwnd, &rect);
-    FillRect(hdc, &rect, g_hbrBack);
+    FillRect(hdc, &rect, notify ? g_hbrNotify : g_hbrBack);
 
-    rect.bottom = rect.top + 1;
-    SetDCBrushColor(hdc, g_searchColours.line);
+    if (notify)
+        rect.top = rect.bottom - 1;
+    else
+        rect.bottom = rect.top + 1;
+
+    SetDCBrushColor(hdc, notify ? g_notifyColours.line : g_searchColours.line);
     FillRect(hdc, &rect, GetStockObject(DC_BRUSH));
 
     EndPaint(hwnd, &ps);
@@ -298,12 +323,29 @@ static LRESULT CALLBACK SearchBarChromeProc(HWND hwnd, UINT msg, WPARAM wParam, 
                                             DWORD_PTR data)
 {
     NMHDR *hdr;
+    BOOL   notify = data == NOTIFY_BAR;
 
     switch (msg)
     {
     case WM_PAINT:
-        PaintBar(hwnd);
+        PaintBar(hwnd, notify);
         return 0;
+
+    // PaintBar paints it all
+    case WM_ERASEBKGND:
+        if (notify)
+            return 1;
+
+        break;
+
+    // the notification bar's message
+    case WM_CTLCOLORSTATIC:
+        if (!notify)
+            break;
+
+        SetTextColor((HDC)wParam, g_notifyColours.text);
+        SetBkColor((HDC)wParam, g_notifyColours.back);
+        return (LRESULT)g_hbrNotify;
 
     case WM_CTLCOLOREDIT:
         SetTextColor((HDC)wParam, g_searchColours.text);
@@ -314,8 +356,8 @@ static LRESULT CALLBACK SearchBarChromeProc(HWND hwnd, UINT msg, WPARAM wParam, 
     case WM_CTLCOLORBTN:
     case WM_CTLCOLORDLG:
         SetTextColor((HDC)wParam, g_searchColours.text);
-        SetBkColor((HDC)wParam, g_searchColours.back);
-        return (LRESULT)g_hbrBack;
+        SetBkColor((HDC)wParam, notify ? g_notifyColours.back : g_searchColours.back);
+        return (LRESULT)(notify ? g_hbrNotify : g_hbrBack);
 
     // the toolbars' buttons; SearchBar.c draws the mode switch's
     case WM_NOTIFY:
@@ -328,7 +370,8 @@ static LRESULT CALLBACK SearchBarChromeProc(HWND hwnd, UINT msg, WPARAM wParam, 
             GetClassName(hdr->hwndFrom, name, ARRAYSIZE(name));
 
             if (lstrcmpi(name, TOOLBARCLASSNAME) == 0)
-                return DrawToolbar((NMTBCUSTOMDRAW *)lParam);
+                return DrawToolbar((NMTBCUSTOMDRAW *)lParam, notify ? &g_notifyColours : &g_searchColours,
+                                   notify ? g_hbrNotify : g_hbrBack);
         }
 
         break;
@@ -338,7 +381,7 @@ static LRESULT CALLBACK SearchBarChromeProc(HWND hwnd, UINT msg, WPARAM wParam, 
         int i;
         int left = 0;
 
-        RemoveWindowSubclass(hwnd, SearchBarChromeProc, 0);
+        RemoveWindowSubclass(hwnd, SearchBarChromeProc, id);
 
         for (i = 0; i < CHROME_BARS; i++)
         {
@@ -395,6 +438,13 @@ void ChromeSearchBarApply(const CHROMECOLOURS *colours)
     g_hbrField         = CreateSolidBrush(g_rgbField);
     g_fSearchBarChrome = TRUE;
 
+    g_notifyColours        = *colours;
+    g_notifyColours.back   = Mix(colours->back, colours->dark ? WARNING_DARK : WARNING_LIGHT, WARNING_PERCENT);
+    g_notifyColours.line   = Mix(colours->back, colours->dark ? WARNING_DARK : WARNING_LIGHT, 2 * WARNING_PERCENT);
+    g_notifyColours.hot    = Mix(g_notifyColours.back, colours->text, 12);
+    g_notifyColours.pushed = Mix(g_notifyColours.back, colours->text, 20);
+    g_hbrNotify            = CreateSolidBrush(g_notifyColours.back);
+
     for (i = 0; i < CHROME_BARS; i++)
     {
         if (g_hwndChromeBars[i])
@@ -402,12 +452,12 @@ void ChromeSearchBarApply(const CHROMECOLOURS *colours)
     }
 }
 
-void ChromeSearchBar(HWND hwndSearchBar)
+static void AddBar(HWND hwnd, DWORD_PTR kind)
 {
     CHROMECOLOURS colours;
     int           i;
 
-    if (!ChromeEnabled() || hwndSearchBar == 0)
+    if (!ChromeEnabled() || hwnd == 0)
         return;
 
     for (i = 0; i < CHROME_BARS && g_hwndChromeBars[i] != 0; i++)
@@ -416,11 +466,21 @@ void ChromeSearchBar(HWND hwndSearchBar)
     if (i == CHROME_BARS)
         return;
 
-    g_hwndChromeBars[i] = hwndSearchBar;
-    SetWindowSubclass(hwndSearchBar, SearchBarChromeProc, 0, 0);
+    g_hwndChromeBars[i] = hwnd;
+    SetWindowSubclass(hwnd, SearchBarChromeProc, 0, kind);
 
     ChromeColours(&colours);
     ChromeSearchBarApply(&colours);
+}
+
+void ChromeSearchBar(HWND hwndSearchBar)
+{
+    AddBar(hwndSearchBar, 0);
+}
+
+void ChromeNotifyBar(HWND hwndNotifyBar)
+{
+    AddBar(hwndNotifyBar, NOTIFY_BAR);
 }
 
 #elif NEATPAD_CHROME
@@ -441,6 +501,10 @@ COLORREF ChromeLabelColour(void)
 }
 
 void ChromeSearchBar(HWND hwndSearchBar)
+{
+}
+
+void ChromeNotifyBar(HWND hwndNotifyBar)
 {
 }
 

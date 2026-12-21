@@ -450,7 +450,8 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
   `ChromeMenu.c`, beside OverScroll, which the app builds and the text view's library calls), opted
   into with two calls and turned off with `NEATPAD_CHROME` or `chrome=false` in settings.ini: the title bar dark
   on a dark palette, and on Windows 11 in the panels' colours (DWM's attributes); the status bar painted as GNOME's,
-  over the common control; the menu bar drawn through the frame's undocumented `WM_UAHDRAWMENU` messages, and the
+  over the common control; the notification bar in libadwaita's warning colour over the panels', as the GTK
+  app's banner, its buttons dark on a dark palette; the menu bar drawn through the frame's undocumented `WM_UAHDRAWMENU` messages, and the
   popup menus Windows' dark ones through uxtheme's unnamed `SetPreferredAppMode`, where they're there.
 - **Done:** Go to Line on Win32 is a bar in the search bar's place (`GotoBar.c`), as the GTK app's: Ctrl+G or
   Ctrl+I, a line number, Go (or Index File for a line not indexed yet), what it has to say beside it, and Escape
