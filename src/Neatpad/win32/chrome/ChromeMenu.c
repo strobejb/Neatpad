@@ -39,6 +39,10 @@
 #define MENU_PAD_X 2
 #define MENU_PAD_Y 6
 
+// the highlight's margin inside an item, in libadwaita's px (Adw)
+#define MENU_INSET_X 2
+#define MENU_INSET_Y 4
+
 // what the frame gives with WM_UAHDRAWMENU and WM_UAHDRAWMENUITEM
 typedef struct
 {
@@ -106,10 +110,33 @@ static HWND          g_hwndMenuMain;
 static CHROMECOLOURS g_menuColours;
 static HFONT         g_hMenuFont;
 static UINT          g_nMenuFontDpi;
+static int           g_nMenuCap; // the font's capital letters' height, in px
 
 //
 //	The menu bar
 //
+
+// How high the font's capital letters are, in px: an H's outline, as drawn
+static int CapHeight(HWND hwnd, HFONT hFont)
+{
+    GLYPHMETRICS gm  = {0};
+    MAT2         one = {{0, 1}, {0, 0}, {0, 0}, {0, 1}};
+    TEXTMETRIC   tm  = {0};
+    HDC          hdc = GetDC(hwnd);
+    HGDIOBJ      old = SelectObject(hdc, hFont);
+    int          cap;
+
+    GetTextMetrics(hdc, &tm);
+
+    if (GetGlyphOutline(hdc, 'H', GGO_METRICS, &gm, 0, 0, &one) != GDI_ERROR && gm.gmBlackBoxY > 0)
+        cap = gm.gmBlackBoxY;
+    else
+        cap = (tm.tmHeight - tm.tmInternalLeading) * 7 / 10;
+
+    SelectObject(hdc, old);
+    ReleaseDC(hwnd, hdc);
+    return cap;
+}
 
 static HFONT MenuFont(HWND hwnd)
 {
@@ -127,7 +154,15 @@ static HFONT MenuFont(HWND hwnd)
 
     g_hMenuFont    = CreateFontIndirect(&ncm.lfMenuFont);
     g_nMenuFontDpi = dpi;
+    g_nMenuCap     = CapHeight(hwnd, g_hMenuFont);
     return g_hMenuFont;
+}
+
+// libadwaita's px, for its text's 9.7px capital letters, in proportion to the
+// menu font's, as the popup menus' items are (ChromeMenuItems.c)
+static int Adw(int px)
+{
+    return (g_nMenuCap * px * 10 + 48) / 97;
 }
 
 // The bar's background, in the window's coordinates, as the frame's DC is
@@ -175,10 +210,27 @@ static void DrawItem(HWND hwnd, UAHDRAWMENUITEM *item)
     if (state & ODS_NOACCEL)
         flags |= DT_HIDEPREFIX;
 
-    SetDCBrushColor(item->um.hdc, fill);
+    oldFont = SelectObject(item->um.hdc, MenuFont(hwnd));
+
+    // the bar under it, then the highlight, rounded and set in from the item
+    // as a header bar's flat buttons are: 6px corners, as the popup items'
+    SetDCBrushColor(item->um.hdc, g_menuColours.back);
     FillRect(item->um.hdc, &item->dis.rcItem, GetStockObject(DC_BRUSH));
 
-    oldFont = SelectObject(item->um.hdc, MenuFont(hwnd));
+    if (fill != g_menuColours.back)
+    {
+        RECT    rect   = item->dis.rcItem;
+        int     radius = Adw(6) * 2;
+        HGDIOBJ oldPen;
+
+        InflateRect(&rect, -Adw(MENU_INSET_X), -Adw(MENU_INSET_Y));
+        SetDCBrushColor(item->um.hdc, fill);
+        oldPen = SelectObject(item->um.hdc, GetStockObject(NULL_PEN));
+        SelectObject(item->um.hdc, GetStockObject(DC_BRUSH));
+        RoundRect(item->um.hdc, rect.left, rect.top, rect.right + 1, rect.bottom + 1, radius, radius);
+        SelectObject(item->um.hdc, oldPen);
+    }
+
     SetBkMode(item->um.hdc, TRANSPARENT);
     SetTextColor(item->um.hdc, ink);
     DrawText(item->um.hdc, text, -1, &item->dis.rcItem, flags);

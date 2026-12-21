@@ -6,7 +6,8 @@
 //
 //	PURPOSE:	The window's chrome in the palette's colours, round the text:
 //				the title bar (Chrome.c), the status bar (ChromeStatusBar.c),
-//				the menu bar and menus (ChromeMenu.c), the search and Go
+//				the menu bar and menus (ChromeMenu.c), the popup menus' items
+//				(ChromeMenuItems.c), the search and Go
 //				to Line bars (ChromeSearchBar.c) and the folder panel's tree
 //				(ChromeSidebar.c). Neatpad opts in with
 //				ChromeInit and ChromeApplyPalette, each bar with ChromeSearchBar and
@@ -30,6 +31,7 @@
 #define CHROME_TITLE 1
 #define CHROME_STATUSBAR 1
 #define CHROME_MENU 1
+#define CHROME_MENUITEMS 1
 #define CHROME_SEARCHBAR 1
 #define CHROME_SIDEBAR 1
 
@@ -130,6 +132,9 @@ void ChromeStatusBarApply(const CHROMECOLOURS *colours);
 
 void ChromeMenuInit(HWND hwndMain);
 void ChromeMenuApply(const CHROMECOLOURS *colours);
+
+void ChromeMenuItemsInit(void);
+void ChromeMenuItemsApply(const CHROMECOLOURS *colours);
 
 void ChromeSearchBarApply(const CHROMECOLOURS *colours);
 

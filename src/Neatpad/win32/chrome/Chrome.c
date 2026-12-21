@@ -140,6 +140,10 @@ void ChromeApplyPalette(void)
     ChromeMenuApply(&colours);
 #endif
 
+#if CHROME_MENUITEMS
+    ChromeMenuItemsApply(&colours);
+#endif
+
 #if CHROME_SEARCHBAR
     ChromeSearchBarApply(&colours);
 #endif
@@ -167,6 +171,10 @@ void ChromeInit(HWND hwndMain, HWND hwndStatusbar)
 
 #if CHROME_MENU
     ChromeMenuInit(hwndMain);
+#endif
+
+#if CHROME_MENUITEMS
+    ChromeMenuItemsInit();
 #endif
 
     ChromeApplyPalette();
