@@ -21,10 +21,9 @@ extern "C" {
 //
 extern BOOL		g_fLineNumbers;
 extern BOOL		g_fLongLines;
-extern BOOL		g_fSelMargin;
 extern BOOL     g_fChangeIndicators;
 extern BOOL     g_fHighlightChanges;
-extern BOOL		g_fSaveOnExit;
+extern BOOL		g_fRestoreSession;
 extern int		g_nLongLineLimit;
 extern BOOL		g_nHLCurLine;
 extern BOOL		g_fShowLineEndings;
@@ -42,7 +41,6 @@ extern BOOL     g_fSidebarKept;
 extern BOOL     g_fSidebarUsed;
 extern BOOL     g_fInsertSpaces;
 extern BOOL     g_fAutoIndent;
-extern LONG		g_nInMemoryLimit;
 
 #define MAX_LINE_SPACING 40
 #define DEFAULT_EDITOR_FONT _T("Courier New")
@@ -70,7 +68,6 @@ typedef struct
     BOOL     fShowStatusbar;
     BOOL     fLineNumbers;
     BOOL     fLongLines;
-    BOOL     fSelMargin;
     BOOL     fChangeIndicators;
     BOOL     fHighlightChanges;
     int      nLongLineLimit;

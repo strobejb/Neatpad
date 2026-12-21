@@ -804,12 +804,6 @@ UINT CommandHandler(HWND hwnd, UINT nCtrlId, UINT nCtrlCode, HWND hwndFrom)
 		SendMessage(hwnd, WM_SIZE, 0, 0);
 		return 0;
 
-	case IDM_VIEW_LONGLINES:
-		g_fLongLines = !g_fLongLines;
-		TextView_SetStyleBool(g_hwndTextView, TXS_LONGLINES, g_fLongLines);
-		SaveRegSettings();
-		return 0;
-
 	case ID_LINEENDINGS_ALWAYSSHOW:
 	case ID_LINEENDINGS_HIGHLIGHTMALFORMED:
 		g_fShowLineEndings = (nCtrlId == ID_LINEENDINGS_ALWAYSSHOW);
@@ -852,15 +846,6 @@ UINT CommandHandler(HWND hwnd, UINT nCtrlId, UINT nCtrlCode, HWND hwndFrom)
 		GetClientRect(hwnd, &rect);
 		PostMessage(hwnd, WM_SIZE, 0, MAKEWPARAM(rect.right, rect.bottom));
 		return 0;*/
-		
-	/*case IDM_VIEW_SAVEEXIT:
-		g_fSaveOnExit = !g_fSaveOnExit;
-		return 0;
-		
-	case IDM_VIEW_SAVENOW:
-		SaveRegSettings();
-		return 0;
-	*/
 		
 	case IDM_HELP_SHORTCUTS:
 		ShowShortcutsDlg(hwnd);
@@ -971,8 +956,9 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 
 	case WM_INITMENU:
 		CheckMenuCommand((HMENU)wParam, IDM_VIEW_LINENUMBERS,	g_fLineNumbers);
-		CheckMenuCommand((HMENU)wParam, IDM_VIEW_LONGLINES,		g_fLongLines);
-		CheckMenuCommand((HMENU)wParam, IDM_VIEW_SAVEEXIT,		g_fSaveOnExit);
+		// a folder's commands, while there's a folder, as the GTK app's
+		EnableMenuCommand((HMENU)wParam, IDM_FILE_GOTOFILE,		g_szSidebarFolder[0] != 0);
+		EnableMenuCommand((HMENU)wParam, IDM_EDIT_FINDINFILES,	g_szSidebarFolder[0] != 0);
 		CheckMenuCommand((HMENU)wParam, IDM_VIEW_STATUSBAR,		g_fShowStatusbar);
 		CheckMenuCommand((HMENU)wParam, IDM_VIEW_FOLDERPANEL,	SidebarIsVisible());
 
@@ -1070,9 +1056,11 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 
 	case WM_CLOSE:
 
-        // Keep unsaved work for next time. A failed checkpoint asks the user
-        // to save/discard/cancel instead of silently losing their last edits.
-        if (!RecoveryClose() && !QuerySaveChanges(hwnd))
+        // With Restore Session, keep unsaved work for next time, as the GTK
+        // app does. Without it, or if the checkpoint fails (rather than lose
+        // the last edits), ask to save, discard or cancel: discarded, the
+        // recovery store goes with the window (RecoveryShutdown).
+        if (!(g_fRestoreSession && RecoveryClose()) && !QuerySaveChanges(hwnd))
             return 0;
 
 		DestroyWindow(hwnd);
@@ -1349,8 +1337,7 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPrev, LPSTR lpCmdLine, int iShowC
 		}
 	}
 
-	if(g_fSaveOnExit)
-		SaveRegSettings();
+	SaveRegSettings();
 
 	OleUninitialize();
 	ExitProcess(0);

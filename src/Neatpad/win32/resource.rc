@@ -94,7 +94,6 @@ BEGIN
         END
         MENUITEM "&Folder Panel\tF9",           IDM_VIEW_FOLDERPANEL
         MENUITEM "&Line Numbers",               IDM_VIEW_LINENUMBERS, CHECKED
-        MENUITEM "&Highlight Long Lines",       IDM_VIEW_LONGLINES
         MENUITEM SEPARATOR
         MENUITEM "&Options...\tCtrl+,",         IDM_VIEW_OPTIONS
     END
@@ -213,7 +212,7 @@ END
 // Dialog
 //
 
-IDD_OPTIONS DIALOGEX 0, 0, 266, 114
+IDD_OPTIONS DIALOGEX 0, 0, 266, 128
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
 EXSTYLE WS_EX_CONTROLPARENT
 FONT 8, "MS Shell Dlg", 0, 0, 0x1
@@ -224,7 +223,8 @@ BEGIN
     LTEXT           "(Applies to your Windows account only.)",IDC_STATIC,26,39,190,8
     CONTROL         "Show &Status Bar",IDC_SHOWSTATUSBAR,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,16,81,80,12
     CONTROL         "&Remember Last Folder",IDC_REMEMBERFOLDER,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,130,81,110,12
-    GROUPBOX        "Options",IDC_STATIC,7,64,252,42
+    CONTROL         "Restore S&ession",IDC_RESTORESESSION,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,16,97,110,12
+    GROUPBOX        "Options",IDC_STATIC,7,64,252,56
 END
 
 IDD_FONT DIALOGEX 0, 0, 266, 224
@@ -267,7 +267,6 @@ BEGIN
     CONTROL         "&Auto indent",IDC_AUTOINDENT,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,164,124,89,10
     CONTROL         "&Line numbers",IDC_LINENOS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,16,54,58,10
     CONTROL         "Show change indicators",IDC_CHANGEINDICATORS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,164,54,91,10
-    CONTROL         "&Selection margin",IDC_SELMARGIN,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,16,68,68,10
     CONTROL         "&Highlight current line",IDC_HIGHLIGHTCURLINE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,16,39,80,10
     CONTROL         "Highlight modified text",IDC_HIGHLIGHTCHANGES,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,164,68,90,10
     GROUPBOX        "Filtering",IDC_STATIC,7,150,252,46
@@ -580,9 +579,6 @@ BEGIN
     IDM_HELP_ABOUT          "Display program information"
     IDM_HELP_SHORTCUTS      "Show the keyboard shortcuts"
     IDM_VIEW_LINENUMBERS    "Displays line-numbers in the document margin"
-    IDM_VIEW_LONGLINES      "Highlight characters which extend past the long-line limit"
-    IDM_VIEW_SAVENOW        "Save program settings now"
-    IDM_VIEW_SAVEEXIT       "Save program settings on exit"
     IDM_FILE_PRINT          "Prints all or part of the current document"
     IDM_VIEW_ASCII          "Changes the document encoding to 8-bit ASCII"
     IDM_VIEW_UTF8           "Changes the document encoding to UTF-8 Unicode"

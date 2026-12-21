@@ -44,10 +44,8 @@ C_ASSERT(sizeof(((OPTIONS *)0)->szPalette) == sizeof(g_szPalette));
 
 BOOL  g_fLineNumbers;
 BOOL  g_fLongLines;
-BOOL  g_fSelMargin;
 BOOL  g_fChangeIndicators;
 BOOL  g_fHighlightChanges;
-BOOL  g_fSaveOnExit;
 int	  g_nLongLineLimit;
 BOOL  g_nHLCurLine;
 BOOL  g_fShowLineEndings;
@@ -71,7 +69,10 @@ BOOL  g_fSidebarKept;
 BOOL  g_fSidebarUsed;
 BOOL  g_fInsertSpaces  = TRUE;
 BOOL  g_fAutoIndent    = TRUE;
-LONG  g_nInMemoryLimit;
+
+// Restore Session, as the GTK app's: a window closes with its unsaved changes
+// kept, to come back as the file opens, rather than asking to save them
+BOOL  g_fRestoreSession = TRUE;
 
 BOOL g_fHasCustomPalette;
 static COLORREF g_legacyColours[TXC_MAX_COLOURS];
@@ -133,11 +134,9 @@ static const struct
     {_T("SidebarFolder"), L"editor", L"folder", KEY_STRING},
 
     // Win32's own
-    {_T("SelMargin"), L"editor", L"selection-margin", KEY_BOOL},
-    {_T("SaveOnExit"), L"editor", L"save-on-exit", KEY_BOOL},
+    {_T("RestoreSession"), L"editor", L"restore-session", KEY_BOOL},
     {_T("SearchMatchCase"), L"editor", L"match-case", KEY_BOOL},
     {_T("SearchWholeWord"), L"editor", L"whole-word", KEY_BOOL},
-    {_T("InMemoryLimit"), L"editor", L"in-memory-limit", KEY_INT},
     {_T("RememberFolder"), L"editor", L"remember-folder", KEY_BOOL},
 
     // the Custom palette: the colours Options once kept for each display item
@@ -914,13 +913,12 @@ void LoadRegSettings()
     if (g_nLineSpacing < 0 || g_nLineSpacing > MAX_LINE_SPACING)
         g_nLineSpacing = 1;
 
-    GetSettingInt(hKey, _T("SelMargin"),	 &g_fSelMargin, TRUE);
     GetSettingInt(hKey, _T("ChangeIndicators"), &g_fChangeIndicators, TRUE);
     GetSettingInt(hKey, _T("HighlightChanges"), &g_fHighlightChanges, FALSE);
 	GetSettingInt(hKey, _T("LineNumbers"),   &g_fLineNumbers, FALSE);
 	GetSettingInt(hKey, _T("LongLines"),	 &g_fLongLines, FALSE);
 	GetSettingInt(hKey, _T("LongLineLimit"), &g_nLongLineLimit, 80);
-	GetSettingInt(hKey, _T("SaveOnExit"),	 &g_fSaveOnExit, TRUE);
+	GetSettingInt(hKey, _T("RestoreSession"), &g_fRestoreSession, TRUE);
 	GetSettingInt(hKey, _T("HLCurLine"),	 &g_nHLCurLine, FALSE);
 	GetSettingInt(hKey, _T("ShowLineEndings"), &g_fShowLineEndings, FALSE);
 	GetSettingInt(hKey, _T("SearchMatchCase"), &g_fSearchMatchCase, FALSE);
@@ -937,7 +935,6 @@ void LoadRegSettings()
 
     // files under 16 MB are read into memory and released; larger ones are read
 	// from disk and locked while they're open. 0 reads every file from disk.
-	GetSettingInt(hKey, _T("InMemoryLimit"), &g_nInMemoryLimit, 16 * 1024 * 1024);
 
 	GetSettingInt(hKey, _T("ShowStatusbar"), &g_fShowStatusbar, TRUE);
     GetSettingInt(hKey, _T("SidebarWidth"), &g_nSidebarWidth, 240);
@@ -961,12 +958,11 @@ void SaveRegSettings()
     WriteSettingStr(hKey, _T("FontName"), g_szFontName);
     WriteSettingInt(hKey, _T("LineSpacing"), g_nLineSpacing);
 
-    WriteSettingInt(hKey, _T("SelMargin"), g_fSelMargin);
     WriteSettingInt(hKey, _T("ChangeIndicators"), g_fChangeIndicators);
     WriteSettingInt(hKey, _T("HighlightChanges"), g_fHighlightChanges);
     WriteSettingInt(hKey, _T("LineNumbers"), g_fLineNumbers);
     WriteSettingInt(hKey, _T("LongLines"), g_fLongLines);
-    WriteSettingInt(hKey, _T("SaveOnExit"), g_fSaveOnExit);
+    WriteSettingInt(hKey, _T("RestoreSession"), g_fRestoreSession);
     WriteSettingInt(hKey, _T("LongLineLimit"), g_nLongLineLimit);
     WriteSettingInt(hKey, _T("HLCurLine"), g_nHLCurLine);
     WriteSettingInt(hKey, _T("ShowLineEndings"), g_fShowLineEndings);
@@ -976,7 +972,6 @@ void SaveRegSettings()
     WriteSettingInt(hKey, _T("InsertSpaces"), g_fInsertSpaces);
     WriteSettingInt(hKey, _T("AutoIndent"), g_fAutoIndent);
     WriteSettingInt(hKey, _T("FilterContext"), g_nFilterContext);
-    WriteSettingInt(hKey, _T("InMemoryLimit"), g_nInMemoryLimit);
 
     WriteSettingInt(hKey, _T("ShowStatusbar"), g_fShowStatusbar);
     WriteSettingInt(hKey, _T("SidebarWidth"), g_nSidebarWidth);
@@ -1138,13 +1133,17 @@ void SetPalette(const TCHAR *palette)
     SaveRegSettings();
 }
 
+// files shorter than this are read into memory and closed, as the GTK app's
+#define IN_MEMORY_LIMIT (16 * 1024 * 1024)
+
 void ApplyRegSettings()
 {
 
     // Split extra pixels evenly; an odd pixel belongs below the text.
     TextView_SetLineSpacing(g_hwndTextView, g_nLineSpacing / 2, (g_nLineSpacing + 1) / 2);
 
-    TextView_SetStyleBool(g_hwndTextView, TXS_SELMARGIN,	g_fSelMargin);
+    // always shown, as the GTK app's: the change indicators are drawn in it
+    TextView_SetStyleBool(g_hwndTextView, TXS_SELMARGIN,	TRUE);
     TextView_SetStyleBool(g_hwndTextView, TXS_CHANGEMARKERS, g_fChangeIndicators);
     TextView_SetStyleBool(g_hwndTextView, TXS_HIGHLIGHTCHANGES, g_fHighlightChanges);
 	TextView_SetStyleBool(g_hwndTextView, TXS_LINENUMBERS,	g_fLineNumbers);
@@ -1155,7 +1154,7 @@ void ApplyRegSettings()
 
 	TextView_SetCaretWidth(g_hwndTextView, 2);
 	TextView_SetLongLine(g_hwndTextView, g_nLongLineLimit);
-	TextView_SetInMemoryLimit(g_hwndTextView, (DWORD)g_nInMemoryLimit);
+	TextView_SetInMemoryLimit(g_hwndTextView, IN_MEMORY_LIMIT);
     TextView_SetFilterContext(g_hwndTextView, (UINT)g_nFilterContext);
     TextView_SetTabWidth(g_hwndTextView, (UINT)g_nTabWidth);
     TextView_SetStyleBool(g_hwndTextView, TXS_INSERTSPACES, g_fInsertSpaces);
@@ -1291,7 +1290,6 @@ void ShowOptions(HWND hwndParent)
     options.fShowStatusbar        = g_fShowStatusbar;
     options.fLineNumbers          = g_fLineNumbers;
     options.fLongLines            = g_fLongLines;
-    options.fSelMargin            = g_fSelMargin;
     options.fChangeIndicators     = g_fChangeIndicators;
     options.fHighlightChanges     = g_fHighlightChanges;
     options.nLongLineLimit        = g_nLongLineLimit;
@@ -1347,7 +1345,6 @@ void ShowOptions(HWND hwndParent)
         g_fShowStatusbar    = options.fShowStatusbar;
         g_fLineNumbers      = options.fLineNumbers;
         g_fLongLines        = options.fLongLines;
-        g_fSelMargin        = options.fSelMargin;
         g_fChangeIndicators = options.fChangeIndicators;
         g_fHighlightChanges = options.fHighlightChanges;
         g_nLongLineLimit    = options.nLongLineLimit;

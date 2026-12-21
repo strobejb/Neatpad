@@ -350,7 +350,7 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
     UTF-8's byte-order mark is an encoding of its own there, as a choice can't be a check box for one encoding.
     Saved another way, the document opens again as the file now is, and its recovery store starts afresh.
   - **Done:** files another program writes in place. Linux can't stop it (its locks are advisory), so files
-    under 16 MB are read into memory and closed, as Win32's `InMemoryLimit` does. A longer one is read from a
+    under 16 MB are read into memory and closed, as Win32's do (16 MB in both, not a setting). A longer one is read from a
     copy-on-write clone (`FICLONE`, on btrfs and XFS: Fedora's default), an unnamed file (`O_TMPFILE`) in its
     folder, so writes to the file don't change the document. The file stays open beside it, for recovery to
     know it by. Elsewhere (ext4, a folder that can't be written) it's read from the file, as before. A test
@@ -500,7 +500,11 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
   Settings are saved as they change (Options, the View menu, the style and palette, the folder panel, recent files),
   as the GTK app's are, and again on exit. Recovery data is in `%APPDATA%\Catch22\neatpad\recovery`, as the GTK
   app's is in `~/.local/state/catch22/neatpad/recovery`; what was in `%LOCALAPPDATA%\Neatpad\Recovery` is moved
-  there once. Long Lines and Highlight Modified Text are off at first.
+  there once. Long Lines and Highlight Modified Text are off at first. As in the GTK app, the selection margin is
+  always shown (its setting is gone), there's no Save on Exit (settings save as they change), the in-memory limit
+  is 16 MB rather than a setting, and Options' Settings page has Restore Session (`restore-session`, on at first):
+  off, closing a window with unsaved changes asks to save or discard them, and a discarded document's recovery
+  store goes. New, Close and opening another file always ask, in both apps.
 - **Next:** Perhaps a COPR spec for Fedora, from the same install rules. Smaller
   gaps, as wanted: input-method preedit.
 

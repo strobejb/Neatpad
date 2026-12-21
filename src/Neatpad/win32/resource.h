@@ -103,7 +103,6 @@
 #define IDC_HEADER2                     1039
 #define IDC_LINENOSFIRST                1040
 #define IDC_LINENOS                     1041
-#define IDC_SELMARGIN                   1042
 #define IDC_LONGLINES                   1043
 #define IDC_SELMARGIN2                  1044
 #define IDC_HIGHLIGHTCURLINE            1044
@@ -129,6 +128,7 @@
 #define IDC_FIF_NEXT                    1086
 #define IDC_FIF_PATTERNS                1087
 #define IDC_REMEMBERFOLDER              1088
+#define IDC_RESTORESESSION              1089
 #define IDM_EDIT_FINDINFILES            40070
 #define IDM_FILE_CLOSE                  40071
 #define IDM_EDIT_FINDPREVIOUS           40072
@@ -169,9 +169,6 @@
 #define IDM_HELP_ABOUT                  40004
 #define IDM_VIEW_FONT                   40005
 #define IDM_VIEW_LINENUMBERS            40006
-#define IDM_VIEW_LONGLINES              40007
-#define IDM_VIEW_SAVENOW                40008
-#define IDM_VIEW_SAVEEXIT               40009
 #define IDM_FILE_PRINT                  40010
 #define IDM_VIEW_ASCII                  40012
 #define IDM_VIEW_UTF8                   40013
@@ -226,7 +223,7 @@
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NEXT_RESOURCE_VALUE        169
 #define _APS_NEXT_COMMAND_VALUE         40096
-#define _APS_NEXT_CONTROL_VALUE         1089
+#define _APS_NEXT_CONTROL_VALUE         1090
 #define _APS_NEXT_SYMED_VALUE           101
 #endif
 #endif
