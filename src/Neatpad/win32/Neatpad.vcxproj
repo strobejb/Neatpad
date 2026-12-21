@@ -163,6 +163,7 @@
     <ClCompile Include="chrome\ChromeSidebar.c" />
     <ClCompile Include="chrome\ChromeStatusBar.c" />
     <ClCompile Include="chrome\OverScroll.c" />
+    <ClCompile Include="About.c" />
     <ClCompile Include="InfoWindow.c" />
     <ClCompile Include="Language.c" />
     <ClCompile Include="Neatpad.c" />

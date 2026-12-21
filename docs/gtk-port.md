@@ -472,6 +472,11 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
   card of the size, the lines (with the index link) and the characters. Escape, a click outside or another window
   taking the activation closes it; Tab and the arrows move between what can be clicked, and Enter or Space clicks
   it. It's drawn rather than made of controls, so screen readers don't read its rows yet.
+- **Done:** Help > About on Win32 (`About.c`), as the GTK app's `AdwAboutDialog`: the icon at 128px, the name, the
+  developer and the version (the version resource's) as a pill, then rows: Website, and Credits and Legal, pages of
+  their own with a back button. It's a dialog of real controls (statics in the palette's colours, owner-drawn
+  buttons for the rows, over painted cards), so Tab, Enter, Escape and screen readers work; without the chrome it
+  takes the system's colours. The old `IDD_ABOUT` is gone.
 - **Next:** Perhaps a COPR spec for Fedora, from the same install rules. Smaller
   gaps, as wanted: input-method preedit.
 

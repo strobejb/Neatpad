@@ -45,6 +45,9 @@
     <ClCompile Include="..\..\FileSearch\FileSearch.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="About.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="InfoWindow.c">
       <Filter>Source Files</Filter>
     </ClCompile>

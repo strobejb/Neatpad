@@ -258,6 +258,11 @@ void StatusMenuAt(HWND hwnd, int part, const RECT *below);
 UINT TrackPaneMenu(HWND hwnd, HMENU menu, int part);
 
 //
+//	About.c functions: Help > About, as GNOME's
+//
+void ShowAboutDlg(HWND hwndParent);
+
+//
 //	InfoWindow.c functions: the document's information, from the menu bar's (i)
 //
 void ShowInfoWindow(HWND hwndMain);
