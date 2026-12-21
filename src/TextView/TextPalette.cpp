@@ -254,6 +254,16 @@ void ResolvePalette(const std::vector<std::string> &palettes, bool dark, uint32_
     Values colours;
     Values syntax;
 
+    // the palette chosen (the last) has only the other style's colours: it's
+    // that style throughout, syntax too, as a dark palette's text is dark's
+    if (!palettes.empty())
+    {
+        std::map<std::string, Values> top = Sections(palettes.back());
+
+        if (top.count(dark ? "dark" : "light") == 0 && top.count(dark ? "light" : "dark") != 0)
+            dark = !dark;
+    }
+
     for (const std::string &text : palettes)
     {
         std::map<std::string, Values> sections = Sections(text);

@@ -1,0 +1,26 @@
+# Catch22: a warm plum after LaserWave (Jared Jones' VS Code theme), from the
+# Ptyxis terminal palette of the same name. Its syntax colours are Adwaita's.
+# Dark only: Neatpad uses it for the light style too.
+[palette]
+name=Catch22
+
+[dark]
+text=#FFE5CD
+background=#2C2632
+caret=#C7C7C7
+selection-text=#FFFFFF
+selection=#716485
+inactive-selection-text=#FFE5CD
+inactive-selection=#4A3F55
+margin=#2C2632
+line-number-text=#716485
+line-number=#2C2632
+long-line-text=#FFE5CD
+long-line=#39243A
+current-line-text=#FFE5CD
+current-line=#352E3C
+match-text=#2C2632
+match=#FEAE87
+changed-text=#EB64B9
+changed-line=#74DFC4
+changed-line-background=#39243A

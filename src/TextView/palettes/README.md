@@ -34,7 +34,7 @@ comment=#586e75 italic
 | Section | Holds |
 | --- | --- |
 | `[palette]` | `name`, and colours for both styles |
-| `[light]`, `[dark]` | Colours for that style, over `[palette]`'s. A palette with only one of them has it for both. |
+| `[light]`, `[dark]` | Colours for that style, over `[palette]`'s. A palette with only one of them has it for both, and is laid over Adwaita's colours and syntax styles for that one. |
 | `[syntax]` | Syntax styles for both styles |
 | `[light-syntax]`, `[dark-syntax]` | Syntax styles for that style, over `[syntax]`'s |
 

@@ -72,7 +72,8 @@ void palette_resolves_colours_for_the_style()
 
 void palette_lies_over_the_ones_beneath()
 {
-    // a palette with one style has it for both; what it leaves out is the base's
+    // a palette with one style has it for both, and what it leaves out is the
+    // base's in that style: a light palette's text is light's
     const char *one = "[palette]\nname=One\n[light]\nbackground=#002b36\n";
 
     TextPalette light = resolve({ BASE, one });
@@ -81,7 +82,8 @@ void palette_lies_over_the_ones_beneath()
     CHECK(light.colours[TXC_BACKGROUND] == TV_RGB(0x00, 0x2b, 0x36));
     CHECK(dark.colours[TXC_BACKGROUND] == TV_RGB(0x00, 0x2b, 0x36));
     CHECK(light.colours[TXC_FOREGROUND] == TV_RGB(0x50, 0x4e, 0x55));
-    CHECK(dark.colours[TXC_FOREGROUND] == TV_RGB(0xc0, 0xbf, 0xbc));
+    CHECK(dark.colours[TXC_FOREGROUND] == TV_RGB(0x50, 0x4e, 0x55));
+    CHECK(dark.syntax[(int)SyntaxKind::Keyword].colour == TV_RGB(0x91, 0x41, 0xac));
 
     // the base's selection is over this palette's background
     CHECK(light.colours[TXC_HIGHLIGHT] == TV_RGB(16, 70, 106));
@@ -123,10 +125,10 @@ void palette_ends_colours_naming_each_other()
 void palette_reads_the_palettes_neatpad_has()
 {
 #ifdef NEATPAD_PALETTE_DIR
-    std::string texts[4];
-    const char *names[] = { "adwaita", "classic", "solarized", "github" };
+    std::string texts[6];
+    const char *names[] = { "adwaita", "classic", "solarized", "github", "catch22", "midnight" };
 
-    for (int i = 0; i < 4; i++)
+    for (int i = 0; i < 6; i++)
     {
         std::ifstream     file(std::string(NEATPAD_PALETTE_DIR) + "/" + names[i] + ".palette", std::ios::binary);
         std::stringstream text;
@@ -175,6 +177,17 @@ void palette_reads_the_palettes_neatpad_has()
 
     CHECK(classic.colours[TXC_BACKGROUND] == TV_RGB(0xff, 0xff, 0xff));
     CHECK(classic.syntax[(int)SyntaxKind::Comment].colour == TV_RGB(0, 0x80, 0));
+
+    // Catch22 and Midnight are dark only, for both styles, with Adwaita's syntax colours
+    TextPalette catch22  = resolve({ texts[0], texts[4] });
+    TextPalette midnight = resolve({ texts[0], texts[5] });
+
+    CHECK(PaletteName(texts[4]) == "Catch22");
+    CHECK(catch22.colours[TXC_BACKGROUND] == TV_RGB(0x2c, 0x26, 0x32));
+    CHECK(catch22.syntax[(int)SyntaxKind::String].colour == TV_RGB(0x8f, 0xf0, 0xa4));
+    CHECK(PaletteName(texts[5]) == "Midnight");
+    CHECK(midnight.colours[TXC_BACKGROUND] == TV_RGB(0x21, 0x20, 0x44));
+    CHECK(midnight.syntax[(int)SyntaxKind::Keyword].bold);
 #endif
 }
 

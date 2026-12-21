@@ -1,0 +1,26 @@
+# Midnight: deep navy and indigo, from the roomtunes palette of the same name.
+# Dark only: Neatpad uses it for the light style too. Its syntax colours are
+# Adwaita's.
+[palette]
+name=Midnight
+
+[dark]
+text=#E4E2F7
+background=#212044
+caret=#A3A3F5
+selection-text=#E4E2F7
+selection=#424275
+inactive-selection-text=#E4E2F7
+inactive-selection=#353461
+margin=#212044
+line-number-text=#66659E
+line-number=#212044
+long-line-text=#E4E2F7
+long-line=#292852
+current-line-text=#E4E2F7
+current-line=#292852
+match-text=#212044
+match=#8FD6A8
+changed-text=#F07A9A
+changed-line=#A3A3F5
+changed-line-background=#292852
