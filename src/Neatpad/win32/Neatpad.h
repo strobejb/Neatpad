@@ -10,7 +10,6 @@ extern "C" {
 
 
 #define APP_TITLE   _T("Neatpad")
-#define REGLOC		_T("SOFTWARE\\Catch22\\Neatpad")
 
 #define WEBSITE_STR _T("www.catch22.net")
 #define WEBSITE_URL _T("https://") WEBSITE_STR
@@ -122,6 +121,10 @@ LONG GetAppearanceStyle(void);
 void SetAppearanceStyle(LONG style);
 LONG GetPalette(void);
 void SetPalette(LONG palette);
+// Options.c: the settings file, settings.ini, opened and closed (IniFile.h)
+BOOL AppDataFolder(TCHAR *out, const TCHAR *sub, BOOL fCreate);
+struct INIFILE *SettingsOpen(void);
+void SettingsClose(struct INIFILE *ini, BOOL fSave);
 void LoadRegSettings();
 void SaveRegSettings();
 void DeleteRuntimeFonts();

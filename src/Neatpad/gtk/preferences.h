@@ -39,12 +39,21 @@ typedef struct
     gboolean show_folder;  // its panel shown
     int      folder_width; // its panel's width, in pixels
     gboolean hidden_files; // the panel shows hidden files
+    gboolean remember_folder; // a plain start shows the folder last shown, as Win32's
+    char   **recent_folders;  // the folders opened in the panel, newest first, as Win32's
 } Settings;
+
+// The recent folders kept, at most
+#define RECENT_FOLDERS_MAX 5
 
 extern Settings settings;
 
 void load_settings(void);
 void save_settings(void);
+
+// A folder opened in the panel heads the recent folders; clearing forgets them
+void add_recent_folder(const char *path);
+void clear_recent_folders(void);
 
 // Preferences, over parent: each row changes a setting and saves it, then
 // calls changed, to apply the settings to every window. Restore Defaults puts

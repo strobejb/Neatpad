@@ -16,7 +16,7 @@
 //
 //				Off, nothing is subclassed and the windows look as Windows
 //				draws them: build without NEATPAD_CHROME (or a part's own
-//				switch below), or set the registry value Chrome to 0.
+//				switch below), or set chrome=false in settings.ini.
 //
 #ifndef NEATPAD_CHROME_INCLUDED
 #define NEATPAD_CHROME_INCLUDED

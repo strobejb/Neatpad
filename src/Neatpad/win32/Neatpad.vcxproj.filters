@@ -102,6 +102,9 @@
     <ClCompile Include="Shortcuts.c">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="IniFile.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="Sidebar.c">
       <Filter>Source Files</Filter>
     </ClCompile>

@@ -407,7 +407,7 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
   too. Since then, as the GTK app has them: Match Whole Word in the search bar's options menu (saved as
   `SearchWholeWord`); a status bar pane with the language (or Plain Text), whose menu picks another
   (`TextView_SetSyntax`), kept until another document opens and over Save As unless the new name is one a
-  definition is for; and the user's own `.syntax` files, from `%APPDATA%\catch22\neatpad\syntax`, read as
+  definition is for; and the user's own `.syntax` files, from `%APPDATA%\Catch22\neatpad\syntax`, read as
   Neatpad starts (`Syntax.c`), each checked, which replace a built-in one of the same file name.
 - **Done:** the folder panel on Win32 (`src/Neatpad/win32/Sidebar.c`), as the GTK app's: Open Folder (File menu,
   Ctrl+Shift+O, `IFileOpenDialog`), then a tree view of the folder left of the text, its right edge a splitter.
@@ -425,7 +425,7 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
   opens a file here or in a new window, shows it in Explorer, and copies the path; the folder's own menu adds Open
   Folder, Show Hidden Files and Close Folder. Ctrl+Alt+R shows the window's file in Explorer, and F9 (View, Folder
   Panel) shows and hides the panel. The width and Show Hidden Files are kept in
-  the registry. `FileSearch` is built into the Win32 app, with UTF-8 path helpers (`Utf8.c`), for Go to File and
+  settings.ini. `FileSearch` is built into the Win32 app, with UTF-8 path helpers (`Utf8.c`), for Go to File and
   Find in Files. A folder opens in a new Neatpad (Ctrl+click, Ctrl+Enter, or Open in New Window in its menu), an
   empty document with that folder in its panel: `Neatpad.exe -folder <path>`, which, as `-new`, doesn't restore
   the last session; Ctrl+click on a file is `-folder <path> <file>`, the file beside the same folder. Unlike the GTK
@@ -441,7 +441,7 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
   round it. The thumb's arithmetic is tested in `SequenceTests`.
 - **Done:** the Win32 chrome in the palette's colours (`src/Neatpad/win32/chrome`: `Chrome.c`, `ChromeStatusBar.c`,
   `ChromeMenu.c`, beside OverScroll, which the app builds and the text view's library calls), opted
-  into with two calls and turned off with `NEATPAD_CHROME` or the registry's `Chrome` value 0: the title bar dark
+  into with two calls and turned off with `NEATPAD_CHROME` or `chrome=false` in settings.ini: the title bar dark
   on a dark palette, and on Windows 11 in the panels' colours (DWM's attributes); the status bar painted as GNOME's,
   over the common control; the menu bar drawn through the frame's undocumented `WM_UAHDRAWMENU` messages, and the
   popup menus Windows' dark ones through uxtheme's unnamed `SetPreferredAppMode`, where they're there.
@@ -482,6 +482,17 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
   its own keys. The rows come from one table, and are static controls named for their action and keys, so screen
   readers read them. The view scrolls with an overlay bar when it's taller than 80% of the screen; it doesn't
   depend on the dialog, so it can move into Options once Options is restyled.
+- **Done:** the Win32 app's settings are in `%APPDATA%\Catch22\neatpad\settings.ini`, in the GTK app's format
+  (GKeyFile's: UTF-8, its escapes and lists) and its `[editor]` keys where the GTK app has the setting, so the
+  file is the same on both. `IniFile.c` reads and writes such files, with an API like Win32's profile functions
+  but on a file opened once: `IniOpen` reads it and locks it from other Neatpads, `IniGet*` and `IniWrite*`
+  change it in memory, `IniSave` writes it in one step (a temp file moved over it), keeping comments and keys it
+  doesn't know. `Options.c` keeps its setting names and a table of their keys. The registry isn't read for
+  settings any more, and older settings aren't brought over; only Explorer's "Open with Neatpad" is still there.
+  Settings are saved as they change (Options, the View menu, the style and palette, the folder panel, recent files),
+  as the GTK app's are, and again on exit. Recovery data is in `%APPDATA%\Catch22\neatpad\recovery`, as the GTK
+  app's is in `~/.local/state/catch22/neatpad/recovery`; what was in `%LOCALAPPDATA%\Neatpad\Recovery` is moved
+  there once. Long Lines and Highlight Modified Text are off at first.
 - **Next:** Perhaps a COPR spec for Fedora, from the same install rules. Smaller
   gaps, as wanted: input-method preedit.
 

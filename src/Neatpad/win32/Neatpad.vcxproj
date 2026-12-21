@@ -183,6 +183,7 @@
     <ClCompile Include="StatusMenus.c" />
     <ClCompile Include="SearchBar.c" />
     <ClCompile Include="Shortcuts.c" />
+    <ClCompile Include="IniFile.c" />
     <ClCompile Include="Sidebar.c" />
     <ClCompile Include="SidebarIcons.c" />
     <ClCompile Include="Syntax.c" />
@@ -194,6 +195,7 @@
     <ClInclude Include="chrome\OverScroll.h" />
     <ClInclude Include="chrome\OverScrollDefs.h" />
     <ClInclude Include="Neatpad.h" />
+    <ClInclude Include="IniFile.h" />
     <ClInclude Include="resource.h" />
   </ItemGroup>
   <ItemGroup>

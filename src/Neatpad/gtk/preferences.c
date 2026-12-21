@@ -42,6 +42,7 @@ static void read_settings(GKeyFile *file)
     g_free(settings.palette);
     g_free(settings.font);
     g_free(settings.folder);
+    g_strfreev(settings.recent_folders);
 
     settings.style             = read_string(file, "style", "follow");
     settings.palette           = read_string(file, "palette", PALETTE_DEFAULT);
@@ -76,6 +77,11 @@ static void read_settings(GKeyFile *file)
                                      ? CLAMP(g_key_file_get_integer(file, "editor", "folder-width", 0), 120, 1000)
                                      : 240;
     settings.hidden_files      = read_boolean(file, "hidden-files", FALSE);
+    settings.remember_folder   = read_boolean(file, "remember-folder", FALSE);
+    settings.recent_folders    = g_key_file_get_string_list(file, "editor", "recent-folders", 0, 0);
+
+    if (!settings.recent_folders)
+        settings.recent_folders = g_new0(char *, 1);
 }
 
 void load_settings(void)
@@ -95,6 +101,9 @@ void save_settings(void)
     GKeyFile *file   = g_key_file_new();
     char     *path   = settings_path();
     char     *folder = g_path_get_dirname(path);
+
+    // over what the file has, so keys this app doesn't write (Win32's) stay
+    g_key_file_load_from_file(file, path, G_KEY_FILE_KEEP_COMMENTS, 0);
 
     g_key_file_set_string(file, "editor", "style", settings.style);
     g_key_file_set_string(file, "editor", "palette", settings.palette);
@@ -118,6 +127,9 @@ void save_settings(void)
     g_key_file_set_boolean(file, "editor", "show-folder", settings.show_folder);
     g_key_file_set_integer(file, "editor", "folder-width", settings.folder_width);
     g_key_file_set_boolean(file, "editor", "hidden-files", settings.hidden_files);
+    g_key_file_set_boolean(file, "editor", "remember-folder", settings.remember_folder);
+    g_key_file_set_string_list(file, "editor", "recent-folders", (const char *const *)settings.recent_folders,
+                               g_strv_length(settings.recent_folders));
 
     g_mkdir_with_parents(folder, 0700);
 
@@ -127,6 +139,35 @@ void save_settings(void)
     g_free(folder);
     g_free(path);
     g_key_file_free(file);
+}
+
+void add_recent_folder(const char *path)
+{
+    GStrvBuilder *builder = g_strv_builder_new();
+    guint         count   = 1;
+
+    g_strv_builder_add(builder, path);
+
+    for (char **f = settings.recent_folders; *f && count < RECENT_FOLDERS_MAX; f++)
+    {
+        if (!g_str_equal(*f, path))
+        {
+            g_strv_builder_add(builder, *f);
+            count++;
+        }
+    }
+
+    g_strfreev(settings.recent_folders);
+    settings.recent_folders = g_strv_builder_end(builder);
+    g_strv_builder_unref(builder);
+    save_settings();
+}
+
+void clear_recent_folders(void)
+{
+    g_strfreev(settings.recent_folders);
+    settings.recent_folders = g_new0(char *, 1);
+    save_settings();
 }
 
 //
@@ -260,6 +301,7 @@ static void on_restore_response(AdwAlertDialog *alert, const char *response, gpo
     gboolean              shown   = settings.show_folder;
     int                   width   = settings.folder_width;
     gboolean              hidden  = settings.hidden_files;
+    char                **recent  = g_strdupv(settings.recent_folders);
 
     (void)alert;
 
@@ -276,6 +318,8 @@ static void on_restore_response(AdwAlertDialog *alert, const char *response, gpo
         settings.show_folder       = shown;
         settings.folder_width      = width;
         settings.hidden_files      = hidden;
+        g_strfreev(settings.recent_folders);
+        settings.recent_folders = g_steal_pointer(&recent);
         save_settings();
         settings_changed();
 
@@ -287,6 +331,7 @@ static void on_restore_response(AdwAlertDialog *alert, const char *response, gpo
 
     g_free(style);
     g_free(folder);
+    g_strfreev(recent);
     g_key_file_free(none);
 }
 
@@ -395,6 +440,8 @@ static GtkWidget *editor_page(void)
     adw_preferences_group_set_title(ADW_PREFERENCES_GROUP(behaviour), "Behavior");
     switch_row(behaviour, "Restore Session", "Keep unsaved changes when a window closes, to come back as the file opens",
                &settings.restore_session);
+    switch_row(behaviour, "Remember Last Folder", "Show the folder last opened as Neatpad starts",
+               &settings.remember_folder);
 
     // last, on its own: every setting back as it was
     gtk_widget_add_css_class(restore, "destructive-action");
