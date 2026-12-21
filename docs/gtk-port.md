@@ -510,12 +510,12 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
   heading over a card of rows, then Windows (Explorer's "Open with Neatpad") and Restore Defaults. A row is a real
   control, the whole row clicked as GTK's are: a check box drawn as a switch (custom draw, so screen readers read
   a check box), an owner-drawn button for a choice, or a label, a number to type (Up and Down step it) and its - and + buttons. The
-  palette is picked from a menu under its row, as a combo row's list; the font with `ChooseFont`, fixed-width only,
-  as GTK's font dialog. Each change applies at once and is saved, with no OK or Cancel; Escape closes it. Restore
+  font is picked with `ChooseFont`, fixed-width only, as GTK's font dialog. Each change applies at once and is saved, with no OK or Cancel; Escape closes it. Restore
   Defaults asks first, then sets what Preferences shows as it was at first, as the GTK app's. There's no Use
-  System Font (Windows has no monospace font setting) and no style, which is View > Style's, as in GTK. The window
-  is in the palette's colours, its title bar too, and is drawn again as the palette changes; without the chrome it
-  takes the system's. The rows are on one page, a child window that the view moves up and down as it
+  System Font (Windows has no monospace font setting) and no style, which is View > Style's, as in GTK, nor the
+  palette, which View > Style lists too (GTK's Preferences has it, as its main menu doesn't), so Restore Defaults
+  leaves both. The window is in the palette's colours, its title bar too; without the chrome it takes the
+  system's. The rows are on one page, a child window that the view moves up and down as it
   scrolls: Windows moves what's drawn, and what comes into view is drawn at once, off screen first (buffered
   paint), with nothing erased. The Keyboard Shortcuts window scrolls the same way. `OptionsFont.c`, `OptionsDisplay.c`, `OptionsMisc.c` and their dialogs are gone.
 - **Next:** Perhaps a COPR spec for Fedora, from the same install rules. Smaller

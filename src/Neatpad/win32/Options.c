@@ -894,10 +894,6 @@ static void LoadEditorSettings(INIFILE *hKey)
     GetSettingInt(hKey, _T("FontItalic"), &g_fFontItalic, FALSE);
     GetSettingStr(hKey, _T("FontName"), g_szFontName, LF_FACESIZE, DEFAULT_EDITOR_FONT);
 
-    // kept as it is, though no palette has that id (another Neatpad's, perhaps):
-    // Adwaita is shown in its place (PaletteShown)
-    GetSettingStr(hKey, _T("Palette"), g_szPalette, PALETTE_ID_MAX, g_fHasCustomPalette ? PALETTE_CUSTOM : PALETTE_DEFAULT);
-
     GetSettingInt(hKey, _T("LineSpacing"), &g_nLineSpacing, 1);
     if (g_nLineSpacing < 0 || g_nLineSpacing > MAX_LINE_SPACING)
         g_nLineSpacing = 1;
@@ -932,6 +928,10 @@ void LoadRegSettings()
     if (g_nAppearanceStyle < STYLE_SYSTEM || g_nAppearanceStyle > STYLE_DARK)
         g_nAppearanceStyle = STYLE_SYSTEM;
 
+    // kept as it is, though no palette has that id (another Neatpad's, perhaps):
+    // Adwaita is shown in its place (PaletteShown)
+    GetSettingStr(hKey, _T("Palette"), g_szPalette, PALETTE_ID_MAX, g_fHasCustomPalette ? PALETTE_CUSTOM : PALETTE_DEFAULT);
+
     LoadEditorSettings(hKey);
 
     GetSettingInt(hKey, _T("ShowLineEndings"), &g_fShowLineEndings, FALSE);
@@ -946,7 +946,8 @@ void LoadRegSettings()
 }
 
 // Preferences' Restore Defaults, as the GTK app's: every setting it shows back
-// as it was at first, but the style, the line endings shown and the folder
+// as it was at first, but the style and palette, the line endings shown and the
+// folder, which are View's
 void RestoreDefaultSettings(void)
 {
     LoadEditorSettings(0);

@@ -19,7 +19,7 @@
 //				do: there's no OK or Cancel, and Escape closes the window.
 //
 //				The colours are the palette's (Chrome.c), or the system's without
-//				the chrome, and the window's drawn again as the palette changes.
+//				the chrome. The palette is View > Style's, as the style is.
 //
 #define STRICT
 
@@ -31,7 +31,6 @@
 #include <uxtheme.h>
 #include "../../TextView/TextView.h"
 #include "Neatpad.h"
-#include "Palettes.h"
 #include "resource.h"
 #include "chrome/Chrome.h"
 #include "chrome/OverScroll.h"
@@ -47,7 +46,6 @@ enum
     ROW_SWITCH,   // a setting on or off
     ROW_SPIN,     // a number, typed or stepped
     ROW_FONT,     // the editor's font, picked with ChooseFont
-    ROW_PALETTE,  // the palette, picked from a menu
     ROW_EXPLORER, // Explorer's "Open with Neatpad", on or off
     ROW_RESTORE   // Restore Defaults, below the cards
 };
@@ -64,7 +62,6 @@ typedef struct
 
 static const ROW g_rows[] = {
     {ROW_HEADING, _T("Appearance")},
-    {ROW_PALETTE, _T("Palette")},
     {ROW_FONT, _T("Editor Font")},
     {ROW_SPIN, _T("Extra Line Spacing"), _T("Pixels between lines"), &g_nLineSpacing, 0, MAX_LINE_SPACING},
     {ROW_SWITCH, _T("Status Bar"), 0, (LONG *)&g_fShowStatusbar},
@@ -597,30 +594,19 @@ static void FontName(TCHAR *text)
              g_fFontItalic ? _T(" Italic") : _T(""), g_nFontSize);
 }
 
-// A choice's value at the row's right, before a glyph: the palette's name, or
-// the font's in that font. Returns where it starts.
-static int DrawValue(HDC hdc, int i, RECT rect)
+// The font's name at the row's right, in that font, before a chevron, as a
+// row that opens something. Returns where it starts.
+static int DrawValue(HDC hdc, RECT rect)
 {
-    const PALETTEINFO *palette;
-    TCHAR              text[LF_FACESIZE + 32];
-    HFONT              hFont = 0;
-    HGDIOBJ            old;
-    WCHAR              glyph;
-    RECT               value;
+    TCHAR   text[LF_FACESIZE + 32];
+    HFONT   hFont;
+    HGDIOBJ old;
+    WCHAR   glyph = 0xE76C;
+    RECT    value;
 
-    if (g_rows[i].kind == ROW_PALETTE)
-    {
-        palette = PaletteFind(GetPalette());
-        lstrcpyn(text, palette ? palette->name : _T("Custom"), ARRAYSIZE(text));
-        glyph = 0xE70D; // a chevron down, as a combo row's
-    }
-    else
-    {
-        FontName(text);
-        hFont = CreateFont(-MulDiv(FontHeight(g_hFont), 3, 4), 0, 0, 0, g_fFontBold ? FW_BOLD : FW_NORMAL,
-                           g_fFontItalic, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, g_szFontName);
-        glyph = 0xE76C; // a chevron right, as a row that opens something
-    }
+    FontName(text);
+    hFont = CreateFont(-MulDiv(FontHeight(g_hFont), 3, 4), 0, 0, 0, g_fFontBold ? FW_BOLD : FW_NORMAL, g_fFontItalic, 0,
+                       0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, g_szFontName);
 
     old = SelectObject(hdc, g_hIcons);
     SetTextColor(hdc, g_colours.text);
@@ -734,8 +720,7 @@ static void DrawPartOn(const DRAWITEMSTRUCT *dis)
         break;
 
     case ROW_FONT:
-    case ROW_PALETTE:
-        rect.right = DrawValue(hdc, i, rect) - Adw(12);
+        rect.right = DrawValue(hdc, rect) - Adw(12);
         break;
     }
 
@@ -852,17 +837,6 @@ static void ColourBar(HWND hwnd)
     OverSB_SetColors(hwnd, &bars);
 }
 
-// The window in the palette's colours now
-static void Recolour(void)
-{
-    FreeBrushes();
-    MakeBrushes();
-    ColourTitleBar(g_hwndDlg);
-    ColourBar(g_hwndView);
-
-    RedrawWindow(g_hwndDlg, 0, 0, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
-}
-
 // A number's box shows its setting
 static void ShowNumber(int i)
 {
@@ -913,51 +887,6 @@ static void SetNumber(int i, LONG value)
     EnableWindow(GetDlgItem(g_hwndPage, ROW_ID(i, PART_MORE)), value < g_rows[i].max);
 }
 
-// The palette, from a menu under the row, as a combo row's list
-static void PickPalette(HWND hwndRow)
-{
-    HMENU        hMenu = CreatePopupMenu();
-    int          count = LoadPalettes();
-    const TCHAR *shown = GetPalette();
-    const TCHAR *id    = 0;
-    RECT         rect;
-    int          cmd, i;
-
-    for (i = 0; i < count; i++)
-    {
-        AppendMenu(hMenu, MF_STRING, i + 1, PaletteAt(i)->name);
-
-        if (lstrcmpi(PaletteAt(i)->id, shown) == 0)
-            CheckMenuRadioItem(hMenu, i + 1, i + 1, i + 1, MF_BYCOMMAND);
-    }
-
-    if (g_fHasCustomPalette)
-    {
-        AppendMenu(hMenu, MF_STRING, PALETTE_LIST_MAX + 1, _T("Custom"));
-
-        if (lstrcmpi(PALETTE_CUSTOM, shown) == 0)
-            CheckMenuRadioItem(hMenu, PALETTE_LIST_MAX + 1, PALETTE_LIST_MAX + 1, PALETTE_LIST_MAX + 1, MF_BYCOMMAND);
-    }
-
-    GetWindowRect(hwndRow, &rect);
-    cmd = TrackPopupMenu(hMenu, TPM_RETURNCMD | TPM_RIGHTALIGN | TPM_TOPALIGN, rect.right - Adw(6), rect.bottom, 0,
-                         g_hwndDlg, 0);
-    DestroyMenu(hMenu);
-
-    if (cmd == PALETTE_LIST_MAX + 1)
-        id = PALETTE_CUSTOM;
-    else if (cmd > 0 && PaletteAt(cmd - 1))
-        id = PaletteAt(cmd - 1)->id;
-
-    // only another: settings.ini keeps an id no palette has until then
-    if (id && lstrcmpi(id, GetPalette()) != 0)
-    {
-        SetPalette(id);
-        SendMessage(g_hwndMain, WM_SIZE, 0, 0);
-        Recolour();
-    }
-}
-
 // The font, fixed-width only, as the GTK app's font dialog shows them
 static void PickFont(HWND hwndRow)
 {
@@ -997,7 +926,7 @@ static void RestoreDefaults(void)
     RestoreDefaultSettings();
     SendMessage(g_hwndMain, WM_SIZE, 0, 0);
     ShowSettings();
-    Recolour();
+    RedrawWindow(g_hwndPage, 0, 0, RDW_INVALIDATE | RDW_ALLCHILDREN);
 }
 
 // A row's control clicked, or its number typed
@@ -1034,10 +963,6 @@ static void OnCommand(int id, int code, HWND hwndCtl)
 
         case ROW_FONT:
             PickFont(hwndCtl);
-            break;
-
-        case ROW_PALETTE:
-            PickPalette(hwndCtl);
             break;
 
         case ROW_RESTORE:
