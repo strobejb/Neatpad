@@ -63,7 +63,7 @@ static const SHORTCUT g_shortcuts[] = {
 
     {_T("Editing"), 0},
     {_T("Undo"), _T("Ctrl+Z")},
-    {_T("Redo"), _T("Ctrl+Y")},
+    {_T("Redo"), _T("Ctrl+Y|Ctrl+Shift+Z")},
     {_T("Cut"), _T("Ctrl+X")},
     {_T("Copy"), _T("Ctrl+C")},
     {_T("Paste"), _T("Ctrl+V")},

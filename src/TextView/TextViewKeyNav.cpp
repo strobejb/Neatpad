@@ -384,10 +384,10 @@ int32_t TextView::OnKeyDown(uint32_t nKeyCode, uint32_t nFlags)
 	case TVK_SHIFT: case TVK_CONTROL:
 		return 0;
 
-	// CTRL+Z undo
+	// CTRL+Z undo, CTRL+SHIFT+Z redo (as GTK's)
 	case 'z': case 'Z':
 		
-		if(fCtrlDown && Undo())
+		if(fCtrlDown && (fShiftDown ? Redo() : Undo()))
 			NotifyParent(TVNOTIFY_CHANGED);
 
 		return 0;
