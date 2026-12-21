@@ -101,7 +101,8 @@ void ChromeSidebar(HWND hwndTree, CHROMESIDEBARMENU menu);
 // if it's to lay itself out (no chrome, or no icons)
 BOOL ChromeSidebarLayout(HIMAGELIST hIcons, int size, HFONT hFont, COLORREF panel, COLORREF text);
 
-// Its notifications, all of them: what NM_CUSTOMDRAW returns
+// Its notifications: what NM_CUSTOMDRAW returns, and TRUE for
+// TVN_ITEMEXPANDING to keep the open folder open
 LRESULT ChromeSidebarNotify(NMHDR *nmhdr);
 
 // A row's menu is open (item), or closed (0)

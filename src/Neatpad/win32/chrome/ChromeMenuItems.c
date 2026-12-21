@@ -50,6 +50,7 @@ typedef struct
     UINT  type;            // MFT_SEPARATOR, MFT_RADIOCHECK
     BOOL  submenu;
     BOOL  chevrons; // its menu has a submenu, so a column for their chevrons
+    BOOL  checks;   // its menu has an item checked, or a radio item, so a column for the marks
     BOOL  first;    // the menu's first item, with the menu's padding above it
     BOOL  last;     // and its last, with the padding below
 } ITEMRECORD;
@@ -176,6 +177,7 @@ static BOOL ConvertMenu(HMENU hMenu)
     MENUINFO mi       = {sizeof(mi)};
     int      count    = GetMenuItemCount(hMenu);
     BOOL     chevrons = FALSE;
+    BOOL     checks   = FALSE;
     int      i;
 
     if (count <= 0)
@@ -185,7 +187,7 @@ static BOOL ConvertMenu(HMENU hMenu)
     {
         MENUITEMINFO mii = {sizeof(mii)};
 
-        mii.fMask = MIIM_FTYPE | MIIM_DATA | MIIM_BITMAP | MIIM_SUBMENU;
+        mii.fMask = MIIM_FTYPE | MIIM_DATA | MIIM_BITMAP | MIIM_SUBMENU | MIIM_STATE;
 
         if (!GetMenuItemInfo(hMenu, i, TRUE, &mii))
             return FALSE;
@@ -196,6 +198,9 @@ static BOOL ConvertMenu(HMENU hMenu)
 
         if (mii.hSubMenu)
             chevrons = TRUE;
+
+        if ((mii.fState & MFS_CHECKED) || (mii.fType & MFT_RADIOCHECK))
+            checks = TRUE;
     }
 
     for (i = 0; i < count; i++)
@@ -218,6 +223,7 @@ static BOOL ConvertMenu(HMENU hMenu)
         record->type     = mii.fType & (MFT_SEPARATOR | MFT_RADIOCHECK);
         record->submenu  = mii.hSubMenu != 0;
         record->chevrons = chevrons;
+        record->checks   = checks;
         record->first    = i == 0;
         record->last     = i == count - 1;
 
@@ -255,13 +261,14 @@ static void RoundMenuWindow(HWND hwnd)
 
 //
 //	An item's room, as libadwaita's: 30px high, 12px each side of its text,
-//	and a separator 6px above and below its line. Each has a column for a
-//	check mark at its left, and in a menu with submenus a chevron at its
-//	right, so they line up, and the shortcut 24px past the label.
+//	and a separator 6px above and below its line. In a menu with a check
+//	mark or a radio item, each has a column for them at its left, and in a
+//	menu with submenus one for a chevron at its right, so they line up; the
+//	shortcut is 24px past the label.
 //
-static int CheckColumn(void)
+static int CheckColumn(const ITEMRECORD *record)
 {
-    return Adw(16) + Adw(8);
+    return record->checks ? Adw(16) + Adw(8) : 0;
 }
 
 static int ChevronColumn(const ITEMRECORD *record)
@@ -311,7 +318,7 @@ static void MeasureItem(HWND hwnd, MEASUREITEMSTRUCT *mis)
     SelectObject(hdc, hOld);
     ReleaseDC(hwnd, hdc);
 
-    mis->itemWidth  = Adw(6) + Adw(12) + CheckColumn() + width + ChevronColumn(record) + Adw(12) + Adw(6);
+    mis->itemWidth  = Adw(6) + Adw(12) + CheckColumn(record) + width + ChevronColumn(record) + Adw(12) + Adw(6);
     mis->itemHeight = Adw(30) + MenuPadding(record);
 }
 
@@ -405,7 +412,7 @@ static void DrawItem(HWND hwnd, DRAWITEMSTRUCT *dis)
         DrawGlyph(hdc, &rect, 0xE974, '8', ink);
 
     // the label, and the shortcut right-aligned before the chevron's column
-    rect.left  = item.left + Adw(6) + Adw(12) + CheckColumn();
+    rect.left  = item.left + Adw(6) + Adw(12) + CheckColumn(record);
     rect.right = item.right - Adw(6) - Adw(12) - ChevronColumn(record);
     tab        = _tcschr(record->text, '\t');
 

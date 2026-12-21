@@ -983,6 +983,7 @@ static LRESULT OnNotify(NMHDR *nmhdr)
         return 0;
 
     case TVN_DELETEITEM:
+    case TVN_SELCHANGED:
         ChromeSidebarNotify(nmhdr);
         return 0;
 
@@ -990,6 +991,10 @@ static LRESULT OnNotify(NMHDR *nmhdr)
     case TVN_ITEMEXPANDING:
     {
         NMTREEVIEW *nmtv = (NMTREEVIEW *)nmhdr;
+
+        // the chrome keeps the open folder open
+        if (ChromeSidebarNotify(nmhdr))
+            return TRUE;
 
         if ((nmtv->action & TVE_EXPAND) && TreeView_GetChild(g_hwndTree, nmtv->itemNew.hItem) == 0)
             RefreshFolder(nmtv->itemNew.hItem);

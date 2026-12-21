@@ -241,8 +241,9 @@ static LRESULT DrawRow(NMTVCUSTOMDRAW *draw)
         y = (body.top + body.bottom - cy) / 2;
 
         // the chevron, centred in its column, in the text's colour, as GTK's
-        // expander is
-        if (item.cChildren)
+        // expander is; none for the open folder, which stays open, as GNOME's
+        // header for it has none
+        if (item.cChildren && TreeView_GetParent(g_hwndChromeTree, item.hItem) != 0)
             ImageList_Draw(g_hIcons,
                            SIDEBAR_ICONS +
                                ((item.state & TVIS_EXPANDED) ? SIDEBAR_ICON_EXPANDED : SIDEBAR_ICON_COLLAPSED),
@@ -252,7 +253,8 @@ static LRESULT DrawRow(NMTVCUSTOMDRAW *draw)
 
         // the menu button, on the selected row and the pointer's, with a fill
         // of its own as the pointer's over it (libadwaita's flat button's: 7%
-        // of the text, 16% pressed). The name stops short of it, shown or not.
+        // of the text, 16% pressed). The name stops short of it where it's
+        // shown, and otherwise at the fill's padding.
         MenuButtonRect(item.hItem, &button);
 
         if (menu && item.hItem == g_hHotRow && (g_fMenuHot || g_fMenuPressed))
@@ -273,7 +275,7 @@ static LRESULT DrawRow(NMTVCUSTOMDRAW *draw)
 
         // the name, in the text's colour whatever the row's state, as GNOME's
         body.left  = label.left;
-        body.right = button.left - g_nIconGap;
+        body.right = menu ? button.left - g_nIconGap : row.right - g_nRowInset - Gnome(g_nChevronColumn, 8);
 
         hOldFont = SelectObject(hdc, g_hFont ? g_hFont : GetStockObject(DEFAULT_GUI_FONT));
         SetTextColor(hdc, g_rgbText);
@@ -317,6 +319,17 @@ static LRESULT CALLBACK TreeProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
     case WM_MOUSEWHEEL:
     case WM_VSCROLL:
         TrackMenuButton(-1, -1);
+        break;
+
+    // the open folder stays open, however it's asked to close (TVE_COLLAPSE,
+    // or TVE_TOGGLE, which has its bit)
+    case TVM_EXPAND:
+        item = (HTREEITEM)lParam;
+
+        if (g_hBlankIcons && (wParam & TVE_COLLAPSE) && item && item == TreeView_GetRoot(hwnd) &&
+            (TreeView_GetItemState(hwnd, item, TVIS_EXPANDED) & TVIS_EXPANDED))
+            return FALSE;
+
         break;
 
     case WM_LBUTTONDOWN:
@@ -469,9 +482,11 @@ BOOL ChromeSidebarLayout(HIMAGELIST hIcons, int size, HFONT hFont, COLORREF pane
     g_nRowInset      = Gnome(indent, 6);
     g_nRowGap        = Gnome(indent, 2);
     g_nRowRadius     = Gnome(indent, 6);
-    name             = g_nRowInset + Gnome(indent, 8) + g_nChevronColumn + g_nIconGap + size + g_nNameGap;
+    name             = g_nRowInset + Gnome(indent, 8) + size + g_nNameGap;
 
-    // where a top-level name starts. Without buttons the tree puts it 6px
+    // where a top-level name starts: the open folder's row has no chevron, so
+    // its icon starts at the fill's padding, and each level's chevron is under
+    // its parent's icon. Without buttons the tree puts it 6px
     // past its image, and an image wider than the indent a further
     // (width - indent) in.
     width  = (name - 6 + indent + 1) / 2;
@@ -525,6 +540,26 @@ LRESULT ChromeSidebarNotify(NMHDR *nmhdr)
             g_hMenuRow = 0;
 
         break;
+
+    // both rows drawn again whole: the menu button moves, and the names end
+    // before it or not
+    case TVN_SELCHANGED:
+        InvalidateRow(((NMTREEVIEW *)nmhdr)->itemOld.hItem);
+        InvalidateRow(((NMTREEVIEW *)nmhdr)->itemNew.hItem);
+        break;
+
+    // the open folder stays open, as its row has no chevron: Left, or the
+    // keyboard's minus, doesn't close it (TRUE)
+    case TVN_ITEMEXPANDING:
+    {
+        NMTREEVIEW *nmtv = (NMTREEVIEW *)nmhdr;
+
+        if (g_hBlankIcons && (nmtv->action & TVE_COLLAPSE) &&
+            TreeView_GetParent(g_hwndChromeTree, nmtv->itemNew.hItem) == 0)
+            return TRUE;
+
+        break;
+    }
     }
 
     return CDRF_DODEFAULT;
