@@ -57,6 +57,13 @@ TCHAR g_szSidebarFolder[MAX_PATH];
 LONG  g_nSidebarWidth = 240;
 BOOL  g_fSidebarShown;
 BOOL  g_fSidebarHidden;
+
+// Remember Last Folder: a plain start shows the folder last shown. Only a
+// plain start's window, or a file's, keeps its folder for it (not a new
+// window's), and only once it has had one
+BOOL  g_fRememberFolder;
+BOOL  g_fSidebarKept;
+BOOL  g_fSidebarUsed;
 BOOL  g_fInsertSpaces  = TRUE;
 BOOL  g_fAutoIndent    = TRUE;
 LONG  g_nInMemoryLimit;
@@ -67,6 +74,11 @@ static COLORREF g_legacyColours[TXC_MAX_COLOURS];
 #define MAX_RECENT_FILES (IDM_RECENT_LAST - IDM_RECENT_FIRST + 1)
 
 TCHAR g_szRecentFiles[MAX_RECENT_FILES][MAX_PATH];
+
+// the folders last opened in the folder panel, newest first, above the files
+#define MAX_RECENT_FOLDERS (IDM_RECENTFOLDER_LAST - IDM_RECENTFOLDER_FIRST + 1)
+
+TCHAR g_szRecentFolders[MAX_RECENT_FOLDERS][MAX_PATH];
 
 // Get an integer value from the registry
 BOOL GetSettingInt(HKEY hkey, TCHAR szKeyName[], LONG *pnReturnVal, LONG nDefault)
@@ -128,6 +140,12 @@ void LoadRecentFiles(HKEY hKey)
 		GetRecentValueName(i, szName);
 		GetSettingStr(hKey, szName, g_szRecentFiles[i], MAX_PATH, _T(""));
 	}
+
+	for (i = 0; i < MAX_RECENT_FOLDERS; i++)
+	{
+		wsprintf(szName, _T("RecentFolder%d"), i);
+		GetSettingStr(hKey, szName, g_szRecentFolders[i], MAX_PATH, _T(""));
+	}
 }
 
 void SaveRecentFiles(HKEY hKey)
@@ -139,6 +157,12 @@ void SaveRecentFiles(HKEY hKey)
 	{
 		GetRecentValueName(i, szName);
 		WriteSettingStr(hKey, szName, g_szRecentFiles[i]);
+	}
+
+	for (i = 0; i < MAX_RECENT_FOLDERS; i++)
+	{
+		wsprintf(szName, _T("RecentFolder%d"), i);
+		WriteSettingStr(hKey, szName, g_szRecentFolders[i]);
 	}
 }
 
@@ -208,6 +232,9 @@ void ClearRecentFiles()
 	for(i = 0; i < MAX_RECENT_FILES; i++)
 		g_szRecentFiles[i][0] = '\0';
 
+	for (i = 0; i < MAX_RECENT_FOLDERS; i++)
+		g_szRecentFolders[i][0] = '\0';
+
 	SaveRecentFilesNow();
 }
 
@@ -220,6 +247,56 @@ void RemoveRecentFile(TCHAR *szFileName)
 		RemoveRecentFileIndex(index);
 		SaveRecentFilesNow();
 	}
+}
+
+// A folder opened in the panel goes to the top of the recent folders
+void AddRecentFolder(const TCHAR *path)
+{
+    int i;
+    int found = MAX_RECENT_FOLDERS - 1;
+
+    for (i = 0; i < MAX_RECENT_FOLDERS; i++)
+    {
+        if (lstrcmpi(g_szRecentFolders[i], path) == 0)
+        {
+            found = i;
+            break;
+        }
+    }
+
+    for (i = found; i > 0; i--)
+        lstrcpy(g_szRecentFolders[i], g_szRecentFolders[i - 1]);
+
+    lstrcpyn(g_szRecentFolders[0], path, MAX_PATH);
+    SaveRecentFilesNow();
+}
+
+// A recent folder picked: in this window's panel, or dropped if it's gone
+void OpenRecentFolder(UINT nCommandId)
+{
+    int   index = nCommandId - IDM_RECENTFOLDER_FIRST;
+    int   i;
+    TCHAR path[MAX_PATH];
+
+    if (index < 0 || index >= MAX_RECENT_FOLDERS || g_szRecentFolders[index][0] == '\0')
+        return;
+
+    lstrcpy(path, g_szRecentFolders[index]);
+
+    if (SidebarOpenFolder(path))
+        return;
+
+    for (i = index; i < MAX_RECENT_FOLDERS - 1; i++)
+        lstrcpy(g_szRecentFolders[i], g_szRecentFolders[i + 1]);
+
+    g_szRecentFolders[MAX_RECENT_FOLDERS - 1][0] = '\0';
+    SaveRecentFilesNow();
+}
+
+// The newest recent folder, for Open Folder to start in
+const TCHAR *LastRecentFolder(void)
+{
+    return g_szRecentFolders[0];
 }
 
 BOOL MenuHasCommand(HMENU hMenu, UINT nCommandId)
@@ -262,11 +339,16 @@ HMENU FindRecentMenu(HMENU hMenu)
 
 void MakeRecentMenuText(int index, TCHAR *szText, int cchText)
 {
-	TCHAR *src = g_szRecentFiles[index];
+	TCHAR *src = index < 0 ? g_szRecentFolders[-index - 1] : g_szRecentFiles[index];
 	TCHAR *dst = szText;
 	TCHAR *end = szText + cchText - 1;
 
-	wsprintf(szText, _T("&%d "), index + 1);
+	// files are numbered; folders have the folder panel's icon instead
+	if (index < 0)
+		szText[0] = '\0';
+	else
+		wsprintf(szText, _T("&%d "), index + 1);
+
 	dst += lstrlen(szText);
 
 	while(*src && dst < end)
@@ -284,7 +366,9 @@ void UpdateRecentMenu(HMENU hMenu)
 {
 	int i;
 	int count = RecentFileCount();
+	int folders;
 	HMENU hRecent = FindRecentMenu(hMenu);
+	TCHAR szText[MAX_PATH + 16];
 
 	if(hRecent == 0)
 		return;
@@ -292,24 +376,38 @@ void UpdateRecentMenu(HMENU hMenu)
 	for(i = IDM_RECENT_FIRST; i <= IDM_RECENT_LAST; i++)
 		DeleteMenu(hRecent, i, MF_BYCOMMAND);
 
+	for (i = IDM_RECENTFOLDER_FIRST; i <= IDM_RECENTFOLDER_SEPARATOR; i++)
+		DeleteMenu(hRecent, i, MF_BYCOMMAND);
+
 	DeleteMenu(hRecent, IDM_RECENT_EMPTY, MF_BYCOMMAND);
 
-	if(count == 0)
+	// the folders first, then a line, then the files
+	for (folders = 0; folders < MAX_RECENT_FOLDERS && g_szRecentFolders[folders][0]; folders++)
+	{
+		MakeRecentMenuText(-folders - 1, szText, MAX_PATH + 16);
+		InsertMenu(hRecent, folders, MF_BYPOSITION | MF_STRING, IDM_RECENTFOLDER_FIRST + folders, szText);
+		ChromeMenuItemIcon(hRecent, IDM_RECENTFOLDER_FIRST + folders, 0xE8B7);
+	}
+
+	if (folders)
+		InsertMenu(hRecent, folders, MF_BYPOSITION | MF_SEPARATOR, IDM_RECENTFOLDER_SEPARATOR, 0);
+
+	if(count == 0 && folders == 0)
 	{
 		InsertMenu(hRecent, 0, MF_BYPOSITION | MF_STRING | MF_GRAYED, IDM_RECENT_EMPTY, _T("(Empty)"));
 	}
 	else
 	{
+		int first = folders ? folders + 1 : 0;
+
 		for(i = 0; i < count; i++)
 		{
-			TCHAR szText[MAX_PATH + 16];
-
 			MakeRecentMenuText(i, szText, MAX_PATH + 16);
-			InsertMenu(hRecent, i, MF_BYPOSITION | MF_STRING, IDM_RECENT_FIRST + i, szText);
+			InsertMenu(hRecent, first + i, MF_BYPOSITION | MF_STRING, IDM_RECENT_FIRST + i, szText);
 		}
 	}
 
-	EnableMenuItem(hRecent, IDM_RECENT_CLEAR, MF_BYCOMMAND | (count ? MF_ENABLED : MF_GRAYED));
+	EnableMenuItem(hRecent, IDM_RECENT_CLEAR, MF_BYCOMMAND | (count || folders ? MF_ENABLED : MF_GRAYED));
 }
 
 BOOL OpenRecentFile(HWND hwnd, UINT nCommandId)
@@ -553,10 +651,10 @@ void LoadRegSettings()
 	GetSettingInt(hKey, _T("InMemoryLimit"), &g_nInMemoryLimit, 16 * 1024 * 1024);
 
 	GetSettingInt(hKey, _T("ShowStatusbar"), &g_fShowStatusbar, TRUE);
-    GetSettingStr(hKey, _T("SidebarFolder"), g_szSidebarFolder, MAX_PATH, _T(""));
     GetSettingInt(hKey, _T("SidebarWidth"), &g_nSidebarWidth, 240);
-    GetSettingInt(hKey, _T("SidebarShown"), &g_fSidebarShown, FALSE);
     GetSettingInt(hKey, _T("SidebarHidden"), &g_fSidebarHidden, FALSE);
+    GetSettingInt(hKey, _T("RememberFolder"), &g_fRememberFolder, FALSE);
+    GetSettingStr(hKey, _T("SidebarFolder"), g_szSidebarFolder, MAX_PATH, _T(""));
 	LoadRecentFiles(hKey);
 	
     RegCloseKey(hKey);
@@ -595,9 +693,12 @@ void SaveRegSettings()
     WriteSettingInt(hKey, _T("InMemoryLimit"), g_nInMemoryLimit);
 
     WriteSettingInt(hKey, _T("ShowStatusbar"), g_fShowStatusbar);
-    WriteSettingStr(hKey, _T("SidebarFolder"), g_szSidebarFolder);
     WriteSettingInt(hKey, _T("SidebarWidth"), g_nSidebarWidth);
-    WriteSettingInt(hKey, _T("SidebarShown"), g_fSidebarShown);
+    WriteSettingInt(hKey, _T("RememberFolder"), g_fRememberFolder);
+
+    if (g_fSidebarKept && g_fSidebarUsed)
+        WriteSettingStr(hKey, _T("SidebarFolder"), g_fSidebarShown ? g_szSidebarFolder : _T(""));
+
     WriteSettingInt(hKey, _T("SidebarHidden"), g_fSidebarHidden);
     SaveRecentFiles(hKey);
 

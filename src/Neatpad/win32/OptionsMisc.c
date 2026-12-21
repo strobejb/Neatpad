@@ -28,6 +28,7 @@ INT_PTR CALLBACK MiscOptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         SetWindowLongPtr(hwnd, DWLP_USER, (LONG_PTR)options);
         CheckDlgButton(hwnd, IDC_ADDCONTEXT, IsExplorerContextMenuEnabled());
         CheckDlgButton(hwnd, IDC_SHOWSTATUSBAR, options->fShowStatusbar ? BST_CHECKED : BST_UNCHECKED);
+        CheckDlgButton(hwnd, IDC_REMEMBERFOLDER, g_fRememberFolder ? BST_CHECKED : BST_UNCHECKED);
         return TRUE;
 
     case WM_NOTIFY:
@@ -49,6 +50,7 @@ INT_PTR CALLBACK MiscOptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             }
 
             options->fShowStatusbar = IsDlgButtonChecked(hwnd, IDC_SHOWSTATUSBAR) == BST_CHECKED;
+            g_fRememberFolder       = IsDlgButtonChecked(hwnd, IDC_REMEMBERFOLDER) == BST_CHECKED;
             SetWindowLongPtr(hwnd, DWLP_MSGRESULT, PSNRET_NOERROR);
             return TRUE;
         }

@@ -50,11 +50,23 @@ typedef struct
     UINT  type;            // MFT_SEPARATOR, MFT_RADIOCHECK
     BOOL  submenu;
     BOOL  chevrons; // its menu has a submenu, so a column for their chevrons
-    BOOL  checks;   // its menu has an item checked, or a radio item, so a column for the marks
+    BOOL  checks;   // its menu has an item checked, a radio item or an icon, so a column for them
+    WCHAR icon;     // a glyph in that column, from ChromeMenuItemIcon
     BOOL  first;    // the menu's first item, with the menu's padding above it
     BOOL  last;     // and its last, with the padding below
 } ITEMRECORD;
 
+// the items given icons: their menus and ids, and the glyphs
+#define ITEM_ICONS 16
+
+typedef struct
+{
+    HMENU menu;
+    UINT  id;
+    WCHAR glyph;
+} ITEMICON;
+
+static ITEMICON      g_icons[ITEM_ICONS];
 static ITEMRECORD    g_records[ITEM_RECORDS];
 static int           g_nNextRecord;
 static HHOOK         g_hMenuHook;
@@ -166,6 +178,44 @@ static void MakeFonts(HWND hwnd)
     ReleaseDC(hwnd, hdc);
 }
 
+void ChromeMenuItemIcon(HMENU hMenu, UINT id, WCHAR glyph)
+{
+    int i;
+    int free = -1;
+
+    for (i = 0; i < ITEM_ICONS; i++)
+    {
+        if (g_icons[i].menu == hMenu && g_icons[i].id == id)
+        {
+            g_icons[i].glyph = glyph;
+            return;
+        }
+
+        if (free == -1 && g_icons[i].glyph == 0)
+            free = i;
+    }
+
+    if (glyph && free != -1)
+    {
+        g_icons[free].menu  = hMenu;
+        g_icons[free].id    = id;
+        g_icons[free].glyph = glyph;
+    }
+}
+
+static WCHAR ItemIcon(HMENU hMenu, UINT id)
+{
+    int i;
+
+    for (i = 0; i < ITEM_ICONS; i++)
+    {
+        if (g_icons[i].glyph && g_icons[i].menu == hMenu && g_icons[i].id == id)
+            return g_icons[i].glyph;
+    }
+
+    return 0;
+}
+
 //
 //	A menu's items made owner-drawn, each with a record of its text, unless an
 //	item is drawn by its owner already or has a picture. Its background is the
@@ -187,7 +237,7 @@ static BOOL ConvertMenu(HMENU hMenu)
     {
         MENUITEMINFO mii = {sizeof(mii)};
 
-        mii.fMask = MIIM_FTYPE | MIIM_DATA | MIIM_BITMAP | MIIM_SUBMENU | MIIM_STATE;
+        mii.fMask = MIIM_FTYPE | MIIM_DATA | MIIM_BITMAP | MIIM_SUBMENU | MIIM_STATE | MIIM_ID;
 
         if (!GetMenuItemInfo(hMenu, i, TRUE, &mii))
             return FALSE;
@@ -199,7 +249,7 @@ static BOOL ConvertMenu(HMENU hMenu)
         if (mii.hSubMenu)
             chevrons = TRUE;
 
-        if ((mii.fState & MFS_CHECKED) || (mii.fType & MFT_RADIOCHECK))
+        if ((mii.fState & MFS_CHECKED) || (mii.fType & MFT_RADIOCHECK) || ItemIcon(hMenu, mii.wID))
             checks = TRUE;
     }
 
@@ -210,7 +260,7 @@ static BOOL ConvertMenu(HMENU hMenu)
 
         g_nNextRecord = (g_nNextRecord + 1) % ITEM_RECORDS;
 
-        mii.fMask      = MIIM_FTYPE | MIIM_STRING | MIIM_SUBMENU;
+        mii.fMask      = MIIM_FTYPE | MIIM_STRING | MIIM_SUBMENU | MIIM_ID;
         mii.dwTypeData = record->text;
         mii.cch        = ITEM_TEXT;
 
@@ -224,6 +274,7 @@ static BOOL ConvertMenu(HMENU hMenu)
         record->submenu  = mii.hSubMenu != 0;
         record->chevrons = chevrons;
         record->checks   = checks;
+        record->icon     = (mii.fType & MFT_SEPARATOR) || mii.hSubMenu ? 0 : ItemIcon(hMenu, mii.wID);
         record->first    = i == 0;
         record->last     = i == count - 1;
 
@@ -392,7 +443,8 @@ static void DrawItem(HWND hwnd, DRAWITEMSTRUCT *dis)
 
     SetBkMode(hdc, TRANSPARENT);
 
-    // the check mark, or the radio item's dot
+    // the check mark, or the radio item's dot, or its icon, dimmed as the
+    // shortcut (Marlett has no icons)
     rect.left  = item.left + Adw(6) + Adw(12);
     rect.right = rect.left + Adw(16);
 
@@ -402,6 +454,10 @@ static void DrawItem(HWND hwnd, DRAWITEMSTRUCT *dis)
             DrawGlyph(hdc, &rect, 0xE915, 'h', ink);
         else
             DrawGlyph(hdc, &rect, 0xE73E, 'a', ink);
+    }
+    else if (record->icon && g_fFluent)
+    {
+        DrawGlyph(hdc, &rect, record->icon, 0, Mix(g_itemColours.back, ink, 55));
     }
 
     // the chevron for a submenu

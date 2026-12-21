@@ -491,6 +491,8 @@ static void SetFolder(const TCHAR *folder)
 
     StartWatching(path);
     SidebarShowFile(g_szFileName);
+    AddRecentFolder(path);
+    g_fSidebarUsed = TRUE;
 }
 
 //
@@ -573,32 +575,26 @@ void SidebarShowFile(const TCHAR *path)
 //
 //	What the panel's commands do
 //
-static void OpenInNewWindow(const TCHAR *path)
+// A new Neatpad, as GTK's new window: a folder, its panel showing it, or a file
+// beside this window's folder
+static void OpenInNewWindow(const TCHAR *folder, const TCHAR *file)
 {
     TCHAR exe[MAX_PATH];
-    TCHAR args[MAX_PATH + 2];
+    TCHAR args[MAX_PATH * 2 + 16];
 
     if (GetModuleFileName(0, exe, MAX_PATH) == 0)
         return;
 
-    wsprintf(args, _T("\"%s\""), path);
+    if (file)
+        wsprintf(args, _T("-folder \"%s\" \"%s\""), folder, file);
+    else
+        wsprintf(args, _T("-folder \"%s\""), folder);
+
     ShellExecute(g_hwndMain, 0, exe, args, 0, SW_SHOWNORMAL);
 }
 
 // Open a file in this window, after asking about unsaved changes, or in a new
 // one. A folder opens or closes.
-// A folder in a new Neatpad, its panel showing it, as GTK's new window for one
-static void OpenFolderInNewWindow(const TCHAR *path)
-{
-    TCHAR exe[MAX_PATH];
-    TCHAR args[MAX_PATH + 16];
-
-    if (GetModuleFileName(0, exe, MAX_PATH) == 0)
-        return;
-
-    wsprintf(args, _T("-folder \"%s\""), path);
-    ShellExecute(g_hwndMain, 0, exe, args, 0, SW_SHOWNORMAL);
-}
 
 static void OpenItem(HTREEITEM item, BOOL newWindow)
 {
@@ -610,13 +606,13 @@ static void OpenItem(HTREEITEM item, BOOL newWindow)
     if (IsFolderItem(item))
     {
         if (newWindow)
-            OpenFolderInNewWindow(path);
+            OpenInNewWindow(path, 0);
         else
             TreeView_Expand(g_hwndTree, item, TVE_TOGGLE);
     }
     else if (newWindow)
     {
-        OpenInNewWindow(path);
+        OpenInNewWindow(g_szSidebarFolder, path);
     }
     else if (QuerySaveChanges(g_hwndMain) && NeatpadOpenFile(g_hwndMain, path))
     {
@@ -680,6 +676,7 @@ static BOOL BrowseFolder(HWND hwnd, TCHAR *path)
     PWSTR            name;
     DWORD            options;
     BOOL             chosen = FALSE;
+    const TCHAR     *start_path;
 
     if (FAILED(
             CoCreateInstance(&CLSID_FileOpenDialog, 0, CLSCTX_INPROC_SERVER, &IID_IFileOpenDialog, (void **)&dialog)))
@@ -688,8 +685,10 @@ static BOOL BrowseFolder(HWND hwnd, TCHAR *path)
     if (SUCCEEDED(dialog->lpVtbl->GetOptions(dialog, &options)))
         dialog->lpVtbl->SetOptions(dialog, options | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM);
 
-    if (g_szSidebarFolder[0] &&
-        SUCCEEDED(SHCreateItemFromParsingName(g_szSidebarFolder, 0, &IID_IShellItem, (void **)&start)))
+    // in the open folder, or the last one opened
+    start_path = g_szSidebarFolder[0] ? g_szSidebarFolder : LastRecentFolder();
+
+    if (start_path[0] && SUCCEEDED(SHCreateItemFromParsingName(start_path, 0, &IID_IShellItem, (void **)&start)))
     {
         dialog->lpVtbl->SetFolder(dialog, start);
         start->lpVtbl->Release(start);
@@ -729,6 +728,17 @@ static void OpenFolder(HWND hwnd)
         SetFolder(folder);
         ShowPanel(TRUE);
     }
+}
+
+// A recent folder, in the panel, as Open Folder, unless it's gone
+BOOL SidebarOpenFolder(const TCHAR *path)
+{
+    if (!PathIsDirectory(path))
+        return FALSE;
+
+    SetFolder(path);
+    ShowPanel(TRUE);
+    return TRUE;
 }
 
 void SidebarToggleHidden(void)
@@ -1433,7 +1443,7 @@ HWND CreateSidebar(HWND hwndParent)
     if (g_nSidebarWidth < MIN_SIDEBAR_WIDTH)
         g_nSidebarWidth = MIN_SIDEBAR_WIDTH;
 
-    // the last folder, unless it's gone
+    // the folder given, unless it's gone
     lstrcpyn(folder, g_szSidebarFolder, MAX_PATH);
 
     if (PathIsDirectory(folder))

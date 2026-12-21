@@ -424,11 +424,15 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
   file is selected. A row's context menu makes a new file (and opens it) or folder, its name typed in the tree,
   opens a file here or in a new window, shows it in Explorer, and copies the path; the folder's own menu adds Open
   Folder, Show Hidden Files and Close Folder. Ctrl+Alt+R shows the window's file in Explorer, and F9 (View, Folder
-  Panel) shows and hides the panel. The folder, the width, whether it's shown and Show Hidden Files are kept in
+  Panel) shows and hides the panel. The width and Show Hidden Files are kept in
   the registry. `FileSearch` is built into the Win32 app, with UTF-8 path helpers (`Utf8.c`), for Go to File and
   Find in Files. A folder opens in a new Neatpad (Ctrl+click, Ctrl+Enter, or Open in New Window in its menu), an
   empty document with that folder in its panel: `Neatpad.exe -folder <path>`, which, as `-new`, doesn't restore
-  the last session.
+  the last session; Ctrl+click on a file is `-folder <path> <file>`, the file beside the same folder. Unlike the GTK
+  app, a plain start shows no folder unless Options' Remember Last Folder is on (it's off at first); only a plain
+  start's window or a file's keeps its folder for that, not a `-new` or `-folder` one. File > Recent lists the
+  last five folders opened in the panel above the files (with a folder icon, each opening in the panel), and Clear clears
+  both; the GTK app has no recent folders yet.
 - **Done:** overlay scrollbars on Win32, as GNOME's: OverScroll, in the manner of Cool Scrollbars
   (`src/Neatpad/win32/chrome/OverScroll.md` is the API), the Win32 scrollbar calls prefixed `OverSB_`. A bar is a child window over the
   content, a thin thumb as it scrolls that fades once it stops, wide with a track as the pointer nears it, in any

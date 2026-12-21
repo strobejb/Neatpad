@@ -213,6 +213,7 @@ BEGIN
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,16,23,189,10
     LTEXT           "(Applies to your Windows account only.)",IDC_STATIC,26,39,190,8
     CONTROL         "Show &Status Bar",IDC_SHOWSTATUSBAR,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,16,81,80,12
+    CONTROL         "&Remember Last Folder",IDC_REMEMBERFOLDER,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,130,81,110,12
     GROUPBOX        "Options",IDC_STATIC,7,64,252,42
 END
 

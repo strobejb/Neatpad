@@ -684,6 +684,12 @@ static void NewWindow(HWND hwnd)
 //
 UINT CommandHandler(HWND hwnd, UINT nCtrlId, UINT nCtrlCode, HWND hwndFrom)
 {
+	if(nCtrlId >= IDM_RECENTFOLDER_FIRST && nCtrlId <= IDM_RECENTFOLDER_LAST)
+	{
+		OpenRecentFolder(nCtrlId);
+		return 0;
+	}
+
 	if(nCtrlId >= IDM_RECENT_FIRST && nCtrlId <= IDM_RECENT_LAST)
 	{
 		OpenRecentFile(hwnd, nCtrlId);
@@ -1316,12 +1322,15 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPrev, LPSTR lpCmdLine, int iShowC
 
 	LoadRegSettings();
 
-	// the folder given, shown, in place of the last one
-	if(folder[0])
-	{
+	// no folder panel, unless a folder's given, or a plain start with
+	// Remember Last Folder: the recent folders reopen one. A new window's
+	// folder isn't kept for the next start; a plain start's or a file's is
+	g_fSidebarKept = !fNewDocument;
+
+	if(fNewDocument || (pszCmdline && *pszCmdline) || !g_fRememberFolder)
 		lstrcpyn(g_szSidebarFolder, folder, MAX_PATH);
-		g_fSidebarShown = TRUE;
-	}
+
+	g_fSidebarShown = g_szSidebarFolder[0] != 0;
 
 	// create the main window!
 	g_hwndMain = CreateMainWnd();

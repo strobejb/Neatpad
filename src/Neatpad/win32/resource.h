@@ -132,9 +132,13 @@
 #define IDC_FIF_PREVIOUS                1085
 #define IDC_FIF_NEXT                    1086
 #define IDC_FIF_PATTERNS                1087
+#define IDC_REMEMBERFOLDER              1088
 #define IDM_EDIT_FINDINFILES            40070
 #define IDM_FILE_CLOSE                  40071
 #define IDM_EDIT_FINDPREVIOUS           40072
+#define IDM_RECENTFOLDER_FIRST          40080
+#define IDM_RECENTFOLDER_LAST           40084
+#define IDM_RECENTFOLDER_SEPARATOR      40085
 #define IDC_NOTIFY_TEXT                 1061
 #define IDC_NOTIFY_RELOAD               1062
 #define IDC_NOTIFY_TAIL                 1063
@@ -218,8 +222,8 @@
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NEXT_RESOURCE_VALUE        169
-#define _APS_NEXT_COMMAND_VALUE         40073
-#define _APS_NEXT_CONTROL_VALUE         1088
+#define _APS_NEXT_COMMAND_VALUE         40086
+#define _APS_NEXT_CONTROL_VALUE         1089
 #define _APS_NEXT_SYMED_VALUE           101
 #endif
 #endif

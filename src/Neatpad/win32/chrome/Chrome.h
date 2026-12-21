@@ -75,8 +75,17 @@ COLORREF ChromeLabelColour(void);
 // a rounded fill under the pointer, and while pressed, as GNOME's
 void ChromeStatusBarClickable(UINT parts);
 
+#if CHROME_MENUITEMS
+// A popup menu item's icon, a glyph of the icon font in its check column (as
+// SidebarIcons' 0xE8B7, a folder), each time its menu shows; 0 for none
+void ChromeMenuItemIcon(HMENU hMenu, UINT id, WCHAR glyph);
+#else
+#define ChromeMenuItemIcon(hMenu, id, glyph)
+#endif
+
 #else
 
+#define ChromeMenuItemIcon(hMenu, id, glyph)
 #define ChromeInit(hwndMain, hwndStatusbar)
 #define ChromeApplyPalette()
 #define ChromeLinkColour() GetSysColor(COLOR_HOTLIGHT)
