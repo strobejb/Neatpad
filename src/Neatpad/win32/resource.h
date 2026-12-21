@@ -36,9 +36,6 @@
 #define IDR_SYNTAX_C                    135
 #define IDR_SYNTAX_LOG                  136
 #define IDR_SYNTAX_MARKDOWN             137
-#define IDR_PALETTE_ADWAITA             138
-#define IDR_PALETTE_CLASSIC             139
-#define IDR_PALETTE_SOLARIZED           140
 #define IDR_SYNTAX_JAVA                 141
 #define IDR_SYNTAX_JAVASCRIPT           142
 #define IDR_SYNTAX_HTML                 143
@@ -63,7 +60,6 @@
 #define IDR_SYNTAX_DOCKERFILE           162
 #define IDR_SYNTAX_GO                   163
 #define IDR_SYNTAX_LUA                  164
-#define IDR_PALETTE_GITHUB              165
 #define IDR_SYNTAX_PLANTUML             166
 #define IDR_SYNTAX_MERMAID              167
 #define IDC_COMBO1                      1000
@@ -142,11 +138,8 @@
 #define IDM_STYLE_SYSTEM                40086
 #define IDM_STYLE_LIGHT                 40087
 #define IDM_STYLE_DARK                  40088
-#define IDM_PALETTE_ADWAITA             40089
-#define IDM_PALETTE_CLASSIC             40090
-#define IDM_PALETTE_GITHUB              40091
-#define IDM_PALETTE_SOLARIZED           40092
-#define IDM_PALETTE_CUSTOM              40093
+#define IDM_PALETTE_FIRST               40200
+#define IDM_PALETTE_LAST                40263
 #define IDM_DOCINFO                     40094
 #define IDM_HELP_SHORTCUTS              40095
 #define IDC_NOTIFY_TEXT                 1061

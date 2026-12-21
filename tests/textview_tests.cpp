@@ -2435,6 +2435,18 @@ void textview_keeps_the_editor_font_for_spaces()
     DeleteObject(editor);
 }
 
+// A built-in palette's text, a PALETTE resource named by its file name (syntax.rc)
+static std::string palette_resource(const wchar_t *name)
+{
+    HMODULE     module   = GetModuleHandle(0);
+    HRSRC       resource = FindResource(module, name, L"PALETTE");
+    DWORD       size     = resource ? SizeofResource(module, resource) : 0;
+    HGLOBAL     data     = size ? LoadResource(module, resource) : 0;
+    const char *text     = data ? static_cast<const char *>(LockResource(data)) : 0;
+
+    return text ? std::string(text, size) : std::string();
+}
+
 void textview_selects_syntax_for_the_document_name()
 {
     const UINT ids[] = {IDR_SYNTAX_C, IDR_SYNTAX_LOG, IDR_SYNTAX_MARKDOWN};
@@ -2461,8 +2473,12 @@ void textview_selects_syntax_for_the_document_name()
     CHECK(font != 0);
     SendMessage(pair.view, WM_SETFONT, (WPARAM)font, 0);
     TextView_SetSyntaxResources(pair.view, ids, ARRAYSIZE(ids));
-    TEXTVIEWPALETTE palette = {IDR_PALETTE_ADWAITA, IDR_PALETTE_CLASSIC, FALSE, RGB(0, 120, 215)};
-    CHECK(TextView_SetPaletteResources(pair.view, &palette));
+    std::string     adwaita   = palette_resource(L"ADWAITA");
+    std::string     classic   = palette_resource(L"CLASSIC");
+    std::string     solarized = palette_resource(L"SOLARIZED");
+    TEXTVIEWPALETTE palette   = {adwaita.c_str(), classic.c_str(), FALSE, RGB(0, 120, 215)};
+    CHECK(!adwaita.empty() && !classic.empty() && !solarized.empty());
+    CHECK(TextView_SetPalette(pair.view, &palette));
     uint64_t plain = picture_hash(print_client(pair.view));
 
     CHECK(TextView_SaveFile(pair.view, cpp.c_str(), NCP_UTF8, FALSE, 0));
@@ -2474,21 +2490,21 @@ void textview_selects_syntax_for_the_document_name()
     code = TextViewMarginProbe::attributes(pair.view, 0);
     CHECK(!code.empty() && code[0].fg == RGB(0, 0, 255));
 
-    palette.overlayResource = 0;
+    palette.overlay = 0;
     palette.dark            = TRUE;
-    CHECK(TextView_SetPaletteResources(pair.view, &palette));
+    CHECK(TextView_SetPalette(pair.view, &palette));
     CHECK(TextViewMarginProbe::colour(pair.view, TXC_BACKGROUND) == RGB(0x1d, 0x1d, 0x20));
     code = TextViewMarginProbe::attributes(pair.view, 0);
     CHECK(!code.empty() && code[0].fg == RGB(0xdc, 0x8a, 0xdd) && code[0].bold);
 
-    palette.overlayResource = IDR_PALETTE_SOLARIZED;
-    CHECK(TextView_SetPaletteResources(pair.view, &palette));
+    palette.overlay = solarized.c_str();
+    CHECK(TextView_SetPalette(pair.view, &palette));
     CHECK(TextViewMarginProbe::colour(pair.view, TXC_BACKGROUND) == RGB(0, 0x2b, 0x36));
     code = TextViewMarginProbe::attributes(pair.view, 0);
     CHECK(!code.empty() && code[0].fg == RGB(0x85, 0x99, 0) && code[0].bold);
 
     palette.dark = FALSE;
-    CHECK(TextView_SetPaletteResources(pair.view, &palette));
+    CHECK(TextView_SetPalette(pair.view, &palette));
     CHECK(TextViewMarginProbe::colour(pair.view, TXC_BACKGROUND) == RGB(0xfd, 0xf6, 0xe3));
 
     COLORREF legacy[TXC_MAX_COLOURS];
@@ -2496,13 +2512,13 @@ void textview_selects_syntax_for_the_document_name()
         legacy[i] = TextViewMarginProbe::colour(pair.view, i);
 
     legacy[TXC_BACKGROUND] = RGB(0xe3, 0xf6, 0xfd);
-    palette.overlayResource = IDR_PALETTE_CLASSIC;
-    palette.legacyColours   = legacy;
-    CHECK(TextView_SetPaletteResources(pair.view, &palette));
+    palette.overlay       = classic.c_str();
+    palette.legacyColours = legacy;
+    CHECK(TextView_SetPalette(pair.view, &palette));
     CHECK(TextViewMarginProbe::colour(pair.view, TXC_BACKGROUND) == legacy[TXC_BACKGROUND]);
 
     palette.legacyColours = 0;
-    CHECK(TextView_SetPaletteResources(pair.view, &palette));
+    CHECK(TextView_SetPalette(pair.view, &palette));
     CHECK(TextView_SaveFile(pair.view, md.c_str(), NCP_UTF8, FALSE, 0));
     auto markdown = TextViewMarginProbe::attributes(pair.view, 2);
     CHECK(!markdown.empty() && markdown[0].italic);

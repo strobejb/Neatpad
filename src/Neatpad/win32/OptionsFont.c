@@ -11,6 +11,7 @@
 #include <commctrl.h>
 #include <shellapi.h>
 #include "Neatpad.h"
+#include "Palettes.h"
 #include "../../TextView/TextView.h"
 #include "resource.h"
 
@@ -26,32 +27,39 @@ enum
     FONT_ICON_SIZE        = 16
 };
 
-// The palette chosen (a PALETTE_* value, which each item holds), or CB_ERR
-static LONG SelectedPalette(HWND hwnd)
+// The palette chosen, its id, or 0. Each item holds its place in the
+// palettes' list (Palettes.h), or PALETTE_LIST_MAX for Custom.
+static const TCHAR *SelectedPalette(HWND hwnd)
 {
     LRESULT item = SendDlgItemMessage(hwnd, IDC_PALETTE, CB_GETCURSEL, 0, 0);
+    LRESULT index;
 
     if (item == CB_ERR)
-        return CB_ERR;
+        return 0;
 
-    return (LONG)SendDlgItemMessage(hwnd, IDC_PALETTE, CB_GETITEMDATA, item, 0);
+    index = SendDlgItemMessage(hwnd, IDC_PALETTE, CB_GETITEMDATA, item, 0);
+
+    if (index == PALETTE_LIST_MAX)
+        return PALETTE_CUSTOM;
+
+    return PaletteAt((int)index) ? PaletteAt((int)index)->id : 0;
 }
 
-// A palette to choose, selected if it's the one in use
-static void AddPalette(HWND hwnd, const TCHAR *name, LONG palette, LONG selected)
+// A palette to choose, selected if it's the one shown
+static void AddPalette(HWND hwnd, const TCHAR *name, const TCHAR *id, int index, const TCHAR *shown)
 {
     LRESULT item = SendDlgItemMessage(hwnd, IDC_PALETTE, CB_ADDSTRING, 0, (LPARAM)name);
 
-    SendDlgItemMessage(hwnd, IDC_PALETTE, CB_SETITEMDATA, item, palette);
+    SendDlgItemMessage(hwnd, IDC_PALETTE, CB_SETITEMDATA, item, index);
 
-    if (palette == selected)
+    if (lstrcmpi(id, shown) == 0)
         SendDlgItemMessage(hwnd, IDC_PALETTE, CB_SETCURSEL, item, 0);
 }
 
 static void UpdateStyleControl(HWND hwnd, LONG style)
 {
-    LONG palette  = SelectedPalette(hwnd);
-    BOOL flexible = palette == PALETTE_ADWAITA || palette == PALETTE_SOLARIZED || palette == PALETTE_GITHUB;
+    const TCHAR *palette  = SelectedPalette(hwnd);
+    BOOL         flexible = palette != 0 && PaletteHasStyles(palette);
 
     SendDlgItemMessage(hwnd, IDC_APPEARANCESTYLE, CB_SETCURSEL, flexible ? style : -1, 0);
     EnableWindow(GetDlgItem(hwnd, IDC_APPEARANCESTYLE), flexible);
@@ -272,10 +280,10 @@ static void PreviewFont(HWND hwnd, const OPTIONS *options)
 
 static void PreviewPalette(HWND hwnd, const OPTIONS *options)
 {
-    LONG choice = SelectedPalette(hwnd);
-    LONG style  = (LONG)SendDlgItemMessage(hwnd, IDC_APPEARANCESTYLE, CB_GETCURSEL, 0, 0);
+    const TCHAR *choice = SelectedPalette(hwnd);
+    LONG         style  = (LONG)SendDlgItemMessage(hwnd, IDC_APPEARANCESTYLE, CB_GETCURSEL, 0, 0);
 
-    if (choice != CB_ERR)
+    if (choice)
         ApplyEditorPalette(GetDlgItem(hwnd, IDC_PREVIEW), choice, style == CB_ERR ? options->nAppearanceStyle : style);
 }
 
@@ -309,16 +317,19 @@ static void InitPreview(HWND hwnd, const OPTIONS *options)
 
 static void InitAppearancePage(HWND hwnd, const OPTIONS *options)
 {
+    // the palettes as the files have them now, the one shown selected
+    int          count = LoadPalettes();
+    const TCHAR *shown = PaletteShown(options->szPalette);
+
     SendDlgItemMessage(hwnd, IDC_APPEARANCESTYLE, CB_ADDSTRING, 0, (LPARAM)_T("Follow system"));
     SendDlgItemMessage(hwnd, IDC_APPEARANCESTYLE, CB_ADDSTRING, 0, (LPARAM)_T("Light"));
     SendDlgItemMessage(hwnd, IDC_APPEARANCESTYLE, CB_ADDSTRING, 0, (LPARAM)_T("Dark"));
 
-    AddPalette(hwnd, _T("Adwaita"), PALETTE_ADWAITA, options->nPalette);
-    AddPalette(hwnd, _T("Classic"), PALETTE_CLASSIC, options->nPalette);
-    AddPalette(hwnd, _T("GitHub"), PALETTE_GITHUB, options->nPalette);
-    AddPalette(hwnd, _T("Solarized"), PALETTE_SOLARIZED, options->nPalette);
+    for (int i = 0; i < count; i++)
+        AddPalette(hwnd, PaletteAt(i)->name, PaletteAt(i)->id, i, shown);
+
     if (g_fHasCustomPalette)
-        AddPalette(hwnd, _T("Custom"), PALETTE_CUSTOM, options->nPalette);
+        AddPalette(hwnd, _T("Custom"), PALETTE_CUSTOM, PALETTE_LIST_MAX, shown);
 
     UpdateStyleControl(hwnd, options->nAppearanceStyle);
 
@@ -414,6 +425,7 @@ INT_PTR CALLBACK AppearanceOptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LP
             BOOL valid;
             UINT spacing = GetDlgItemInt(hwnd, IDC_LINESPACING, &valid, FALSE);
             LRESULT style = SendDlgItemMessage(hwnd, IDC_APPEARANCESTYLE, CB_GETCURSEL, 0, 0);
+            const TCHAR *palette;
 
             if (!valid || spacing > MAX_LINE_SPACING)
             {
@@ -430,7 +442,13 @@ INT_PTR CALLBACK AppearanceOptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LP
             }
 
             options->nLineSpacing     = spacing;
-            options->nPalette         = SelectedPalette(hwnd);
+            // the palette, only if another is picked: settings.ini keeps an id
+            // no palette has (another Neatpad's) until then
+            palette = SelectedPalette(hwnd);
+
+            if (palette && lstrcmpi(palette, PaletteShown(options->szPalette)) != 0)
+                lstrcpyn(options->szPalette, palette, ARRAYSIZE(options->szPalette));
+
             if (style != CB_ERR)
                 options->nAppearanceStyle = (LONG)style;
 

@@ -187,6 +187,7 @@
     <ClCompile Include="Sidebar.c" />
     <ClCompile Include="SidebarIcons.c" />
     <ClCompile Include="Syntax.c" />
+    <ClCompile Include="Palettes.c" />
     <ClCompile Include="Toolbars.c" />
     <ClCompile Include="Utf8.c" />
   </ItemGroup>
@@ -196,6 +197,7 @@
     <ClInclude Include="chrome\OverScrollDefs.h" />
     <ClInclude Include="Neatpad.h" />
     <ClInclude Include="IniFile.h" />
+    <ClInclude Include="Palettes.h" />
     <ClInclude Include="resource.h" />
   </ItemGroup>
   <ItemGroup>

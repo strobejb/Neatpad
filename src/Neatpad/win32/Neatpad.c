@@ -17,6 +17,7 @@
 #include <commctrl.h>
 #include <uxtheme.h>
 #include "Neatpad.h"
+#include "Palettes.h"
 #include "chrome/Chrome.h"
 #include "../../TextDocument/codepages.h"
 #include "../../TextView/TextView.h"
@@ -487,31 +488,115 @@ static void NewWindow(HWND hwnd)
 }
 
 //
-//	View > Style's palettes, in Options' order: their commands and PALETTE_* values
+//	View > Style's palettes, below the styles: as Options lists them (Palettes.h),
+//	read again each time, each IDM_PALETTE_FIRST + its place in the list, then
+//	Custom where there are saved colours. The one shown is checked.
 //
-static const UINT g_paletteCommands[][2] = {
-	{IDM_PALETTE_ADWAITA,	PALETTE_ADWAITA},
-	{IDM_PALETTE_CLASSIC,	PALETTE_CLASSIC},
-	{IDM_PALETTE_GITHUB,	PALETTE_GITHUB},
-	{IDM_PALETTE_SOLARIZED,	PALETTE_SOLARIZED},
-	{IDM_PALETTE_CUSTOM,	PALETTE_CUSTOM},
-};
-
-// Classic and Custom have no dark colours, so the style doesn't apply to them,
-// as Options has it
-static BOOL PaletteHasStyles(LONG palette)
+static void AddPaletteItem(HMENU hMenu, UINT id, const TCHAR *name, BOOL checked)
 {
-	return palette == PALETTE_ADWAITA || palette == PALETTE_SOLARIZED || palette == PALETTE_GITHUB;
+	MENUITEMINFO	mii = { sizeof(mii) };
+	TCHAR			text[PALETTE_ID_MAX * 2 + 2] = _T("&");
+	TCHAR		   *dst = text + 1;
+
+	// its first letter its mnemonic, as the menu had them, any & in it doubled
+	while(*name)
+	{
+		if(*name == '&')
+			*dst++ = '&';
+
+		*dst++ = *name++;
+	}
+
+	*dst = 0;
+
+	mii.fMask		= MIIM_FTYPE | MIIM_STATE | MIIM_ID | MIIM_STRING;
+	mii.fType		= MFT_STRING | MFT_RADIOCHECK;
+	mii.fState		= checked ? MFS_CHECKED : MFS_UNCHECKED;
+	mii.wID			= id;
+	mii.dwTypeData	= text;
+	InsertMenuItem(hMenu, GetMenuItemCount(hMenu), TRUE, &mii);
+}
+
+static void UpdatePaletteItems(HMENU hStyle)
+{
+	int				count = LoadPalettes();
+	const TCHAR	   *shown = GetPalette();
+	UINT			id;
+	int				i;
+
+	for(id = IDM_PALETTE_FIRST; id <= IDM_PALETTE_LAST; id++)
+		DeleteMenu(hStyle, id, MF_BYCOMMAND);
+
+	for(i = 0; i < count; i++)
+		AddPaletteItem(hStyle, IDM_PALETTE_FIRST + i, PaletteAt(i)->name, lstrcmpi(PaletteAt(i)->id, shown) == 0);
+
+	if(g_fHasCustomPalette)
+		AddPaletteItem(hStyle, IDM_PALETTE_FIRST + count, _T("Custom"), lstrcmpi(shown, PALETTE_CUSTOM) == 0);
+}
+
+// The palette a View > Style command picks
+static void PickPalette(UINT id)
+{
+	int count = PaletteCount();
+	int i     = id - IDM_PALETTE_FIRST;
+
+	if(i < count)
+		SetPalette(PaletteAt(i)->id);
+	else if(i == count && g_fHasCustomPalette)
+		SetPalette(PALETTE_CUSTOM);
+}
+
+// Whether a menu has a command as one of its own items
+static BOOL MenuHasItem(HMENU hMenu, UINT id)
+{
+	int count = GetMenuItemCount(hMenu);
+	int i;
+
+	for(i = 0; i < count; i++)
+	{
+		if(GetMenuItemID(hMenu, i) == id)
+			return TRUE;
+	}
+
+	return FALSE;
+}
+
+// The submenu with a command as one of its items, or 0
+static HMENU FindMenuWith(HMENU hMenu, UINT id)
+{
+	int count = GetMenuItemCount(hMenu);
+	int i;
+
+	for(i = 0; i < count; i++)
+	{
+		HMENU hSubMenu = GetSubMenu(hMenu, i);
+
+		if(hSubMenu && MenuHasItem(hSubMenu, id))
+			return hSubMenu;
+
+		if(hSubMenu && (hSubMenu = FindMenuWith(hSubMenu, id)) != 0)
+			return hSubMenu;
+	}
+
+	return 0;
 }
 
 static void CheckStyleMenu(HMENU hMenu)
 {
-	BOOL	styles = PaletteHasStyles(GetPalette());
-	UINT	id;
-	int		i;
+	// found while it still has its three styles, before the chrome makes them one row
+	static HMENU	hStyle;
+	BOOL			styles;
+	UINT			id;
 
-	if(!g_fHasCustomPalette)
-		DeleteMenu(hMenu, IDM_PALETTE_CUSTOM, MF_BYCOMMAND);
+	if(hStyle == 0)
+		hStyle = FindMenuWith(hMenu, IDM_STYLE_DARK);
+
+	if(hStyle)
+		UpdatePaletteItems(hStyle);
+
+	// Classic and Custom have no dark colours, so the style doesn't apply to
+	// them, as Options has it
+	styles = PaletteHasStyles(GetPalette());
 
 	// with the chrome, the three styles are one row of swatches, as GNOME's;
 	// without it, radio items
@@ -527,14 +612,6 @@ static void CheckStyleMenu(HMENU hMenu)
 			CheckMenuRadioItem(hMenu, IDM_STYLE_SYSTEM, IDM_STYLE_DARK,
 				IDM_STYLE_SYSTEM + (GetAppearanceStyle() - STYLE_SYSTEM), MF_BYCOMMAND);
 	}
-
-	for(i = 0; i < ARRAYSIZE(g_paletteCommands); i++)
-	{
-		if((LONG)g_paletteCommands[i][1] == GetPalette())
-			CheckMenuRadioItem(hMenu, IDM_PALETTE_ADWAITA,
-				g_fHasCustomPalette ? IDM_PALETTE_CUSTOM : IDM_PALETTE_SOLARIZED,
-				g_paletteCommands[i][0], MF_BYCOMMAND);
-	}
 }
 
 //
@@ -542,6 +619,13 @@ static void CheckStyleMenu(HMENU hMenu)
 //
 UINT CommandHandler(HWND hwnd, UINT nCtrlId, UINT nCtrlCode, HWND hwndFrom)
 {
+	if(nCtrlId >= IDM_PALETTE_FIRST && nCtrlId <= IDM_PALETTE_LAST)
+	{
+		PickPalette(nCtrlId);
+		SendMessage(hwnd, WM_SIZE, 0, 0);
+		return 0;
+	}
+
 	if(nCtrlId >= IDM_RECENTFOLDER_FIRST && nCtrlId <= IDM_RECENTFOLDER_LAST)
 	{
 		OpenRecentFolder(nCtrlId);
@@ -717,18 +801,6 @@ UINT CommandHandler(HWND hwnd, UINT nCtrlId, UINT nCtrlCode, HWND hwndFrom)
 	case IDM_STYLE_LIGHT:
 	case IDM_STYLE_DARK:
 		SetAppearanceStyle(STYLE_SYSTEM + (nCtrlId - IDM_STYLE_SYSTEM));
-		SendMessage(hwnd, WM_SIZE, 0, 0);
-		return 0;
-
-	case IDM_PALETTE_ADWAITA:
-	case IDM_PALETTE_CLASSIC:
-	case IDM_PALETTE_GITHUB:
-	case IDM_PALETTE_SOLARIZED:
-	case IDM_PALETTE_CUSTOM:
-		if(nCtrlId == IDM_PALETTE_CUSTOM && !g_fHasCustomPalette)
-			return 0;
-
-		SetPalette(g_paletteCommands[nCtrlId - IDM_PALETTE_ADWAITA][1]);
 		SendMessage(hwnd, WM_SIZE, 0, 0);
 		return 0;
 

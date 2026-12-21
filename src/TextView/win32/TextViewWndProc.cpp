@@ -122,8 +122,8 @@ static std::string ResourceText(UINT id)
     return text ? std::string(text, size) : std::string();
 }
 
-static BOOL SetPaletteResources(TextView *view, const TEXTVIEWPALETTE *settings,
-                                std::map<std::string, uint32_t> *windowColours)
+static BOOL SetPaletteText(TextView *view, const TEXTVIEWPALETTE *settings,
+                           std::map<std::string, uint32_t> *windowColours)
 {
     if (!settings)
         return FALSE;
@@ -131,9 +131,9 @@ static BOOL SetPaletteResources(TextView *view, const TEXTVIEWPALETTE *settings,
     std::vector<std::string> palettes;
     TextPalette              palette;
 
-    palettes.push_back(ResourceText(settings->baseResource));
-    if (settings->overlayResource)
-        palettes.push_back(ResourceText(settings->overlayResource));
+    palettes.push_back(settings->base ? settings->base : "");
+    if (settings->overlay)
+        palettes.push_back(settings->overlay);
 
     for (const std::string &text : palettes)
     {
@@ -504,9 +504,9 @@ LRESULT TextViewWin32::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
         return !definition.empty() && view->SetSyntax(definition.c_str());
     }
 
-    case TXM_SETPALETTERESOURCES:
+    case TXM_SETPALETTE:
     {
-        BOOL done = SetPaletteResources(view, (const TEXTVIEWPALETTE *)lParam, &m_windowColours);
+        BOOL done = SetPaletteText(view, (const TEXTVIEWPALETTE *)lParam, &m_windowColours);
 
         // the border too, on a dark palette, is in its colours
         ColourScrollbars();

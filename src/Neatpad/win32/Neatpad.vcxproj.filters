@@ -114,6 +114,9 @@
     <ClCompile Include="Syntax.c">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="Palettes.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="Toolbars.c">
       <Filter>Source Files</Filter>
     </ClCompile>

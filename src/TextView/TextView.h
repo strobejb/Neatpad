@@ -80,7 +80,7 @@ COLORREF RealizeColour(COLORREF col);
 #define TXM_SETFILTERCONTEXT (TXM_BASE + 46)
 #define TXM_SETTABWIDTH (TXM_BASE + 47)
 #define TXM_SETSYNTAXRESOURCES (TXM_BASE + 48)
-#define TXM_SETPALETTERESOURCES (TXM_BASE + 49)
+#define TXM_SETPALETTE (TXM_BASE + 49)
 #define TXM_SETSYNTAXRESOURCE (TXM_BASE + 50)
 #define TXM_SETSYNTAXDEFINITIONS (TXM_BASE + 51)
 #define TXM_CHECKSYNTAX (TXM_BASE + 52)
@@ -89,18 +89,18 @@ COLORREF RealizeColour(COLORREF col);
 #define TXM_GETSYNTAXNAME (TXM_BASE + 55)
 #define TXM_GETWINDOWCOLOUR (TXM_BASE + 56)
 
-// Apply a base palette and an optional overlay, embedded as UTF-8 RCDATA.
+// Apply a base palette and an optional overlay: .palette files' UTF-8 text
 typedef struct
 {
-    UINT            baseResource;
-    UINT            overlayResource;
+    const char     *base;
+    const char     *overlay; // or 0
     BOOL            dark;
     COLORREF        accent;
     const COLORREF *legacyColours; // optional TXC_MAX_COLOURS entries
 } TEXTVIEWPALETTE;
 
-#define TextView_SetPaletteResources(hwndTV, palette) \
-    ((BOOL)SendMessage((hwndTV), TXM_SETPALETTERESOURCES, 0, (LPARAM)(const TEXTVIEWPALETTE *)(palette)))
+#define TextView_SetPalette(hwndTV, palette) \
+    ((BOOL)SendMessage((hwndTV), TXM_SETPALETTE, 0, (LPARAM)(const TEXTVIEWPALETTE *)(palette)))
 
 // A TXC_* colour, as the text is painted in it
 #define TextView_GetColor(hwndTV, nIdx) ((COLORREF)SendMessage((hwndTV), TXM_GETCOLOR, (WPARAM)(nIdx), 0))

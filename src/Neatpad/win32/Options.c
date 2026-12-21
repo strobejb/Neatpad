@@ -12,12 +12,14 @@
 
 #include <windows.h>
 #include <tchar.h>
+#include <stdlib.h>
 #include <commctrl.h>
 #include <shellapi.h>
 #include <shlobj.h>
 #include "resource.h"
 #include "Neatpad.h"
 #include "IniFile.h"
+#include "Palettes.h"
 #include "chrome/Chrome.h"
 #include "../../TextView/TextView.h"
 
@@ -36,7 +38,9 @@ static BOOL  g_fFontItalic;
 static TCHAR g_szFontName[LF_FACESIZE];
 static LONG  g_nLineSpacing;
 static LONG  g_nAppearanceStyle;
-static LONG  g_nPalette;
+static TCHAR g_szPalette[PALETTE_ID_MAX]; // as settings.ini has it, though no palette has that id
+
+C_ASSERT(sizeof(((OPTIONS *)0)->szPalette) == sizeof(g_szPalette));
 
 BOOL  g_fLineNumbers;
 BOOL  g_fLongLines;
@@ -93,7 +97,6 @@ enum
     KEY_BOOL,
     KEY_STRING,
     KEY_STYLE,   // GTK's names for the style, by STYLE_*
-    KEY_PALETTE, // the palettes' file names, by PALETTE_*
     KEY_COLOUR,  // #rrggbb, or a number for a system colour
     KEY_FONT,    // a part of GTK's font, "Courier New Bold Italic 10"
 };
@@ -107,7 +110,7 @@ static const struct
 } g_settingKeys[] = {
     // as the GTK app's
     {_T("AppearanceStyle"), L"editor", L"style", KEY_STYLE},
-    {_T("Palette"), L"editor", L"palette", KEY_PALETTE},
+    {_T("Palette"), L"editor", L"palette", KEY_STRING},
     {_T("FontName"), L"editor", L"font", KEY_FONT},
     {_T("FontSize"), L"editor", L"font", KEY_FONT},
     {_T("FontBold"), L"editor", L"font", KEY_FONT},
@@ -159,8 +162,7 @@ static const struct
     {_T("ChangedLineBG"), L"colours", L"changed-line-background", KEY_COLOUR},
 };
 
-static const WCHAR *g_styleNames[]   = {L"follow", L"light", L"dark"};
-static const WCHAR *g_paletteNames[] = {L"adwaita", L"classic", L"solarized", L"custom", L"github"};
+static const WCHAR *g_styleNames[] = {L"follow", L"light", L"dark"};
 
 // Neatpad's folder, %APPDATA%\Catch22\neatpad, or a folder in it, made if
 // asked and it isn't there: settings.ini, the user's syntax files and the
@@ -301,13 +303,8 @@ BOOL GetSettingInt(INIFILE *ini, TCHAR szKeyName[], LONG *pnReturnVal, LONG nDef
         return TRUE;
 
     case KEY_STYLE:
-    case KEY_PALETTE:
         IniGetString(ini, g_settingKeys[i].section, g_settingKeys[i].key, L"", text, ARRAYSIZE(text));
-
-        if (g_settingKeys[i].type == KEY_STYLE)
-            n = NameIndex(text, g_styleNames, ARRAYSIZE(g_styleNames));
-        else
-            n = NameIndex(text, g_paletteNames, ARRAYSIZE(g_paletteNames));
+        n = NameIndex(text, g_styleNames, ARRAYSIZE(g_styleNames));
 
         if (n >= 0)
             *pnReturnVal = n;
@@ -391,12 +388,6 @@ BOOL WriteSettingInt(INIFILE *ini, TCHAR szKeyName[], LONG nValue)
             return FALSE;
 
         return IniWriteString(ini, g_settingKeys[i].section, g_settingKeys[i].key, g_styleNames[nValue]);
-
-    case KEY_PALETTE:
-        if (nValue < 0 || nValue >= ARRAYSIZE(g_paletteNames))
-            return FALSE;
-
-        return IniWriteString(ini, g_settingKeys[i].section, g_settingKeys[i].key, g_paletteNames[nValue]);
 
     case KEY_COLOUR:
         if ((nValue & 0xff000000) == 0)
@@ -915,10 +906,9 @@ void LoadRegSettings()
     if (g_nAppearanceStyle < STYLE_SYSTEM || g_nAppearanceStyle > STYLE_DARK)
         g_nAppearanceStyle = STYLE_SYSTEM;
 
-    GetSettingInt(hKey, _T("Palette"), &g_nPalette, g_fHasCustomPalette ? PALETTE_CUSTOM : PALETTE_ADWAITA);
-    if (g_nPalette < PALETTE_ADWAITA || g_nPalette > PALETTE_GITHUB ||
-        (g_nPalette == PALETTE_CUSTOM && !g_fHasCustomPalette))
-        g_nPalette = PALETTE_ADWAITA;
+    // kept as it is, though no palette has that id (another Neatpad's, perhaps):
+    // Adwaita is shown in its place (PaletteShown)
+    GetSettingStr(hKey, _T("Palette"), g_szPalette, PALETTE_ID_MAX, g_fHasCustomPalette ? PALETTE_CUSTOM : PALETTE_DEFAULT);
 
     GetSettingInt(hKey, _T("LineSpacing"), &g_nLineSpacing, 1);
     if (g_nLineSpacing < 0 || g_nLineSpacing > MAX_LINE_SPACING)
@@ -964,7 +954,7 @@ void SaveRegSettings()
     INIFILE *hKey = SettingsOpen();
 
     WriteSettingInt(hKey, _T("AppearanceStyle"), g_nAppearanceStyle);
-    WriteSettingInt(hKey, _T("Palette"), g_nPalette);
+    WriteSettingStr(hKey, _T("Palette"), g_szPalette);
     WriteSettingInt(hKey, _T("FontSize"), g_nFontSize);
     WriteSettingInt(hKey, _T("FontBold"), g_fFontBold);
     WriteSettingInt(hKey, _T("FontItalic"), g_fFontItalic);
@@ -1085,42 +1075,39 @@ static BOOL UseDarkEditorStyle(LONG style)
     return !light;
 }
 
-void ApplyEditorPalette(HWND view, LONG choice, LONG style)
+// Adwaita, with the palette over it (Palettes.h): light or dark, as the style
+// says, if it has dark colours
+void ApplyEditorPalette(HWND view, const TCHAR *id, LONG style)
 {
     TEXTVIEWPALETTE palette = {0};
+    const TCHAR    *shown   = PaletteShown(id);
+    char           *base    = PaletteText(PALETTE_DEFAULT);
+    char           *overlay = 0;
 
-    palette.baseResource = IDR_PALETTE_ADWAITA;
-    palette.accent       = GetSysColor(COLOR_HIGHLIGHT);
+    palette.accent = GetSysColor(COLOR_HIGHLIGHT);
+    palette.dark   = PaletteHasStyles(shown) && UseDarkEditorStyle(style);
 
-    switch (choice)
+    // Custom keeps its saved colours and Classic's syntax styles
+    if (lstrcmpi(shown, PALETTE_CUSTOM) == 0)
     {
-    case PALETTE_CUSTOM:
         palette.legacyColours = g_legacyColours;
-        // Custom keeps its saved colours and Classic's syntax styles.
-        // Fall through to Classic.
-    case PALETTE_CLASSIC:
-        palette.overlayResource = IDR_PALETTE_CLASSIC;
-        break;
-
-    case PALETTE_GITHUB:
-        palette.overlayResource = IDR_PALETTE_GITHUB;
-        palette.dark            = UseDarkEditorStyle(style);
-        break;
-
-    case PALETTE_SOLARIZED:
-        palette.overlayResource = IDR_PALETTE_SOLARIZED;
-        // Fall through to set the light or dark variant.
-    default:
-        palette.dark = UseDarkEditorStyle(style);
-        break;
+        overlay               = PaletteText(_T("classic"));
+    }
+    else if (lstrcmpi(shown, PALETTE_DEFAULT) != 0)
+    {
+        overlay = PaletteText(shown);
     }
 
-    TextView_SetPaletteResources(view, &palette);
+    palette.base    = base;
+    palette.overlay = overlay;
+    TextView_SetPalette(view, &palette);
+    free(overlay);
+    free(base);
 }
 
 void ApplyAppearancePalette()
 {
-    ApplyEditorPalette(g_hwndTextView, g_nPalette, g_nAppearanceStyle);
+    ApplyEditorPalette(g_hwndTextView, g_szPalette, g_nAppearanceStyle);
     SidebarThemeChanged();
     ChromeApplyPalette();
 }
@@ -1138,15 +1125,15 @@ void SetAppearanceStyle(LONG style)
     SaveRegSettings();
 }
 
-// The palette, as View > Style picks it, as Options does
-LONG GetPalette(void)
+// The palette shown, as View > Style picks it, as Options does
+const TCHAR *GetPalette(void)
 {
-    return g_nPalette;
+    return PaletteShown(g_szPalette);
 }
 
-void SetPalette(LONG palette)
+void SetPalette(const TCHAR *palette)
 {
-    g_nPalette = palette;
+    lstrcpyn(g_szPalette, palette, PALETTE_ID_MAX);
     ApplyAppearancePalette();
     SaveRegSettings();
 }
@@ -1300,7 +1287,7 @@ void ShowOptions(HWND hwndParent)
     options.fFontItalic           = g_fFontItalic;
     options.nLineSpacing          = g_nLineSpacing;
     options.nAppearanceStyle      = g_nAppearanceStyle;
-    options.nPalette               = g_nPalette;
+    lstrcpyn(options.szPalette, g_szPalette, ARRAYSIZE(options.szPalette));
     options.fShowStatusbar        = g_fShowStatusbar;
     options.fLineNumbers          = g_fLineNumbers;
     options.fLongLines            = g_fLongLines;
@@ -1356,7 +1343,7 @@ void ShowOptions(HWND hwndParent)
         g_fFontItalic       = options.fFontItalic;
         g_nLineSpacing      = options.nLineSpacing;
         g_nAppearanceStyle  = options.nAppearanceStyle;
-        g_nPalette          = options.nPalette;
+        lstrcpyn(g_szPalette, options.szPalette, PALETTE_ID_MAX);
         g_fShowStatusbar    = options.fShowStatusbar;
         g_fLineNumbers      = options.fLineNumbers;
         g_fLongLines        = options.fLongLines;

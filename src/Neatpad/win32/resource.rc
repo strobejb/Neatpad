@@ -80,11 +80,6 @@ BEGIN
             MENUITEM "&Light",                      IDM_STYLE_LIGHT
             MENUITEM "&Dark",                       IDM_STYLE_DARK
             MENUITEM SEPARATOR
-            MENUITEM "&Adwaita",                    IDM_PALETTE_ADWAITA
-            MENUITEM "&Classic",                    IDM_PALETTE_CLASSIC
-            MENUITEM "&GitHub",                     IDM_PALETTE_GITHUB
-            MENUITEM "&Solarized",                  IDM_PALETTE_SOLARIZED
-            MENUITEM "C&ustom",                     IDM_PALETTE_CUSTOM
         END
         MENUITEM SEPARATOR
         POPUP "Line Endings"

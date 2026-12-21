@@ -407,7 +407,7 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
   also reads the user's `.syntax` files from `~/.config/catch22/neatpad/syntax`, which can replace a built-in one
   by its name.
 - **Done:** syntax colouring and palettes in the Win32 app: the definitions are RCDATA (`syntax.rc`), the palettes
-  too. Since then, as the GTK app has them: Match Whole Word in the search bar's options menu (saved as
+  resources of their own type, `PALETTE`, named by their file names. Since then, as the GTK app has them: Match Whole Word in the search bar's options menu (saved as
   `SearchWholeWord`); a status bar pane with the language (or Plain Text), whose menu picks another
   (`TextView_SetSyntax`), kept until another document opens and over Save As unless the new name is one a
   definition is for; and the user's own `.syntax` files, from `%APPDATA%\Catch22\neatpad\syntax`, read as
@@ -463,7 +463,12 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
 - **Done:** View > Style on Win32, as the GTK main menu's style switcher: Follow System, Light and Dark (radio
   items), the same setting as Options' style, applied at once; below them the palettes, as Options lists them
   (Custom only where there are saved colours). Classic and Custom have no dark colours, so the styles are greyed
-  out while one of them is picked, as in Options. With the chrome the three styles are GNOME's switcher, a row of
+  out while one of them is picked, as in Options. The palettes are listed as the GTK app lists them
+  (`Palettes.c`): the `PALETTE` resources and the user's `.palette` files in `%APPDATA%\Catch22\neatpad\palettes`
+  (which replace a built-in one of the same file name), each named by its `[palette] name=`, Adwaita first, then
+  by name, and following the styles if it has `[dark]` colours. A palette added to `syntax.rc` needs no code. The
+  palette is kept as its id; one no palette has (another Neatpad's) shows Adwaita, and stays in settings.ini until
+  another is picked. With the chrome the three styles are GNOME's switcher, a row of
   round swatches (`chrome/ChromeStyleSwitcher.c`, `CHROME_STYLESWITCHER`): a click on one, or Left and Right then
   Enter, applies it, and the menu stays open, repainted in the new colours, as GNOME's does. A message filter, set
   only while that menu is open, takes the row's clicks before the menu sees them, at

@@ -33,7 +33,9 @@ IDR_SYNTAX_LUA        RCDATA "..\\..\\TextView\\syntax\\lua.syntax"
 IDR_SYNTAX_PLANTUML   RCDATA "..\\..\\TextView\\syntax\\plantuml.syntax"
 IDR_SYNTAX_MERMAID    RCDATA "..\\..\\TextView\\syntax\\mermaid.syntax"
 
-IDR_PALETTE_ADWAITA   RCDATA "..\\..\\TextView\\palettes\\adwaita.palette"
-IDR_PALETTE_CLASSIC   RCDATA "..\\..\\TextView\\palettes\\classic.palette"
-IDR_PALETTE_SOLARIZED RCDATA "..\\..\\TextView\\palettes\\solarized.palette"
-IDR_PALETTE_GITHUB    RCDATA "..\\..\\TextView\\palettes\\github.palette"
+// The palettes, named by their file names, which Palettes.c lists: a palette
+// added here needs no code
+adwaita   PALETTE "..\\..\\TextView\\palettes\\adwaita.palette"
+classic   PALETTE "..\\..\\TextView\\palettes\\classic.palette"
+solarized PALETTE "..\\..\\TextView\\palettes\\solarized.palette"
+github    PALETTE "..\\..\\TextView\\palettes\\github.palette"

@@ -55,15 +55,6 @@ enum
     STYLE_DARK
 };
 
-enum
-{
-    PALETTE_ADWAITA,
-    PALETTE_CLASSIC,
-    PALETTE_SOLARIZED,
-    PALETTE_CUSTOM,
-    PALETTE_GITHUB // after Custom, so saved settings keep their meaning
-};
-
 extern BOOL g_fHasCustomPalette;
 
 // Edits stay local to the dialog until all pages accept OK.
@@ -75,7 +66,7 @@ typedef struct
     TCHAR    szFontName[LF_FACESIZE];
     LONG     nLineSpacing;
     LONG     nAppearanceStyle;
-    LONG     nPalette;
+    TCHAR    szPalette[64]; // the palette's id (Palettes.h), as settings.ini has it
     BOOL     fShowStatusbar;
     BOOL     fLineNumbers;
     BOOL     fLongLines;
@@ -114,13 +105,13 @@ void ShowOptions(HWND hwndParent);
 void OptionsPageActivated(HWND page);
 void ApplyRegSettings();
 void ApplyAppearancePalette();
-void ApplyEditorPalette(HWND view, LONG choice, LONG style);
+void ApplyEditorPalette(HWND view, const TCHAR *palette, LONG style);
 HFONT CreateEditorFont(const TCHAR *face, int points, BOOL bold, BOOL italic, int zoom);
 void ApplyFonts();
 LONG GetAppearanceStyle(void);
 void SetAppearanceStyle(LONG style);
-LONG GetPalette(void);
-void SetPalette(LONG palette);
+const TCHAR *GetPalette(void);
+void SetPalette(const TCHAR *palette);
 // Options.c: the settings file, settings.ini, opened and closed (IniFile.h)
 BOOL AppDataFolder(TCHAR *out, const TCHAR *sub, BOOL fCreate);
 struct INIFILE *SettingsOpen(void);
