@@ -6,8 +6,9 @@
 //
 //	PURPOSE:	The window's chrome in the palette's colours, round the text:
 //				the title bar (Chrome.c), the status bar (ChromeStatusBar.c),
-//				the menu bar and menus (ChromeMenu.c) and the search and Go
-//				to Line bars (ChromeSearchBar.c). Neatpad opts in with
+//				the menu bar and menus (ChromeMenu.c), the search and Go
+//				to Line bars (ChromeSearchBar.c) and the folder panel's tree
+//				(ChromeSidebar.c). Neatpad opts in with
 //				ChromeInit and ChromeApplyPalette, each bar with ChromeSearchBar and
 //				its system colours taken from ChromeSysColour.
 //
@@ -19,6 +20,7 @@
 #define NEATPAD_CHROME_INCLUDED
 
 #include <windows.h>
+#include <commctrl.h>
 
 // The whole chrome, and each part of it
 #ifndef NEATPAD_CHROME
@@ -29,6 +31,7 @@
 #define CHROME_STATUSBAR 1
 #define CHROME_MENU 1
 #define CHROME_SEARCHBAR 1
+#define CHROME_SIDEBAR 1
 
 // The palette's colours for the chrome
 typedef struct
@@ -80,6 +83,38 @@ void ChromeStatusBarClickable(UINT parts);
 #define ChromeSysColourBrush(index) GetSysColorBrush(index)
 #define ChromeLabelColour() GetSysColor(COLOR_BTNTEXT)
 #define ChromeStatusBarClickable(parts)
+
+#endif
+
+// The folder panel's tree (ChromeSidebar.c), as GNOME's. Without the chrome
+// it's Explorer's tree, and these do nothing.
+typedef void (*CHROMESIDEBARMENU)(HTREEITEM item, POINT pt, UINT align);
+
+#if NEATPAD_CHROME && CHROME_SIDEBAR
+
+// Once the tree's made: menu shows a row's menu, at pt (screen coordinates)
+void ChromeSidebar(HWND hwndTree, CHROMESIDEBARMENU menu);
+
+// Its layout for the panel's icons, size px, and its font and colours: FALSE
+// if it's to lay itself out (no chrome, or no icons)
+BOOL ChromeSidebarLayout(HIMAGELIST hIcons, int size, HFONT hFont, COLORREF panel, COLORREF text);
+
+// Its notifications, all of them: what NM_CUSTOMDRAW returns
+LRESULT ChromeSidebarNotify(NMHDR *nmhdr);
+
+// A row's menu is open (item), or closed (0)
+void ChromeSidebarMenuRow(HTREEITEM item);
+
+// The panel's gone
+void ChromeSidebarDestroy(void);
+
+#else
+
+#define ChromeSidebar(hwndTree, menu)
+#define ChromeSidebarLayout(hIcons, size, hFont, panel, text) FALSE
+#define ChromeSidebarNotify(nmhdr) CDRF_DODEFAULT
+#define ChromeSidebarMenuRow(item)
+#define ChromeSidebarDestroy()
 
 #endif
 

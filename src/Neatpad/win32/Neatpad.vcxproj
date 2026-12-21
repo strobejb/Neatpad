@@ -158,6 +158,7 @@
     <ClCompile Include="chrome\Chrome.c" />
     <ClCompile Include="chrome\ChromeMenu.c" />
     <ClCompile Include="chrome\ChromeSearchBar.c" />
+    <ClCompile Include="chrome\ChromeSidebar.c" />
     <ClCompile Include="chrome\ChromeStatusBar.c" />
     <ClCompile Include="chrome\OverScroll.c" />
     <ClCompile Include="Language.c" />

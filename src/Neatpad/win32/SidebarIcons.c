@@ -26,6 +26,7 @@ static const WCHAR g_glyphs[SIDEBAR_ICONS] = {
     0xE91B, // Photo
     0xE974, // ChevronRightMed: bolder and smaller than ChevronRight, as GNOME's
     0xE972, // ChevronDownMed
+    0xE712, // More: three dots across, turned upright as GNOME's
 };
 
 // the fonts tried, in order
@@ -123,7 +124,7 @@ static HFONT IconFont(HDC hdc, int size)
 //	in grey anti-aliasing, so each pixel's brightness is how much the glyph
 //	covers it, which becomes its alpha in the colour given
 //
-static HBITMAP GlyphBitmap(HDC hdc, HFONT hFont, WCHAR glyph, int size, COLORREF colour)
+static HBITMAP GlyphBitmap(HDC hdc, HFONT hFont, WCHAR glyph, int size, COLORREF colour, BOOL upright)
 {
     BITMAPINFO bmi  = {0};
     DWORD     *bits = 0;
@@ -154,6 +155,21 @@ static HBITMAP GlyphBitmap(HDC hdc, HFONT hFont, WCHAR glyph, int size, COLORREF
     SetBkMode(hdc, TRANSPARENT);
     DrawTextW(hdc, &glyph, 1, &rect, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
     GdiFlush();
+
+    // turned on its side, by swapping its rows and columns
+    for (i = 0; upright && i < size * size; i++)
+    {
+        int   x = i % size;
+        int   y = i / size;
+        DWORD swap;
+
+        if (x > y)
+        {
+            swap              = bits[i];
+            bits[i]           = bits[x * size + y];
+            bits[x * size + y] = swap;
+        }
+    }
 
     for (i = 0; i < size * size; i++)
     {
@@ -190,7 +206,7 @@ HIMAGELIST CreateSidebarIcons(int size, COLORREF dim, COLORREF bright)
     {
         for (i = 0; i < SIDEBAR_ICONS; i++)
         {
-            HBITMAP hbm = GlyphBitmap(hdc, hFont, g_glyphs[i], size, pass ? bright : dim);
+            HBITMAP hbm = GlyphBitmap(hdc, hFont, g_glyphs[i], size, pass ? bright : dim, i == SIDEBAR_ICON_MORE);
 
             ImageList_Add(hImages, hbm, 0);
 

@@ -24,6 +24,9 @@
     <ClCompile Include="chrome\ChromeSearchBar.c">
       <Filter>chrome</Filter>
     </ClCompile>
+    <ClCompile Include="chrome\ChromeSidebar.c">
+      <Filter>chrome</Filter>
+    </ClCompile>
     <ClCompile Include="chrome\ChromeStatusBar.c">
       <Filter>chrome</Filter>
     </ClCompile>

@@ -24,6 +24,7 @@
 #include <tchar.h>
 #include <stdlib.h>
 #include "../../TextView/TextView.h"
+#include "chrome/Chrome.h"
 #include "chrome/OverScroll.h"
 #include "Neatpad.h"
 #include "resource.h"
@@ -79,14 +80,7 @@ static BOOL  g_fDragging;
 // the symbolic icons (SidebarIcons.c), or 0 for the system's coloured ones
 static HIMAGELIST g_hIcons;
 
-// With the symbolic icons the panel draws each row's chevron and icon itself
-// (DrawRowIcons), as GNOME's are, in the room the tree leaves for its image:
-// a column for the chevron, a gap, the icon, then a gap before the name. The
-// tree has no buttons of its own then, and its image list is blank.
-static HIMAGELIST g_hBlankIcons;
-static int        g_nChevronColumn;
-static int        g_nIconGap;
-static int        g_nNameGap;
+static COLORREF Mix(COLORREF a, COLORREF b, int percent);
 
 // the palette's colours: the panel's background, and its splitter line
 static COLORREF g_rgbPanel    = RGB(255, 255, 255);
@@ -806,7 +800,7 @@ static void CreateNewItem(void)
 //	The context menu: a file's, a folder's, or the folder's own with the
 //	panel's commands. pt is in screen coordinates.
 //
-static void ShowItemMenu(HTREEITEM item, POINT pt)
+static void ShowItemMenu(HTREEITEM item, POINT pt, UINT align)
 {
     HMENU hMenu = CreatePopupMenu();
     TCHAR path[MAX_PATH];
@@ -852,8 +846,13 @@ static void ShowItemMenu(HTREEITEM item, POINT pt)
         AppendMenu(hMenu, MF_STRING, IDM_SIDEBAR_CLOSE, _T("Clo&se Folder"));
     }
 
-    cmd = TrackPopupMenu(hMenu, TPM_RETURNCMD | TPM_RIGHTBUTTON, pt.x, pt.y, 0, g_hwndPanel, 0);
+    // the row stays highlighted while its menu's open, to say whose it is
+    ChromeSidebarMenuRow(item);
+
+    cmd = TrackPopupMenu(hMenu, TPM_RETURNCMD | TPM_RIGHTBUTTON | align, pt.x, pt.y, 0, g_hwndPanel, 0);
     DestroyMenu(hMenu);
+
+    ChromeSidebarMenuRow(0);
 
     switch (cmd)
     {
@@ -940,64 +939,7 @@ static void OnContextMenu(LPARAM lParam)
         item = TreeView_GetRoot(g_hwndTree);
 
     if (item)
-        ShowItemMenu(item, pt);
-}
-
-//
-//	A row's chevron and icon, drawn once the tree's drawn the row (its
-//	selection or hover fill, and its name), before its name.
-//
-static LRESULT DrawRowIcons(NMTVCUSTOMDRAW *draw)
-{
-    TVITEMEX item = {0};
-    RECT     label;
-    int      image;
-    int      cx;
-    int      cy;
-    int      x;
-    int      y;
-
-    switch (draw->nmcd.dwDrawStage)
-    {
-    case CDDS_PREPAINT:
-        return g_hBlankIcons ? CDRF_NOTIFYITEMDRAW : CDRF_DODEFAULT;
-
-    case CDDS_ITEMPREPAINT:
-        return CDRF_NOTIFYPOSTPAINT;
-
-    case CDDS_ITEMPOSTPAINT:
-        item.mask      = TVIF_IMAGE | TVIF_EXPANDEDIMAGE | TVIF_STATE | TVIF_CHILDREN;
-        item.stateMask = TVIS_EXPANDED | TVIS_SELECTED;
-        item.hItem     = (HTREEITEM)draw->nmcd.dwItemSpec;
-
-        if (!TreeView_GetItem(g_hwndTree, (TVITEM *)&item) || !TreeView_GetItemRect(g_hwndTree, item.hItem, &label, TRUE))
-            return CDRF_DODEFAULT;
-
-        image = (item.state & TVIS_EXPANDED) ? item.iExpandedImage : item.iImage;
-
-        // on the selection's or the pointer's fill, in the text's colour, so it
-        // stands out from it as the name does
-        if (((item.state & TVIS_SELECTED) || (draw->nmcd.uItemState & (CDIS_SELECTED | CDIS_HOT))) &&
-            image < SIDEBAR_ICONS)
-            image += SIDEBAR_ICONS;
-
-        ImageList_GetIconSize(g_hIcons, &cx, &cy);
-        x = label.left - g_nNameGap - cx - g_nIconGap - g_nChevronColumn;
-        y = (draw->nmcd.rc.top + draw->nmcd.rc.bottom - cy) / 2;
-
-        // the chevron, centred in its column, for a folder with anything in it:
-        // in the text's colour, as GTK's expander is
-        if (item.cChildren)
-            ImageList_Draw(g_hIcons,
-                           SIDEBAR_ICONS +
-                               ((item.state & TVIS_EXPANDED) ? SIDEBAR_ICON_EXPANDED : SIDEBAR_ICON_COLLAPSED),
-                           draw->nmcd.hdc, x + (g_nChevronColumn - cx) / 2, y, ILD_TRANSPARENT);
-
-        ImageList_Draw(g_hIcons, image, draw->nmcd.hdc, x + g_nChevronColumn + g_nIconGap, y, ILD_TRANSPARENT);
-        return CDRF_DODEFAULT;
-    }
-
-    return CDRF_DODEFAULT;
+        ShowItemMenu(item, pt, 0);
 }
 
 static LRESULT OnNotify(NMHDR *nmhdr)
@@ -1008,7 +950,7 @@ static LRESULT OnNotify(NMHDR *nmhdr)
     switch (nmhdr->code)
     {
     case NM_CUSTOMDRAW:
-        return nmhdr->hwndFrom == g_hwndTree ? DrawRowIcons((NMTVCUSTOMDRAW *)nmhdr) : CDRF_DODEFAULT;
+        return ChromeSidebarNotify(nmhdr);
 
     // a click on a file opens it, Ctrl+click in a new window; on a folder opens or closes it
     case NM_CLICK:
@@ -1038,6 +980,10 @@ static LRESULT OnNotify(NMHDR *nmhdr)
         if (((NMTVKEYDOWN *)nmhdr)->wVKey == VK_ESCAPE)
             SetFocus(g_hwndTextView);
 
+        return 0;
+
+    case TVN_DELETEITEM:
+        ChromeSidebarNotify(nmhdr);
         return 0;
 
     // a folder's files are read as it opens
@@ -1192,12 +1138,10 @@ static LRESULT CALLBACK SidebarProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         if (g_hIcons)
             ImageList_Destroy(g_hIcons);
 
-        if (g_hBlankIcons)
-            ImageList_Destroy(g_hBlankIcons);
+        ChromeSidebarDestroy();
 
         g_hPanelFont  = 0;
         g_hIcons      = 0;
-        g_hBlankIcons = 0;
         g_hwndPanel   = 0;
         g_hwndTreeBox = 0;
         g_hwndTree    = 0;
@@ -1311,48 +1255,6 @@ static void ColourPanel(COLORREF *dim, COLORREF *bright)
 //	icons are the tree's text colour, or dim; without an icon font, the
 //	system's coloured icons are used (which the tree mustn't destroy).
 //
-//
-//	count clear images, width by height: the tree's, to lay its rows out by,
-//	while the panel draws the chevrons and icons. They have masks, as the image
-//	list takes a 32-bit image with no alpha at all as opaque.
-//
-static HIMAGELIST BlankImages(int width, int height, int count)
-{
-    HIMAGELIST hBlank = ImageList_Create(width, height, ILC_COLOR32 | ILC_MASK, count, 0);
-    HBITMAP    hMask  = CreateBitmap(width, height, 1, 1, 0);
-    HDC        hdc    = CreateCompatibleDC(0);
-    HGDIOBJ    hOld   = SelectObject(hdc, hMask);
-    int        i;
-
-    PatBlt(hdc, 0, 0, width, height, WHITENESS);
-    SelectObject(hdc, hOld);
-    DeleteDC(hdc);
-
-    for (i = 0; hBlank && i < count; i++)
-    {
-        HBITMAP hbm = CreateBitmap(width, height, 1, 32, 0);
-
-        ImageList_Add(hBlank, hbm, hMask);
-        DeleteObject(hbm);
-    }
-
-    DeleteObject(hMask);
-    return hBlank;
-}
-
-// The tree's own chevrons: only with the system's icons, as the panel draws its own
-static void SetTreeButtons(BOOL show)
-{
-    LONG_PTR style = GetWindowLongPtr(g_hwndTree, GWL_STYLE);
-    LONG_PTR want  = show ? (style | TVS_HASBUTTONS | TVS_LINESATROOT) : (style & ~(TVS_HASBUTTONS | TVS_LINESATROOT));
-
-    if (want != style)
-    {
-        SetWindowLongPtr(g_hwndTree, GWL_STYLE, want);
-        InvalidateRect(g_hwndTree, 0, TRUE);
-    }
-}
-
 void SidebarThemeChanged(void)
 {
     SHFILEINFO sfi = {0};
@@ -1384,48 +1286,27 @@ void SidebarThemeChanged(void)
 
     if (hIcons)
     {
-        HIMAGELIST hBlank;
-        int        indent = MulDiv(16, dpi, 96);
-        int        name;
-        int        width;
-
-        // GNOME's: a 16px column for the chevron, 4px to the icon, and 6px from
-        // it to the name, which starts a little into its rectangle
-        g_nChevronColumn = MulDiv(16, dpi, 96);
-        g_nIconGap       = MulDiv(4, dpi, 96);
-        g_nNameGap       = MulDiv(4, dpi, 96);
-        name             = MulDiv(4, dpi, 96) + g_nChevronColumn + g_nIconGap + size + g_nNameGap;
-
-        // where a top-level name starts, after a 4px margin. Without buttons
-        // the tree puts it 6px past its image, and an image wider than the
-        // indent a further (width - indent) in.
-        width  = (name - 6 + indent + 1) / 2;
-        width  = width > indent ? width : name - 6;
-        hBlank = BlankImages(width, size, ImageList_GetImageCount(hIcons));
-
-        TreeView_SetImageList(g_hwndTree, hBlank ? hBlank : hIcons, TVSIL_NORMAL);
-        SetTreeButtons(hBlank == 0);
-
         if (g_hIcons)
             ImageList_Destroy(g_hIcons);
 
-        if (g_hBlankIcons)
-            ImageList_Destroy(g_hBlankIcons);
-
-        g_hIcons      = hIcons;
-        g_hBlankIcons = hBlank;
+        g_hIcons = hIcons;
     }
     else if (g_hIcons == 0)
     {
         hIcons = (HIMAGELIST)SHGetFileInfo(_T("C:\\"), 0, &sfi, sizeof(sfi), SHGFI_SYSICONINDEX | SHGFI_SMALLICON);
         TreeView_SetImageList(g_hwndTree, hIcons, TVSIL_NORMAL);
-        SetTreeButtons(TRUE);
     }
 
-    // GNOME's roomier rows, as high as for 16px icons whatever size they are,
-    // and its 16px indent for each level
-    TreeView_SetItemHeight(g_hwndTree, max(tm.tmHeight, MulDiv(16, dpi, 96)) + MulDiv(8, dpi, 96));
-    TreeView_SetIndent(g_hwndTree, g_hBlankIcons ? MulDiv(16, dpi, 96) : size + MulDiv(6, dpi, 96));
+    // the chrome draws the rows as GNOME's, sized by the font; or Explorer's
+    // tree, its rows roomy, as high as for 16px icons whatever size they are
+    if (!ChromeSidebarLayout(g_hIcons, size, g_hPanelFont, g_rgbPanel, g_rgbText))
+    {
+        if (g_hIcons)
+            TreeView_SetImageList(g_hwndTree, g_hIcons, TVSIL_NORMAL);
+
+        TreeView_SetItemHeight(g_hwndTree, max(tm.tmHeight, MulDiv(16, dpi, 96)) + MulDiv(8, dpi, 96));
+        TreeView_SetIndent(g_hwndTree, size + MulDiv(6, dpi, 96));
+    }
 
     // Find in Files' matches, in the same colours
     FindInFilesThemeChanged();
@@ -1504,6 +1385,9 @@ HWND CreateSidebar(HWND hwndParent)
 
     // an overlay scrollbar in place of its own, which the box cuts off
     OverSB_AttachControl(g_hwndTree);
+
+    // GNOME's rows, with the chrome
+    ChromeSidebar(g_hwndTree, ShowItemMenu);
 
     // Explorer's look (SidebarThemeChanged sets it): chevrons, and a highlight as the pointer is over a row
     TreeView_SetExtendedStyle(g_hwndTree, TVS_EX_DOUBLEBUFFER, TVS_EX_DOUBLEBUFFER);

@@ -279,6 +279,7 @@ enum
     SIDEBAR_ICON_IMAGE,
     SIDEBAR_ICON_COLLAPSED, // the chevrons, drawn by the panel
     SIDEBAR_ICON_EXPANDED,
+    SIDEBAR_ICON_MORE, // a row's menu button, as GNOME's view-more
     SIDEBAR_ICONS
 };
 
