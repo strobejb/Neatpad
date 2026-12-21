@@ -832,6 +832,32 @@ void ApplyAppearancePalette()
     ChromeApplyPalette();
 }
 
+// The style, as View > Style picks it, as Options does: kept, and shown at once
+LONG GetAppearanceStyle(void)
+{
+    return g_nAppearanceStyle;
+}
+
+void SetAppearanceStyle(LONG style)
+{
+    g_nAppearanceStyle = style;
+    ApplyAppearancePalette();
+    SaveRegSettings();
+}
+
+// The palette, as View > Style picks it, as Options does
+LONG GetPalette(void)
+{
+    return g_nPalette;
+}
+
+void SetPalette(LONG palette)
+{
+    g_nPalette = palette;
+    ApplyAppearancePalette();
+    SaveRegSettings();
+}
+
 void ApplyRegSettings()
 {
 

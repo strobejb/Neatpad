@@ -139,6 +139,15 @@
 #define IDM_RECENTFOLDER_FIRST          40080
 #define IDM_RECENTFOLDER_LAST           40084
 #define IDM_RECENTFOLDER_SEPARATOR      40085
+#define IDM_STYLE_SYSTEM                40086
+#define IDM_STYLE_LIGHT                 40087
+#define IDM_STYLE_DARK                  40088
+#define IDM_PALETTE_ADWAITA             40089
+#define IDM_PALETTE_CLASSIC             40090
+#define IDM_PALETTE_GITHUB              40091
+#define IDM_PALETTE_SOLARIZED           40092
+#define IDM_PALETTE_CUSTOM              40093
+#define IDM_DOCINFO                     40094
 #define IDC_NOTIFY_TEXT                 1061
 #define IDC_NOTIFY_RELOAD               1062
 #define IDC_NOTIFY_TAIL                 1063
@@ -222,7 +231,7 @@
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NEXT_RESOURCE_VALUE        169
-#define _APS_NEXT_COMMAND_VALUE         40086
+#define _APS_NEXT_COMMAND_VALUE         40095
 #define _APS_NEXT_CONTROL_VALUE         1089
 #define _APS_NEXT_SYMED_VALUE           101
 #endif

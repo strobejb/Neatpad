@@ -24,6 +24,9 @@
     <ClCompile Include="chrome\ChromeMenuItems.c">
       <Filter>chrome</Filter>
     </ClCompile>
+    <ClCompile Include="chrome\ChromeStyleSwitcher.c">
+      <Filter>chrome</Filter>
+    </ClCompile>
     <ClCompile Include="chrome\ChromeSearchBar.c">
       <Filter>chrome</Filter>
     </ClCompile>
@@ -40,6 +43,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\..\FileSearch\FileSearch.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="InfoWindow.c">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="Language.c">

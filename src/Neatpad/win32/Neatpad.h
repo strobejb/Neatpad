@@ -118,6 +118,10 @@ void ApplyAppearancePalette();
 void ApplyEditorPalette(HWND view, LONG choice, LONG style);
 HFONT CreateEditorFont(const TCHAR *face, int points, BOOL bold, BOOL italic, int zoom);
 void ApplyFonts();
+LONG GetAppearanceStyle(void);
+void SetAppearanceStyle(LONG style);
+LONG GetPalette(void);
+void SetPalette(LONG palette);
 void LoadRegSettings();
 void SaveRegSettings();
 void DeleteRuntimeFonts();
@@ -244,11 +248,20 @@ void LoadSyntaxDefinitions(HWND hwndTextView);
 //
 void UpdateLanguagePane(void);
 void ShowLanguageMenu(HWND hwnd);
+void CurrentLanguageName(TCHAR *name);
 
 //
 //	StatusMenus.c functions: the status bar's panes, clicked
 //
 void StatusBarClick(HWND hwnd, int part);
+void StatusMenuAt(HWND hwnd, int part, const RECT *below);
+UINT TrackPaneMenu(HWND hwnd, HMENU menu, int part);
+
+//
+//	InfoWindow.c functions: the document's information, from the menu bar's (i)
+//
+void ShowInfoWindow(HWND hwndMain);
+void InfoWindowRefresh(void);
 
 //
 //	Utf8.c functions: text and paths for FileSearch, which has them in UTF-8
@@ -325,6 +338,9 @@ int                SidebarFileIcon(const TCHAR *name);
     void  SetStatusBarText(HWND hwndSB, UINT nPart, UINT uStyle, TCHAR *fmt, ...);
     void  SetStatusBarLink(HWND hwndSB, UINT nPart, TCHAR *text);
     void  FormatCount(TCHAR *buf, int cch, unsigned __int64 value);
+    void  FormatByteSize(TCHAR *buf, size_t cch, unsigned __int64 bytes);
+    TCHAR *EncodingName(UINT format);
+    TCHAR *LineFormatName(UINT format);
     void  SetWindowIcons(HWND hwnd);
     BOOL  DrawStatusBarLink(const DRAWITEMSTRUCT *dis);
     BOOL  StatusBarLinkAt(HWND hwndSB, POINT pt);

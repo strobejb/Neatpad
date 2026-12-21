@@ -40,7 +40,7 @@ static int CompareLanguages(const void *a, const void *b)
 }
 
 // The language the document is coloured as, in name (TV_MAX_LANGUAGE_NAME characters)
-static void CurrentLanguage(TCHAR *name)
+void CurrentLanguageName(TCHAR *name)
 {
     int index = TextView_GetSyntax(g_hwndTextView);
 
@@ -88,8 +88,9 @@ void UpdateLanguagePane(void)
     if (g_hwndStatusbar == 0 || g_hwndTextView == 0)
         return;
 
-    CurrentLanguage(name);
+    CurrentLanguageName(name);
     SetStatusBarText(g_hwndStatusbar, STATUS_PART_LANGUAGE, 0, _T(" %s"), name);
+    InfoWindowRefresh();
 }
 
 //
@@ -102,7 +103,6 @@ void ShowLanguageMenu(HWND hwnd)
     static LANGUAGE languages[MAX_LANGUAGES];
     TCHAR           current[TV_MAX_LANGUAGE_NAME];
     HMENU           hMenu;
-    RECT            rect;
     UINT            cmd;
     int             count;
     int             i;
@@ -112,7 +112,7 @@ void ShowLanguageMenu(HWND hwnd)
     if (hMenu == 0)
         return;
 
-    CurrentLanguage(current);
+    CurrentLanguageName(current);
     count = ListLanguages(languages);
 
     AppendMenu(hMenu, MF_STRING | (lstrcmp(current, PLAIN_TEXT) == 0 ? MF_CHECKED : 0), IDM_LANGUAGE_PLAIN,
@@ -126,11 +126,7 @@ void ShowLanguageMenu(HWND hwnd)
         AppendMenu(hMenu, flags, IDM_LANGUAGE_FIRST + i, languages[i].name);
     }
 
-    SendMessage(g_hwndStatusbar, SB_GETRECT, STATUS_PART_LANGUAGE, (LPARAM)&rect);
-    MapWindowPoints(g_hwndStatusbar, 0, (POINT *)&rect, 2);
-
-    cmd = TrackPopupMenu(hMenu, TPM_RETURNCMD | TPM_RIGHTALIGN | TPM_BOTTOMALIGN | TPM_NONOTIFY, rect.right, rect.top,
-                         0, hwnd, 0);
+    cmd = TrackPaneMenu(hwnd, hMenu, STATUS_PART_LANGUAGE);
     DestroyMenu(hMenu);
 
     if (cmd == IDM_LANGUAGE_PLAIN)

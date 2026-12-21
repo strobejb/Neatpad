@@ -52,6 +52,7 @@ typedef struct
     BOOL  chevrons; // its menu has a submenu, so a column for their chevrons
     BOOL  checks;   // its menu has an item checked, a radio item or an icon, so a column for them
     WCHAR icon;     // a glyph in that column, from ChromeMenuItemIcon
+    BOOL  switcher; // View > Style's switcher, drawn by ChromeStyleSwitcher.c
     BOOL  first;    // the menu's first item, with the menu's padding above it
     BOOL  last;     // and its last, with the padding below
 } ITEMRECORD;
@@ -277,6 +278,11 @@ static BOOL ConvertMenu(HMENU hMenu)
         record->icon     = (mii.fType & MFT_SEPARATOR) || mii.hSubMenu ? 0 : ItemIcon(hMenu, mii.wID);
         record->first    = i == 0;
         record->last     = i == count - 1;
+        record->switcher = FALSE;
+
+#if CHROME_STYLESWITCHER
+        record->switcher = ChromeStyleSwitcherIs(hMenu, i);
+#endif
 
         // the text stays, for screen readers and the access keys
         mii.fMask       = MIIM_FTYPE | MIIM_DATA;
@@ -344,6 +350,15 @@ static void MeasureItem(HWND hwnd, MEASUREITEMSTRUCT *mis)
     int         width;
 
     MakeFonts(hwnd);
+
+#if CHROME_STYLESWITCHER
+    if (record->switcher)
+    {
+        ChromeStyleSwitcherMeasure(Adw, &mis->itemWidth, &mis->itemHeight);
+        mis->itemHeight += MenuPadding(record);
+        return;
+    }
+#endif
 
     if (record->type & MFT_SEPARATOR)
     {
@@ -420,6 +435,15 @@ static void DrawItem(HWND hwnd, DRAWITEMSTRUCT *dis)
         item.bottom -= Adw(6);
 
     rect = item;
+
+#if CHROME_STYLESWITCHER
+    if (record->switcher)
+    {
+        ChromeStyleSwitcherDraw(hdc, &item, &g_itemColours, Adw);
+        ExcludeClipRect(hdc, whole.left, whole.top, whole.right, whole.bottom);
+        return;
+    }
+#endif
 
     if (record->type & MFT_SEPARATOR)
     {
@@ -624,11 +648,22 @@ static LRESULT CALLBACK MenuHook(int code, WPARAM wParam, LPARAM lParam)
                 g_fConverting = TRUE;
 
                 if (ConvertMenu(hMenu))
+                {
                     RoundMenuWindow(cwp->hwnd);
+#if CHROME_STYLESWITCHER
+                    ChromeStyleSwitcherOpened(hMenu, Adw);
+#endif
+                }
 
                 g_fConverting = FALSE;
             }
         }
+#if CHROME_STYLESWITCHER
+        else if (cwp->message == WM_UNINITMENUPOPUP)
+        {
+            ChromeStyleSwitcherClosed((HMENU)cwp->wParam);
+        }
+#endif
         else if (cwp->message == WM_MEASUREITEM)
         {
             MEASUREITEMSTRUCT *mis = (MEASUREITEMSTRUCT *)cwp->lParam;
@@ -647,14 +682,41 @@ void ChromeMenuItemsInit(void)
         g_hMenuHook = SetWindowsHookEx(WH_CALLWNDPROC, MenuHook, 0, GetCurrentThreadId());
 }
 
+// A menu shown as the palette changes (from View > Style's switcher): the new
+// brush, border and items
+static BOOL CALLBACK RepaintMenu(HWND hwnd, LPARAM lParam)
+{
+    TCHAR szClass[16];
+    HMENU hMenu;
+
+    GetClassName(hwnd, szClass, 16);
+
+    if (lstrcmp(szClass, _T("#32768")) == 0 && (hMenu = (HMENU)SendMessage(hwnd, MN_GETHMENU, 0, 0)) != 0)
+    {
+        MENUINFO mi = {sizeof(mi)};
+
+        mi.fMask   = MIM_BACKGROUND;
+        mi.hbrBack = g_hbrMenuBack;
+        SetMenuInfo(hMenu, &mi);
+        RoundMenuWindow(hwnd);
+        RedrawWindow(hwnd, 0, 0, RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_UPDATENOW);
+    }
+
+    return TRUE;
+}
+
 void ChromeMenuItemsApply(const CHROMECOLOURS *colours)
 {
-    // the menus shown from now on are given the new brush
-    if (g_hbrMenuBack)
-        DeleteObject(g_hbrMenuBack);
+    HBRUSH hbrOld = g_hbrMenuBack;
 
+    // the menus shown from now on are given the new brush, and those shown
+    // now too, before the old one goes
     g_itemColours = *colours;
     g_hbrMenuBack = CreateSolidBrush(colours->back);
+    EnumThreadWindows(GetCurrentThreadId(), RepaintMenu, 0);
+
+    if (hbrOld)
+        DeleteObject(hbrOld);
 }
 
 #endif

@@ -457,6 +457,21 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
 - **Done:** the Win32 status bar's panes as GNOME's (`StatusMenus.c`): the line endings' menu (View > Line
   Endings' items), the encoding's (Save with Encoding: Save As with the one picked), the language's, and the zoom
   pane resets it. With the chrome they have a rounded fill under the pointer and while pressed.
+- **Done:** View > Style on Win32, as the GTK main menu's style switcher: Follow System, Light and Dark (radio
+  items), the same setting as Options' style, applied at once; below them the palettes, as Options lists them
+  (Custom only where there are saved colours). Classic and Custom have no dark colours, so the styles are greyed
+  out while one of them is picked, as in Options. With the chrome the three styles are GNOME's switcher, a row of
+  round swatches (`chrome/ChromeStyleSwitcher.c`, `CHROME_STYLESWITCHER`): a click on one, or Left and Right then
+  Enter, applies it, and the menu stays open, repainted in the new colours, as GNOME's does. A message filter, set
+  only while that menu is open, takes the row's clicks before the menu sees them, at
+  the position Windows gives each message (a real click's isn't in the menu window's client area).
+- **Done:** the document's information on Win32 (`InfoWindow.c`), as the GTK app's: an (i) at the menu bar's right
+  (a right-justified item, drawn as the icon font's glyph with the chrome, `ChromeMenuBarIcon`, and the text Info
+  without it) shows a popover under it, in the palette's colours: the file's name and folder (a click copies the
+  path), a card of the language, encoding and line endings (each opens the status bar pane's menu, below it), and a
+  card of the size, the lines (with the index link) and the characters. Escape, a click outside or another window
+  taking the activation closes it; Tab and the arrows move between what can be clicked, and Enter or Space clicks
+  it. It's drawn rather than made of controls, so screen readers don't read its rows yet.
 - **Next:** Perhaps a COPR spec for Fedora, from the same install rules. Smaller
   gaps, as wanted: input-method preedit.
 

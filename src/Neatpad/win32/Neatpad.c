@@ -165,7 +165,7 @@ void SetWindowFileName(HWND hwnd, TCHAR *szFileName, BOOL fModified)
 	SetWindowText(hwnd, ach);
 }
 
-static TCHAR * EncodingName(UINT format)
+TCHAR * EncodingName(UINT format)
 {
 	switch(format)
 	{
@@ -179,7 +179,7 @@ static TCHAR * EncodingName(UINT format)
 	}
 }
 
-static TCHAR * LineFormatName(UINT format)
+TCHAR * LineFormatName(UINT format)
 {
 	switch(format)
 	{
@@ -191,7 +191,7 @@ static TCHAR * LineFormatName(UINT format)
 	}
 }
 
-static void FormatByteSize(TCHAR *buf, size_t cch, unsigned __int64 bytes)
+void FormatByteSize(TCHAR *buf, size_t cch, unsigned __int64 bytes)
 {
 	const unsigned __int64 KB = 1024;
 	const unsigned __int64 MB = 1024 * 1024;
@@ -290,6 +290,7 @@ static void UpdateStatusBarDocStats(void)
 
 	// edits and further line counting can turn up line endings of another kind
 	UpdateStatusBarLineFormat(stats.linebreaks_seen);
+	InfoWindowRefresh();
 
 	// with a selection, show how much of the document it covers. UTF-8 and UTF-32
 	// count characters once the file is indexed, and show bytes until then.
@@ -379,6 +380,7 @@ static void UpdateStatusBarIndex(const TVNINDEXINFO *info)
 		lstrcpy(text, _T("Index file"));
 
 	SetStatusBarLink(g_hwndStatusbar, STATUS_PART_INDEX, text);
+	InfoWindowRefresh();
 }
 
 //
@@ -680,6 +682,57 @@ static void NewWindow(HWND hwnd)
 }
 
 //
+//	View > Style's palettes, in Options' order: their commands and PALETTE_* values
+//
+static const UINT g_paletteCommands[][2] = {
+	{IDM_PALETTE_ADWAITA,	PALETTE_ADWAITA},
+	{IDM_PALETTE_CLASSIC,	PALETTE_CLASSIC},
+	{IDM_PALETTE_GITHUB,	PALETTE_GITHUB},
+	{IDM_PALETTE_SOLARIZED,	PALETTE_SOLARIZED},
+	{IDM_PALETTE_CUSTOM,	PALETTE_CUSTOM},
+};
+
+// Classic and Custom have no dark colours, so the style doesn't apply to them,
+// as Options has it
+static BOOL PaletteHasStyles(LONG palette)
+{
+	return palette == PALETTE_ADWAITA || palette == PALETTE_SOLARIZED || palette == PALETTE_GITHUB;
+}
+
+static void CheckStyleMenu(HMENU hMenu)
+{
+	BOOL	styles = PaletteHasStyles(GetPalette());
+	UINT	id;
+	int		i;
+
+	if(!g_fHasCustomPalette)
+		DeleteMenu(hMenu, IDM_PALETTE_CUSTOM, MF_BYCOMMAND);
+
+	// with the chrome, the three styles are one row of swatches, as GNOME's;
+	// without it, radio items
+	if(!ChromeStyleSwitcher(hMenu, IDM_STYLE_SYSTEM, GetAppearanceStyle() - STYLE_SYSTEM, styles))
+	{
+		for(id = IDM_STYLE_SYSTEM; id <= IDM_STYLE_DARK; id++)
+		{
+			EnableMenuItem(hMenu, id, MF_BYCOMMAND | (styles ? MF_ENABLED : MF_GRAYED));
+			CheckMenuItem(hMenu, id, MF_BYCOMMAND | MF_UNCHECKED);
+		}
+
+		if(styles)
+			CheckMenuRadioItem(hMenu, IDM_STYLE_SYSTEM, IDM_STYLE_DARK,
+				IDM_STYLE_SYSTEM + (GetAppearanceStyle() - STYLE_SYSTEM), MF_BYCOMMAND);
+	}
+
+	for(i = 0; i < ARRAYSIZE(g_paletteCommands); i++)
+	{
+		if((LONG)g_paletteCommands[i][1] == GetPalette())
+			CheckMenuRadioItem(hMenu, IDM_PALETTE_ADWAITA,
+				g_fHasCustomPalette ? IDM_PALETTE_CUSTOM : IDM_PALETTE_SOLARIZED,
+				g_paletteCommands[i][0], MF_BYCOMMAND);
+	}
+}
+
+//
 //	WM_COMMAND message handler for main window
 //
 UINT CommandHandler(HWND hwnd, UINT nCtrlId, UINT nCtrlCode, HWND hwndFrom)
@@ -853,6 +906,26 @@ UINT CommandHandler(HWND hwnd, UINT nCtrlId, UINT nCtrlCode, HWND hwndFrom)
 		TextView_SetStyleBool(g_hwndTextView, TXS_LINENUMBERS, g_fLineNumbers);
 		return 0;
 		
+	// as GTK's style switcher: follow the system, light or dark
+	case IDM_STYLE_SYSTEM:
+	case IDM_STYLE_LIGHT:
+	case IDM_STYLE_DARK:
+		SetAppearanceStyle(STYLE_SYSTEM + (nCtrlId - IDM_STYLE_SYSTEM));
+		SendMessage(hwnd, WM_SIZE, 0, 0);
+		return 0;
+
+	case IDM_PALETTE_ADWAITA:
+	case IDM_PALETTE_CLASSIC:
+	case IDM_PALETTE_GITHUB:
+	case IDM_PALETTE_SOLARIZED:
+	case IDM_PALETTE_CUSTOM:
+		if(nCtrlId == IDM_PALETTE_CUSTOM && !g_fHasCustomPalette)
+			return 0;
+
+		SetPalette(g_paletteCommands[nCtrlId - IDM_PALETTE_ADWAITA][1]);
+		SendMessage(hwnd, WM_SIZE, 0, 0);
+		return 0;
+
 	case IDM_VIEW_LONGLINES:
 		g_fLongLines = !g_fLongLines;
 		TextView_SetStyleBool(g_hwndTextView, TXS_LONGLINES, g_fLongLines);
@@ -913,6 +986,11 @@ UINT CommandHandler(HWND hwnd, UINT nCtrlId, UINT nCtrlCode, HWND hwndFrom)
 		ShowAboutDlg(hwnd);
 		return 0;
 
+	// the menu bar's (i), as the GTK app's header bar has it
+	case IDM_DOCINFO:
+		ShowInfoWindow(hwnd);
+		return 0;
+
 	default:
 		return 0;
 	}
@@ -937,6 +1015,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 		g_hwndTextView  = CreateTextView(hwnd);
 		g_hwndStatusbar = CreateStatusBar(hwnd);
 		ChromeInit(hwnd, g_hwndStatusbar);
+		ChromeMenuBarIcon(IDM_DOCINFO, 0xE946);
 		ChromeStatusBarClickable(1 << STATUS_PART_ZOOM | 1 << STATUS_PART_LINEFMT | 1 << STATUS_PART_ENCODING | 1 << STATUS_PART_LANGUAGE);
 		g_hwndSearchBar = CreateSearchBar(hwnd);
 		g_hwndNotifyBar = CreateNotifyBar(hwnd);
@@ -1012,6 +1091,8 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 		CheckMenuCommand((HMENU)wParam, IDM_VIEW_SAVEEXIT,		g_fSaveOnExit);
 		CheckMenuCommand((HMENU)wParam, IDM_VIEW_STATUSBAR,		g_fShowStatusbar);
 		CheckMenuCommand((HMENU)wParam, IDM_VIEW_FOLDERPANEL,	SidebarIsVisible());
+
+		CheckStyleMenu((HMENU)wParam);
 
 		CheckMenuRadioItem((HMENU)wParam,
 			ID_LINEENDINGS_ALWAYSSHOW, ID_LINEENDINGS_HIGHLIGHTMALFORMED,

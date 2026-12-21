@@ -158,10 +158,12 @@
     <ClCompile Include="chrome\Chrome.c" />
     <ClCompile Include="chrome\ChromeMenu.c" />
     <ClCompile Include="chrome\ChromeMenuItems.c" />
+    <ClCompile Include="chrome\ChromeStyleSwitcher.c" />
     <ClCompile Include="chrome\ChromeSearchBar.c" />
     <ClCompile Include="chrome\ChromeSidebar.c" />
     <ClCompile Include="chrome\ChromeStatusBar.c" />
     <ClCompile Include="chrome\OverScroll.c" />
+    <ClCompile Include="InfoWindow.c" />
     <ClCompile Include="Language.c" />
     <ClCompile Include="Neatpad.c" />
     <ClCompile Include="NeatUtils.c" />

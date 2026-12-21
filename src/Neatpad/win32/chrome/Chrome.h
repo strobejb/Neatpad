@@ -7,7 +7,8 @@
 //	PURPOSE:	The window's chrome in the palette's colours, round the text:
 //				the title bar (Chrome.c), the status bar (ChromeStatusBar.c),
 //				the menu bar and menus (ChromeMenu.c), the popup menus' items
-//				(ChromeMenuItems.c), the search and Go
+//				(ChromeMenuItems.c) and View > Style's switcher
+//				(ChromeStyleSwitcher.c), the search and Go
 //				to Line bars (ChromeSearchBar.c) and the folder panel's tree
 //				(ChromeSidebar.c). Neatpad opts in with
 //				ChromeInit and ChromeApplyPalette, each bar with ChromeSearchBar and
@@ -34,6 +35,7 @@
 #define CHROME_MENUITEMS 1
 #define CHROME_SEARCHBAR 1
 #define CHROME_SIDEBAR 1
+#define CHROME_STYLESWITCHER 1
 
 // The palette's colours for the chrome
 typedef struct
@@ -75,6 +77,14 @@ COLORREF ChromeLabelColour(void);
 // a rounded fill under the pointer, and while pressed, as GNOME's
 void ChromeStatusBarClickable(UINT parts);
 
+#if CHROME_MENU
+// A menu bar item drawn as a glyph of the icon font in its text's place (the
+// (i) at its right, 0xE946); its text stays for screen readers
+void ChromeMenuBarIcon(UINT id, WCHAR glyph);
+#else
+#define ChromeMenuBarIcon(id, glyph)
+#endif
+
 #if CHROME_MENUITEMS
 // A popup menu item's icon, a glyph of the icon font in its check column (as
 // SidebarIcons' 0xE8B7, a folder), each time its menu shows; 0 for none
@@ -83,9 +93,21 @@ void ChromeMenuItemIcon(HMENU hMenu, UINT id, WCHAR glyph);
 #define ChromeMenuItemIcon(hMenu, id, glyph)
 #endif
 
+#if CHROME_MENUITEMS && CHROME_STYLESWITCHER
+// View > Style's three styles, commands first to first + 2, as GNOME's style
+// switcher (ChromeStyleSwitcher.c): one row of round swatches in their place.
+// Each time the menus open, with the current style (0 to 2) and whether it
+// can change. FALSE without the chrome: the three items stay, as radio items.
+BOOL ChromeStyleSwitcher(HMENU hMenu, UINT first, int current, BOOL enabled);
+#else
+#define ChromeStyleSwitcher(hMenu, first, current, enabled) FALSE
+#endif
+
 #else
 
+#define ChromeStyleSwitcher(hMenu, first, current, enabled) FALSE
 #define ChromeMenuItemIcon(hMenu, id, glyph)
+#define ChromeMenuBarIcon(id, glyph)
 #define ChromeInit(hwndMain, hwndStatusbar)
 #define ChromeApplyPalette()
 #define ChromeLinkColour() GetSysColor(COLOR_HOTLIGHT)
@@ -147,5 +169,12 @@ void ChromeMenuItemsInit(void);
 void ChromeMenuItemsApply(const CHROMECOLOURS *colours);
 
 void ChromeSearchBarApply(const CHROMECOLOURS *colours);
+
+// the style switcher's row, for ChromeMenuItems.c
+BOOL ChromeStyleSwitcherIs(HMENU hMenu, int pos);
+void ChromeStyleSwitcherMeasure(int (*adw)(int), UINT *width, UINT *height);
+void ChromeStyleSwitcherDraw(HDC hdc, const RECT *row, const CHROMECOLOURS *colours, int (*adw)(int));
+void ChromeStyleSwitcherOpened(HMENU hMenu, int (*adw)(int));
+void ChromeStyleSwitcherClosed(HMENU hMenu);
 
 #endif

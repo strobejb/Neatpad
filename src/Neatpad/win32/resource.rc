@@ -74,6 +74,18 @@ BEGIN
             MENUITEM "Zoom &Out\tCtrl+Minus",       ID_ZOOM_ZOOMOUT
             MENUITEM "&Restore default zoom\tCtrl+0", ID_ZOOM_RESTOREDEFAULTZOOM
         END
+        POPUP "&Style"
+        BEGIN
+            MENUITEM "&Follow System",              IDM_STYLE_SYSTEM
+            MENUITEM "&Light",                      IDM_STYLE_LIGHT
+            MENUITEM "&Dark",                       IDM_STYLE_DARK
+            MENUITEM SEPARATOR
+            MENUITEM "&Adwaita",                    IDM_PALETTE_ADWAITA
+            MENUITEM "&Classic",                    IDM_PALETTE_CLASSIC
+            MENUITEM "&GitHub",                     IDM_PALETTE_GITHUB
+            MENUITEM "&Solarized",                  IDM_PALETTE_SOLARIZED
+            MENUITEM "C&ustom",                     IDM_PALETTE_CUSTOM
+        END
         MENUITEM SEPARATOR
         POPUP "Line Endings"
         BEGIN
@@ -95,6 +107,7 @@ BEGIN
     BEGIN
         MENUITEM "&About Neatpad",              IDM_HELP_ABOUT
     END
+    MENUITEM "&Info",                       IDM_DOCINFO, HELP
 END
 
 IDR_EDITCONTEXT MENU

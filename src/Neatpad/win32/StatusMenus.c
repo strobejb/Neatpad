@@ -22,6 +22,10 @@
 
 extern HWND g_hwndStatusbar;
 
+// where the next menu opens instead of above its pane: below this, its
+// right edge at this's (StatusMenuAt, for the document's information)
+static const RECT *g_below;
+
 // The encodings, as the GTK app's Save with Encoding lists them
 static const struct
 {
@@ -57,9 +61,15 @@ static int Group(UINT encoding)
 }
 
 // A menu above a pane, its right edge at the pane's: the command chosen, or 0
-static UINT TrackPaneMenu(HWND hwnd, HMENU menu, int part)
+UINT TrackPaneMenu(HWND hwnd, HMENU menu, int part)
 {
     RECT rect;
+
+    if (g_below)
+    {
+        return TrackPopupMenu(menu, TPM_RETURNCMD | TPM_RIGHTALIGN | TPM_TOPALIGN | TPM_NONOTIFY, g_below->right,
+                              g_below->bottom, 0, hwnd, 0);
+    }
 
     SendMessage(g_hwndStatusbar, SB_GETRECT, part, (LPARAM)&rect);
     MapWindowPoints(g_hwndStatusbar, 0, (POINT *)&rect, 2);
@@ -138,6 +148,16 @@ static void ShowEncodingMenu(HWND hwnd)
     options.fBom       = g_encodings[cmd - IDM_ENCODING_FIRST].bom;
     options.nLineBreak = 0;
     NeatpadSaveFileAsWith(hwnd, &options);
+}
+
+//
+//	A pane's menu, below a rect on the screen rather than above the pane
+//
+void StatusMenuAt(HWND hwnd, int part, const RECT *below)
+{
+    g_below = below;
+    StatusBarClick(hwnd, part);
+    g_below = 0;
 }
 
 //

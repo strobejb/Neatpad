@@ -111,6 +111,9 @@ static CHROMECOLOURS g_menuColours;
 static HFONT         g_hMenuFont;
 static UINT          g_nMenuFontDpi;
 static int           g_nMenuCap; // the font's capital letters' height, in px
+static UINT          g_nIconId;  // the bar's item drawn as an icon (ChromeMenuBarIcon)
+static WCHAR         g_wIcon;
+static HFONT         g_hIconFont; // the icon font, at the menu font's size
 
 //
 //	The menu bar
@@ -155,7 +158,47 @@ static HFONT MenuFont(HWND hwnd)
     g_hMenuFont    = CreateFontIndirect(&ncm.lfMenuFont);
     g_nMenuFontDpi = dpi;
     g_nMenuCap     = CapHeight(hwnd, g_hMenuFont);
+
+    if (g_hIconFont)
+        DeleteObject(g_hIconFont);
+
+    g_hIconFont = 0;
     return g_hMenuFont;
+}
+
+// The icon font for the bar's icon: 16px, as libadwaita's, Windows 11's font
+// or Windows 10's
+static HFONT IconFont(HWND hwnd)
+{
+    TCHAR   face[LF_FACESIZE] = _T("");
+    HDC     hdc;
+    HGDIOBJ old;
+
+    if (g_hIconFont)
+        return g_hIconFont;
+
+    g_hIconFont = CreateFont(-((g_nMenuCap * 16 * 10 + 48) / 97), 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0,
+                             CLEARTYPE_QUALITY, 0, _T("Segoe Fluent Icons"));
+    hdc         = GetDC(hwnd);
+    old         = SelectObject(hdc, g_hIconFont);
+    GetTextFace(hdc, LF_FACESIZE, face);
+    SelectObject(hdc, old);
+    ReleaseDC(hwnd, hdc);
+
+    if (lstrcmpi(face, _T("Segoe Fluent Icons")) != 0)
+    {
+        DeleteObject(g_hIconFont);
+        g_hIconFont = CreateFont(-((g_nMenuCap * 16 * 10 + 48) / 97), 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0,
+                                 0, CLEARTYPE_QUALITY, 0, _T("Segoe MDL2 Assets"));
+    }
+
+    return g_hIconFont;
+}
+
+void ChromeMenuBarIcon(UINT id, WCHAR glyph)
+{
+    g_nIconId = id;
+    g_wIcon   = glyph;
 }
 
 // libadwaita's px, for its text's 9.7px capital letters, in proportion to the
@@ -233,7 +276,19 @@ static void DrawItem(HWND hwnd, UAHDRAWMENUITEM *item)
 
     SetBkMode(item->um.hdc, TRANSPARENT);
     SetTextColor(item->um.hdc, ink);
-    DrawText(item->um.hdc, text, -1, &item->dis.rcItem, flags);
+
+    // an icon in its text's place: its text stays, for screen readers and the
+    // access key
+    if (g_wIcon && GetMenuItemID(item->um.hmenu, item->umi.iPosition) == g_nIconId)
+    {
+        SelectObject(item->um.hdc, IconFont(hwnd));
+        DrawTextW(item->um.hdc, &g_wIcon, 1, &item->dis.rcItem, DT_CENTER | DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX);
+    }
+    else
+    {
+        DrawText(item->um.hdc, text, -1, &item->dis.rcItem, flags);
+    }
+
     SelectObject(item->um.hdc, oldFont);
 }
 
@@ -307,7 +362,11 @@ static LRESULT CALLBACK MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
         if (g_hMenuFont)
             DeleteObject(g_hMenuFont);
 
+        if (g_hIconFont)
+            DeleteObject(g_hIconFont);
+
         g_hMenuFont    = 0;
+        g_hIconFont    = 0;
         g_hwndMenuMain = 0;
         break;
     }
