@@ -17,6 +17,68 @@
 // Neatpad has started: later starts are a new window
 static gboolean started;
 
+#ifdef GDK_WINDOWING_MACOS
+//
+//	macOS: a menu or popover is a window of its own, and once it has closed
+//	GTK doesn't set the cursor again for what's under the pointer, so the
+//	arrow stays (GTK 4.24). The widget there has its cursor changed and back,
+//	which GTK applies.
+//
+static gboolean restore_cursor(gpointer data)
+{
+    GtkWidget  *root    = data;
+    GtkNative  *native  = GTK_NATIVE(root);
+    GdkSurface *surface = gtk_native_get_surface(native);
+    GdkDevice  *pointer = gdk_seat_get_pointer(gdk_display_get_default_seat(gtk_widget_get_display(root)));
+    double      x;
+    double      y;
+    double      left;
+    double      top;
+    GtkWidget  *widget;
+    GdkCursor  *cursor;
+    GdkCursor  *other;
+
+    if (surface && pointer && gdk_surface_get_device_position(surface, pointer, &x, &y, 0))
+    {
+        gtk_native_get_surface_transform(native, &left, &top);
+        widget = gtk_widget_pick(root, x - left, y - top, GTK_PICK_DEFAULT);
+
+        if (widget)
+        {
+            cursor = gtk_widget_get_cursor(widget);
+            other  = gdk_cursor_new_from_name(cursor ? "default" : "text", 0);
+
+            if (cursor)
+                g_object_ref(cursor);
+
+            gtk_widget_set_cursor(widget, other);
+            gtk_widget_set_cursor(widget, cursor);
+            g_clear_object(&other);
+            g_clear_object(&cursor);
+        }
+    }
+
+    g_object_unref(root);
+    return G_SOURCE_REMOVE;
+}
+
+// Any popover closing, menus too: once its window has gone
+static gboolean on_popover_closed(GSignalInvocationHint *hint, guint count, const GValue *values, gpointer data)
+{
+    GtkWidget *popover = g_value_get_object(&values[0]);
+    GtkRoot   *root    = gtk_widget_get_root(popover);
+
+    (void)hint;
+    (void)count;
+    (void)data;
+
+    if (root)
+        g_timeout_add(50, restore_cursor, g_object_ref(root));
+
+    return TRUE;
+}
+#endif
+
 //
 //	The application: a window for each file it's given, or an empty one
 //
@@ -136,6 +198,9 @@ static void on_startup(GApplication *app, gpointer data)
         gtk_style_context_add_provider_for_display(gdk_display_get_default(), GTK_STYLE_PROVIDER(macos),
                                                    GTK_STYLE_PROVIDER_PRIORITY_APPLICATION + 1);
         g_object_unref(macos);
+
+        g_type_class_ref(GTK_TYPE_POPOVER);
+        g_signal_add_emission_hook(g_signal_lookup("closed", GTK_TYPE_POPOVER), 0, on_popover_closed, 0, 0);
     }
 #endif
 
