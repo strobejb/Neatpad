@@ -1066,6 +1066,10 @@ bool utf16_equal_nocase(const UTF16 *str1, const UTF16 *str2, size_t len)
 #include <locale.h>
 #include <wctype.h>
 
+#if defined(__APPLE__)
+#include <xlocale.h>
+#endif
+
 //
 //	ascii_to_utf16
 //

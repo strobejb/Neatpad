@@ -20,14 +20,14 @@ struct TextRun
 {
     uint32_t fg;
     uint32_t bg;
-    int      len : 16;     // units in this run
-    int      font : 7;     // the host's font, by index
-    int      sel : 1;      // selected
-    int      ctrl : 1;     // shown as an isolated control character
-    int      eol : 1;      // part of the line break: the caret can't stop inside it
-    int      bold : 1;     // in the font's bold, where the layout has one
-    int      italic : 1;   // in the font's italic, where the layout has one
-    int      reserved : 4; // must be 0
+    unsigned int len : 16;     // units in this run
+    unsigned int font : 7;     // the host's font, by index
+    unsigned int sel : 1;      // selected
+    unsigned int ctrl : 1;     // shown as an isolated control character
+    unsigned int eol : 1;      // part of the line break: the caret can't stop inside it
+    unsigned int bold : 1;     // in the font's bold, where the layout has one
+    unsigned int italic : 1;   // in the font's italic, where the layout has one
+    unsigned int reserved : 4; // must be 0
 };
 
 //
