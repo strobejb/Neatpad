@@ -22,7 +22,8 @@ G_BEGIN_DECLS
 
 #define APP_ID      "net.catch22.Neatpad"
 
-typedef struct FindInFiles FindInFiles;
+typedef struct FindInFiles   FindInFiles;
+typedef struct PaletteEditor PaletteEditor;
 
 // What a window holds: kept on the window as "editor"
 typedef struct
@@ -92,6 +93,9 @@ typedef struct
     guint            width_idle;    // saves the panel's width, once it's dragged
     gboolean         keeps_folder;  // its folder is the next start's: a plain start's
                                     // window or a file's, not a new window's, as Win32's
+    GtkWidget       *palette_split;  // the palette editor beside the text and the folder panel
+    PaletteEditor   *palette_editor; // while it's open
+    GtkGesture      *palette_picker; // a click on the text picks what to edit, while it's picking
 } Editor;
 
 // What the banner below the header bar says, as Win32 Neatpad's notification bar
@@ -230,9 +234,19 @@ void       update_info(Editor *editor);
 void       action_info(GSimpleAction *action, GVariant *parameter, gpointer data);
 GtkWidget *info_button(void);
 
+// The palette editor (palette-editor.c): a panel at the window's right, the
+// text in its colours while it's open
+void palette_editor_show(Editor *editor);
+void palette_editor_refresh(Editor *editor);
+void palette_editor_follow_caret(Editor *editor);
+void action_edit_palette(GSimpleAction *action, GVariant *parameter, gpointer data);
+
 // The style, the palette and the fonts (appearance.c)
 void       apply_style(void);
 void       apply_scheme(Editor *editor);
+// The text in a palette's colours, from its text, which needn't be saved: the
+// palette editor's, in the style it's editing
+void       preview_palette(Editor *editor, const char *text, gboolean dark);
 void       on_style_changed(GObject *manager, GParamSpec *spec, gpointer window);
 GtkWidget *style_switcher(void);
 void       watch_desktop_font(void);

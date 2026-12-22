@@ -345,6 +345,24 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
     another colour's key, at a percentage over the background. The engine reads them (`TextPalette.cpp`), so
     Win32 can too; the GTK view compiles the built-in ones in. What a palette leaves out is Adwaita's: in its
     own style, for a palette with only light or only dark colours, so a dark one has dark syntax colours.
+  - **Done:** a palette editor (`palette-editor.c`), GTK only: the pencil on Preferences' palette row closes
+    Preferences and opens a panel at the window's right (Escape or its close button closes it). The text shows
+    the palette as it's edited. At the top are its name and a switch for what's edited: both styles (`[palette]`
+    and `[syntax]`), light or dark (their own sections; a palette with only one style's colours edits that one
+    in both). A light or dark style follows the window's as it changes, and a palette chosen in Preferences
+    is the one edited. Below is every colour and kind of syntax, grouped, each with its swatch and an icon for where its
+    colour comes from; Override says whether the section being edited sets it. The list keeps to what's worth choosing:
+    the text colours under the current line, a match, long lines and an unfocused selection, and the change
+    indicator's background, are left to the palette file. `margin` is the line numbers' background too. The colour is typed (a palette
+    value: `#rrggbb`, another key, `accent 30%`) or picked on a saturation and value square and a hue bar, with
+    bold and italic for syntax, and its contrast shown (WCAG 2's ratio and APCA's Lc) with what it's read on.
+    The palette's `window` and `window-text` colour the header bar and the bars below the text (libadwaita's
+    colours, overridden for the window), and the folder panel unless it has its own; Win32 doesn't read them
+    yet. A colour applies as it's typed, once it's whole. The caret selects what the character at it is
+    coloured by, as it moves (not as the palette lays the text out again), and the eyedropper what's under a
+    click, the line numbers and margin too, taking the click before the view sees it (`neatpad_text_view_palette_key_at`, `TextView::PaletteKeyAt`). Save writes it to the user's folder, keeping its comments, as a palette of its own
+    if it's been renamed, and chooses it; Revert goes back to the file, and Restore Built-in removes the user's
+    copy of a built-in palette.
   - **Done:** control characters (but tabs) show as on Win32: their code in hex, in a rounded box of the text's
     colour, which Pango keeps a shape's room for. A NUL no longer ends a line: Pango is given a space in its place.
   - **Done:** Save As chooses the encoding and line endings, as Win32's Save As does. `GtkFileDialog` can't add
@@ -372,7 +390,7 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
     the panel's own commands below. It sits
     between the header bar and the status bar, in a `GtkPaned` whose splitter sizes it (libadwaita's split views
     can't be dragged), its background the window's colour, as the header bar's and the status bar's, and its text and icons the line numbers' colour,
-    unless the palette gives `sidebar` and `sidebar-text` (GitHub's is a shade of its text's background). F9 or the
+    unless the palette gives `sidebar`, `sidebar-text` and `sidebar-icon` (GitHub's is a shade of its text's background). F9 or the
     status bar's first button (there once a folder is) shows and hides it. Its menu also opens another folder, or the folder in Files
     (`GtkFileLauncher`). Go to File (Ctrl+P, or the panel's menu) finds a file in the folder by part of its name, as VS Code's Quick
     Open does: `src/FileSearch/FileFinder.cpp`, portable C++ for Win32 too, reads the folder (`std::filesystem`, in a

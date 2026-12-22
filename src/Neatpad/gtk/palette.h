@@ -32,6 +32,13 @@ GPtrArray *palette_list(void);
 // The folder the user's palettes are in: g_free it
 char *palette_folder(void);
 
+// A palette's text, the user's file before a built-in one: NULL if there's
+// neither. g_free it.
+char *palette_load(const char *id);
+
+// Whether Neatpad has a palette of its own with the id
+gboolean palette_is_builtin(const char *id);
+
 // The view in a palette's colours, for the style (dark or not) and the accent
 // colour (NULL for Adwaita blue). An unknown palette is Adwaita.
 void palette_apply(const char *id, NeatpadTextView *view, gboolean dark, const GdkRGBA *accent);

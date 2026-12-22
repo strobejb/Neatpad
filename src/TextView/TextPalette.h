@@ -27,7 +27,8 @@ struct TextPalette
     SyntaxStyle syntax[SYNTAX_KINDS];
 
     // Colours for the window round the text, by key, only where a palette
-    // gives them: sidebar and sidebar-text, the folder panel's
+    // gives them: window and window-text (the header bar and the bars below
+    // the text), and sidebar, sidebar-text and sidebar-icon, the folder panel's
     std::map<std::string, uint32_t> window;
 };
 
@@ -37,5 +38,10 @@ std::string PaletteName(const std::string &text);
 // The palettes' colours, the first underneath the rest, for the style (dark or
 // not) and the accent colour (0x00BBGGRR)
 void ResolvePalette(const std::vector<std::string> &palettes, bool dark, uint32_t accent, TextPalette *palette);
+
+// A resolved palette's colour for a key (palettes/README.md), and for a syntax
+// style whether it's bold or italic: false for a key it hasn't
+bool PaletteKeyColour(const TextPalette &palette, const std::string &key, uint32_t *colour, bool *bold,
+                      bool *italic);
 
 #endif

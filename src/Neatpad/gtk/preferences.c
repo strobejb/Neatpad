@@ -18,6 +18,9 @@ Settings settings;
 // What applies the settings to every window, once one has changed
 static void (*settings_changed)(void);
 
+// The window Preferences was opened from, whose palette editor its palette row opens
+static GtkWindow *preferences_parent;
+
 static char *settings_path(void)
 {
     return g_build_filename(g_get_user_config_dir(), "catch22", "neatpad", "settings.ini", NULL);
@@ -208,10 +211,26 @@ static void on_palette(GObject *row, GParamSpec *spec, gpointer data)
     settings_changed();
 }
 
+// The palette editor, in the window Preferences was opened from, with
+// Preferences closed so the text can be seen and clicked
+static void on_edit_palette(GtkButton *button, gpointer data)
+{
+    GtkWidget *dialog = gtk_widget_get_ancestor(GTK_WIDGET(button), ADW_TYPE_DIALOG);
+
+    (void)data;
+
+    if (dialog)
+        adw_dialog_close(ADW_DIALOG(dialog));
+
+    if (preferences_parent)
+        g_action_group_activate_action(G_ACTION_GROUP(preferences_parent), "edit-palette", 0);
+}
+
 // The palettes to choose from, and where the user's own go
 static GtkWidget *palette_row(void)
 {
     GtkWidget     *row      = adw_combo_row_new();
+    GtkWidget     *edit     = gtk_button_new();
     GPtrArray     *palettes = palette_list();
     GtkStringList *names    = gtk_string_list_new(0);
     char          *folder   = palette_folder();
@@ -237,6 +256,13 @@ static GtkWidget *palette_row(void)
     adw_combo_row_set_selected(ADW_COMBO_ROW(row), selected);
     g_object_set_data_full(G_OBJECT(row), "palettes", palettes, (GDestroyNotify)g_ptr_array_unref);
     g_signal_connect(row, "notify::selected", G_CALLBACK(on_palette), 0);
+
+    gtk_button_set_icon_name(GTK_BUTTON(edit), "document-edit-symbolic");
+    gtk_widget_set_tooltip_text(edit, "Edit Palette");
+    gtk_widget_set_valign(edit, GTK_ALIGN_CENTER);
+    gtk_widget_add_css_class(edit, "flat");
+    g_signal_connect(edit, "clicked", G_CALLBACK(on_edit_palette), 0);
+    adw_action_row_add_suffix(ADW_ACTION_ROW(row), edit);
 
     g_object_unref(names);
     g_free(subtitle);
@@ -468,7 +494,8 @@ void preferences_show(GtkWindow *parent, void (*changed)(void))
     AdwDialog *dialog = adw_preferences_dialog_new();
     GtkWidget *page   = editor_page();
 
-    settings_changed = changed;
+    settings_changed   = changed;
+    preferences_parent = parent;
 
     g_object_set_data(G_OBJECT(dialog), "page", page);
     adw_preferences_dialog_add(ADW_PREFERENCES_DIALOG(dialog), ADW_PREFERENCES_PAGE(page));

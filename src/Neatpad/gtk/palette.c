@@ -15,8 +15,7 @@ char *palette_folder(void)
     return g_build_filename(g_get_user_config_dir(), "catch22", "neatpad", "palettes", NULL);
 }
 
-// A palette's text, the user's file before a built-in one: NULL if there's neither
-static char *load_palette(const char *id)
+char *palette_load(const char *id)
 {
     char   *folder = palette_folder();
     char   *name   = g_strconcat(id, ".palette", NULL);
@@ -45,6 +44,15 @@ static char *load_palette(const char *id)
     return text;
 }
 
+gboolean palette_is_builtin(const char *id)
+{
+    char    *resource = g_strconcat(NEATPAD_PALETTES "/", id, ".palette", NULL);
+    gboolean found    = g_resources_get_info(resource, G_RESOURCE_LOOKUP_FLAGS_NONE, NULL, NULL, NULL);
+
+    g_free(resource);
+    return found;
+}
+
 static void palette_info_free(gpointer data)
 {
     PaletteInfo *info = data;
@@ -71,7 +79,7 @@ static void add_palette(GPtrArray *list, const char *id)
         }
     }
 
-    text = load_palette(id);
+    text = palette_load(id);
 
     if (text && g_key_file_load_from_data(file, text, (gsize)-1, G_KEY_FILE_NONE, NULL))
         name = g_key_file_get_string(file, "palette", "name", NULL);
@@ -145,7 +153,7 @@ GPtrArray *palette_list(void)
 
 void palette_apply(const char *id, NeatpadTextView *view, gboolean dark, const GdkRGBA *accent)
 {
-    char *text = id ? load_palette(id) : NULL;
+    char *text = id ? palette_load(id) : NULL;
 
     neatpad_text_view_set_palette(view, text, dark, accent);
     g_free(text);

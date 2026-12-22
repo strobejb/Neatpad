@@ -208,3 +208,75 @@ int TextView::SyntaxState(const TextCoord *line)
 
     return state;
 }
+
+//
+//	The palette's key for what's painted at x, y, as the line's colours are
+//	worked out to paint it: the selection over a match, over changed text,
+//	over syntax colouring, over the text and its line's background
+//
+const char *TextView::PaletteKeyAt(int x, int y)
+{
+    TextCoord line;
+    int       margin = LeftMarginWidth();
+
+    if (y < 0 || !ViewportLineFromRow((uint32_t)(y / m_nLineHeight), &line))
+        return "background";
+
+    if (x < margin)
+        return CheckStyle(TXS_LINENUMBERS) && x < m_nLinenoWidth ? "line-number-text" : "margin";
+
+    TextLayout *layout = GetLayout(&line);
+    bool        current = line.line_begin == m_cursorPos.line_begin && CheckStyle(TXS_HIGHLIGHTCURLINE);
+    int         at      = 0;
+    bool        trailing;
+
+    x += m_nHScrollPos * m_nFontWidth - margin;
+
+    if (layout == 0 || x >= layout->Width())
+        return current ? "current-line" : "background";
+
+    layout->XToOffset(x, &at, &trailing);
+
+    // the line's text and colours, as GetLineCache lays it out
+    uint32_t             length = (uint32_t)min_of((line.line_next - line.line_begin) * (TCHAR_UTF8 ? 3 : 1),
+                                                   (size_w)LINE_LAYOUT_LIMIT);
+    std::vector<tchar_t> text(length + 1);
+    std::vector<TextRun> runs(length + 1);
+    uint32_t             column = 0;
+    uint32_t             start;
+    uint32_t             end;
+    int                  units = m_pTextDoc->getline(line, text.data(), length);
+    int                  ending = units - CRLF_size(text.data(), units);
+
+    units = ApplyTextAttributes(&line, column, text.data(), units, runs.data());
+
+    // past the text, or on the line ending (shown as a space): the line's own colour
+    if (at < 0 || at >= units || (at >= ending && !CheckStyle(TXS_SHOWLINEENDINGS)))
+        return current ? "current-line" : "background";
+
+    SelectionColumns(&line, (uint32_t)units, &start, &end);
+
+    if ((uint32_t)at >= start && (uint32_t)at < end)
+        return "selection";
+
+    if (runs[at].bg == GetColour(TXC_SEARCHMATCH) && runs[at].fg == GetColour(TXC_SEARCHMATCHTEXT))
+        return "match";
+
+    if (CheckStyle(TXS_HIGHLIGHTCHANGES) && runs[at].fg == GetColour(TXC_CHANGEDTEXT))
+        return "changed-text";
+
+    if (m_pSyntax)
+    {
+        std::vector<SyntaxKind> kinds(units);
+
+        m_pSyntax->Line(SyntaxState(&line), text.data(), units, kinds.data());
+
+        if (kinds[at] != SyntaxKind::Plain)
+            return SyntaxKindName(kinds[at]);
+    }
+
+    if (!current && runs[at].bg == GetColour(TXC_LONGLINE) && CheckStyle(TXS_LONGLINES))
+        return "long-line-text";
+
+    return "text";
+}

@@ -258,6 +258,7 @@ static void on_cursor_changed(NeatpadTextView *view, gpointer data)
 {
     (void)view;
     update_status(data);
+    palette_editor_follow_caret(data);
 }
 
 //
@@ -554,6 +555,7 @@ static const GActionEntry window_actions[] = {
     {"show-in-files", action_show_in_files, 0, 0, 0, {0}},
     {"encoding", 0, "s", "''", action_encoding, {0}},
     {"info", action_info, 0, 0, 0, {0}},
+    {"edit-palette", action_edit_palette, 0, 0, 0, {0}},
     {"match-case", 0, 0, "false", action_match_option, {0}},
     {"whole-word", 0, 0, "false", action_match_option, {0}},
 };
@@ -697,6 +699,7 @@ GtkWindow *editor_window_new(GtkApplication *app, GFile *file)
     GtkDropTarget *drop;
 
     editor->window = GTK_WINDOW(window);
+    gtk_widget_add_css_class(window, "neatpad-window");
     editor->view   = NEATPAD_TEXT_VIEW(view);
     editor->zoom   = 100;
     editor->toasts = ADW_TOAST_OVERLAY(adw_toast_overlay_new());
@@ -760,7 +763,14 @@ GtkWindow *editor_window_new(GtkApplication *app, GFile *file)
     gtk_paned_set_position(GTK_PANED(editor->split), settings.folder_width);
     g_signal_connect(sidebar_widget(editor->sidebar), "notify::visible", G_CALLBACK(on_folder_shown), editor);
     g_signal_connect(editor->split, "notify::position", G_CALLBACK(on_folder_width), editor);
-    adw_toolbar_view_set_content(ADW_TOOLBAR_VIEW(toolbar), editor->split);
+
+    // the palette editor at the right, while it's open, its width its own
+    editor->palette_split = gtk_paned_new(GTK_ORIENTATION_HORIZONTAL);
+    gtk_paned_set_start_child(GTK_PANED(editor->palette_split), editor->split);
+    gtk_paned_set_resize_end_child(GTK_PANED(editor->palette_split), FALSE);
+    gtk_paned_set_shrink_start_child(GTK_PANED(editor->palette_split), FALSE);
+    gtk_paned_set_shrink_end_child(GTK_PANED(editor->palette_split), FALSE);
+    adw_toolbar_view_set_content(ADW_TOOLBAR_VIEW(toolbar), editor->palette_split);
     adw_application_window_set_content(ADW_APPLICATION_WINDOW(window), toolbar);
 
     gtk_window_set_default_size(GTK_WINDOW(window), 900, 650);

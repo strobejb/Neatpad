@@ -1228,8 +1228,8 @@ static COLORREF Mix(COLORREF a, COLORREF b, int percent)
 
 //
 //	The panel in the text's palette, as the GTK app's: its background the
-//	palette's sidebar colour, or the text's background; its icons the line
-//	numbers' colour, and its text (and the icons of the folders the window's
+//	palette's sidebar colour, or the text's background; its icons the
+//	palette's sidebar-icon colour, or the line numbers', and its text (and the icons of the folders the window's
 //	file is in) halfway from that to the text's, or the palette's sidebar-text.
 //	The tree's theme is dark on a dark background, for its chevrons and hover:
 //	DarkMode_Explorer, Explorer's own dark theme, isn't documented but is what
@@ -1242,6 +1242,7 @@ static void ColourPanel(COLORREF *dim, COLORREF *bright)
     COLORREF     back    = GetSysColor(COLOR_WINDOW);
     COLORREF     text    = GetSysColor(COLOR_WINDOWTEXT);
     COLORREF     numbers = GetSysColor(COLOR_GRAYTEXT);
+    COLORREF     icons;
     COLORREF     given;
     OVERSBCOLORS bars;
     int          dark;
@@ -1258,6 +1259,11 @@ static void ColourPanel(COLORREF *dim, COLORREF *bright)
         if (TextView_GetWindowColour(g_hwndTextView, "sidebar-text", &given))
             text = given;
     }
+
+    icons = numbers;
+
+    if (g_hwndTextView && TextView_GetWindowColour(g_hwndTextView, "sidebar-icon", &given))
+        icons = given;
 
     dark = GetRValue(back) * 2126 + GetGValue(back) * 7152 + GetBValue(back) * 722 < 128 * 10000;
 
@@ -1283,7 +1289,7 @@ static void ColourPanel(COLORREF *dim, COLORREF *bright)
     g_rgbText     = text;
     InvalidateRect(g_hwndPanel, 0, TRUE);
 
-    *dim    = numbers;
+    *dim    = icons;
     *bright = text;
 }
 

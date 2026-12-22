@@ -6,7 +6,6 @@ name=Solarized
 selection-text=caret
 inactive-selection-text=text
 margin=background
-line-number=background
 long-line-text=text
 long-line=current-line
 current-line-text=text

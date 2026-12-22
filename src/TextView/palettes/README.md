@@ -49,13 +49,14 @@ Each line is a `[section]`, `key=value`, or a comment starting with `#` or `;`
 | `caret` | The caret |
 | `selection-text`, `selection` | The selection, where the view has focus |
 | `inactive-selection-text`, `inactive-selection` | The selection, where it hasn't |
-| `margin` | The selection margin, left of the text |
-| `line-number-text`, `line-number` | The line numbers |
+| `margin` | The margin left of the text: behind the line numbers and the change indicators. Adwaita's is the background |
+| `line-number-text` | The line numbers, on the margin |
 | `long-line-text`, `long-line` | Text past the long-line column |
 | `current-line-text`, `current-line` | The caret's line, highlighted |
 | `match-text`, `match` | Search matches, highlighted |
 | `changed-text`, `changed-line`, `changed-line-background` | Changes since the file was saved |
-| `sidebar`, `sidebar-text` | The folder panel beside the text (GTK). Without them it's the window's colour, as the header bar's, with text in the line numbers' colour made brighter, halfway to the text's |
+| `window`, `window-text` | The window round the text: the header bar and the bars below the text (GTK). Without them they're libadwaita's |
+| `sidebar`, `sidebar-text`, `sidebar-icon` | The folder panel beside the text. Without them it's the window's colour, as the header bar's, with text in the line numbers' colour made brighter, halfway to the text's, and icons in the line numbers' colour (the folders the window's file is in, in the text's) |
 
 A colour is any of these, perhaps followed by a percentage, which is that
 much of it over the background (`accent 30%`):

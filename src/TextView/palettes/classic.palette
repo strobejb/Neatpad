@@ -12,7 +12,6 @@ inactive-selection-text=#000000
 inactive-selection=#f0f0f0
 margin=#f0f0f0
 line-number-text=#a0a0a0
-line-number=#f0f0f0
 long-line-text=#a0a0a0
 long-line=#f0f0f0
 current-line-text=#000000

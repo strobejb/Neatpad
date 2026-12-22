@@ -30,9 +30,11 @@ void apply_style(void)
 
 // The folder panel: its background the window's, as the header bar and status
 // bar are (the toolbar view's bars are flat), unless the palette gives a
-// sidebar colour; its icons the line numbers' colour, and its text halfway
-// from that colour, made brighter (on a dark background) or deeper (on a light
-// one), to the text's, unless the palette gives a sidebar-text colour. The
+// sidebar colour; its icons the palette's sidebar-icon colour, or the line
+// numbers', and its text halfway from the line numbers' colour, made brighter
+// (on a dark background) or deeper (on a light one), to the text's, unless the
+// palette gives a sidebar-text colour. And
+// the window round the text, if the palette gives window and window-text. The
 // palette is every window's, so one style serves them all.
 static void style_folder_panel(Editor *editor)
 {
@@ -46,6 +48,7 @@ static void style_folder_panel(Editor *editor)
     char                  *panel;
     char                  *text;
     char                  *rules;
+    GString               *chrome = g_string_new(0);
     gboolean               dark;
 
     if (!css)
@@ -58,8 +61,12 @@ static void style_folder_panel(Editor *editor)
     neatpad_text_view_get_colour(editor->view, TXC_BACKGROUND, &background);
     neatpad_text_view_get_colour(editor->view, TXC_FOREGROUND, &foreground);
     neatpad_text_view_get_colour(editor->view, TXC_LINENUMBERTEXT, &numbers);
-    fore  = gdk_rgba_to_string(&foreground);
-    icons = gdk_rgba_to_string(&numbers);
+    fore = gdk_rgba_to_string(&foreground);
+
+    if (neatpad_text_view_get_window_colour(editor->view, "sidebar-icon", &given))
+        icons = gdk_rgba_to_string(&given);
+    else
+        icons = gdk_rgba_to_string(&numbers);
 
     // brighter on a dark background, deeper on a light one: lightness only
     dark = 0.2126 * background.red + 0.7152 * background.green + 0.0722 * background.blue < 0.5;
@@ -72,12 +79,39 @@ static void style_folder_panel(Editor *editor)
     if (neatpad_text_view_get_window_colour(editor->view, "sidebar-text", &given))
         text = gdk_rgba_to_string(&given);
     else
-        text = g_strdup_printf("mix(shade(%s, %s), %s, 0.5)", icons, dark ? "1.35" : "0.7", fore);
+    {
+        char *shown = gdk_rgba_to_string(&numbers);
 
-    rules = g_strdup_printf(".neatpad-folder { background-color: %s; color: %s; }"
+        text = g_strdup_printf("mix(shade(%s, %s), %s, 0.5)", shown, dark ? "1.35" : "0.7", fore);
+        g_free(shown);
+    }
+
+    // the window round the text, where the palette gives its colours: the
+    // header bar and the bars below the text, by libadwaita's own colours (1.6
+    // on), which the folder panel's background follows unless it has its own
+    if (neatpad_text_view_get_window_colour(editor->view, "window", &given))
+    {
+        char *colour = gdk_rgba_to_string(&given);
+
+        g_string_append_printf(chrome, "--window-bg-color: %s; --headerbar-bg-color: %s;"
+                               " --headerbar-backdrop-color: %s;", colour, colour, colour);
+        g_free(colour);
+    }
+
+    if (neatpad_text_view_get_window_colour(editor->view, "window-text", &given))
+    {
+        char *colour = gdk_rgba_to_string(&given);
+
+        g_string_append_printf(chrome, "--window-fg-color: %s; --headerbar-fg-color: %s;", colour, colour);
+        g_free(colour);
+    }
+
+    rules = g_strdup_printf("window.neatpad-window { %s }"
+                            ".neatpad-folder { background-color: %s; color: %s; }"
                             ".neatpad-folder listview image { color: %s; }"
                             ".neatpad-folder listview .on-path image { color: %s; }",
-                            panel, text, icons, text);
+                            chrome->str, panel, text, icons, text);
+    g_string_free(chrome, TRUE);
 
     gtk_css_provider_load_from_string(css, rules);
 
@@ -88,18 +122,41 @@ static void style_folder_panel(Editor *editor)
     g_free(fore);
 }
 
+// The accent colour where libadwaita has one (1.6): gdk_rgba_free it
+static GdkRGBA *accent_colour(void)
+{
+#if ADW_CHECK_VERSION(1, 6, 0)
+    return adw_style_manager_get_accent_color_rgba(adw_style_manager_get_default());
+#else
+    return 0;
+#endif
+}
+
 // The text's colours are the palette's, which follow the style: light or dark,
-// and the accent colour where libadwaita has one (1.6)
+// and the accent colour. While the palette editor is open, they're its.
 void apply_scheme(Editor *editor)
 {
-    AdwStyleManager *manager = adw_style_manager_get_default();
-    GdkRGBA         *accent  = 0;
+    GdkRGBA *accent;
 
-#if ADW_CHECK_VERSION(1, 6, 0)
-    accent = adw_style_manager_get_accent_color_rgba(manager);
-#endif
+    if (editor->palette_editor)
+    {
+        palette_editor_refresh(editor);
+        return;
+    }
 
-    palette_apply(settings.palette, editor->view, adw_style_manager_get_dark(manager), accent);
+    accent = accent_colour();
+    palette_apply(settings.palette, editor->view, adw_style_manager_get_dark(adw_style_manager_get_default()), accent);
+    style_folder_panel(editor);
+
+    if (accent)
+        gdk_rgba_free(accent);
+}
+
+void preview_palette(Editor *editor, const char *text, gboolean dark)
+{
+    GdkRGBA *accent = accent_colour();
+
+    neatpad_text_view_set_palette(editor->view, text, dark, accent);
     style_folder_panel(editor);
 
     if (accent)

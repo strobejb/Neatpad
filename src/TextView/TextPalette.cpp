@@ -32,7 +32,7 @@ const struct
     {"margin", TXC_SELMARGIN1},
     {"margin", TXC_SELMARGIN2},
     {"line-number-text", TXC_LINENUMBERTEXT},
-    {"line-number", TXC_LINENUMBER},
+    {"margin", TXC_LINENUMBER}, // the line numbers are on the margin
     {"long-line-text", TXC_LONGLINETEXT},
     {"long-line", TXC_LONGLINE},
     {"current-line-text", TXC_CURRENTLINETEXT},
@@ -46,7 +46,7 @@ const struct
 
 // Colours for the window round the text, which no TXC_* index paints: only
 // those a palette gives are resolved
-const char *WINDOW_COLOURS[] = {"sidebar", "sidebar-text"};
+const char *WINDOW_COLOURS[] = {"window", "window-text", "sidebar", "sidebar-text", "sidebar-icon"};
 
 // How many names a colour can go through, so two naming each other end
 const int MAX_NAMES = 8;
@@ -346,4 +346,45 @@ void ResolvePalette(const std::vector<std::string> &palettes, bool dark, uint32_
             style.italic = style.italic || words[w] == "italic";
         }
     }
+}
+
+bool PaletteKeyColour(const TextPalette &palette, const std::string &key, uint32_t *colour, bool *bold, bool *italic)
+{
+    SyntaxKind kind;
+
+    *bold   = false;
+    *italic = false;
+
+    if (key == "caret")
+    {
+        *colour = palette.caret;
+        return true;
+    }
+
+    for (const auto &entry : COLOURS)
+    {
+        if (key == entry.key)
+        {
+            *colour = palette.colours[entry.index];
+            return true;
+        }
+    }
+
+    if (SyntaxKindFromName(key.c_str(), &kind) && kind != SyntaxKind::Plain)
+    {
+        const SyntaxStyle &style = palette.syntax[(int)kind];
+
+        *colour = style.colour;
+        *bold   = style.bold;
+        *italic = style.italic;
+        return true;
+    }
+
+    auto window = palette.window.find(key);
+
+    if (window == palette.window.end())
+        return false;
+
+    *colour = window->second;
+    return true;
 }

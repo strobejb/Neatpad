@@ -593,7 +593,10 @@ unsigned TextViewGtk::Modifiers()
 
 void TextViewGtk::SetCursor(Cursor cursor)
 {
-    gtk_widget_set_cursor_from_name(m_widget, cursor == CursorText ? "text" : "default");
+    if (!cursorOverride.empty())
+        gtk_widget_set_cursor_from_name(m_widget, cursorOverride.c_str());
+    else
+        gtk_widget_set_cursor_from_name(m_widget, cursor == CursorText ? "text" : "default");
 }
 
 void TextViewGtk::ClientSize(int *width, int *height)

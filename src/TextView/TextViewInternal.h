@@ -301,6 +301,10 @@ public:
 	// Every colour and syntax style at once, from palettes (TextPalette.h)
 	void		SetPalette(const TextPalette &palette);
 	uint32_t	GetColour(uint32_t idx);		// a TXC_* colour, as it's painted
+
+	// The palette's key for what's painted at x, y: "keyword", "line-number-text",
+	// "selection", "current-line"... (palettes/README.md)
+	const char *PaletteKeyAt(int x, int y);
 	
 private:
 

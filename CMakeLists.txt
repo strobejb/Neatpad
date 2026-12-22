@@ -122,7 +122,8 @@ if(GTK4_FOUND)
                     --sourcedir=${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax
                     --target=${CMAKE_CURRENT_BINARY_DIR}/neatpad-resources.c ${NEATPAD_GTK}/neatpad.gresource.xml
             DEPENDS ${NEATPAD_GTK}/neatpad.gresource.xml ${NEATPAD_GTK}/icons/neatpad-highlight-symbolic.svg
-                    ${NEATPAD_GTK}/icons/neatpad-filter-symbolic.svg ${NEATPAD_GTK}/shortcuts-dialog.ui
+                    ${NEATPAD_GTK}/icons/neatpad-filter-symbolic.svg
+                    ${NEATPAD_GTK}/icons/neatpad-both-styles-symbolic.svg ${NEATPAD_GTK}/shortcuts-dialog.ui
                     ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/c.syntax
                     ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/log.syntax
                     ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/markdown.syntax
@@ -157,6 +158,7 @@ if(GTK4_FOUND)
                                src/Neatpad/gtk/recent.c src/Neatpad/gtk/search.c src/Neatpad/gtk/searchfiles.c
                                src/Neatpad/gtk/statusbar.c src/Neatpad/gtk/info.c
                                src/Neatpad/gtk/appearance.c src/Neatpad/gtk/syntax.c src/Neatpad/gtk/palette.c
+                               src/Neatpad/gtk/palette-editor.c
                                src/Neatpad/gtk/preferences.c src/Neatpad/gtk/sidebar.c src/Neatpad/gtk/recovery.c
                                ${CMAKE_CURRENT_BINARY_DIR}/neatpad-resources.c)
         target_link_libraries(neatpad PRIVATE TextViewGtk FileSearch PkgConfig::ADWAITA)

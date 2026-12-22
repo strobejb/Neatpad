@@ -11,6 +11,7 @@
 #include <map>
 #include <string>
 
+#include "../TextPalette.h"
 #include "../TextViewHost.h"
 
 class TextView;
@@ -56,6 +57,12 @@ class TextViewGtk : public TextViewHost
 
     // The palette's colours for the window round the text (TextPalette::window)
     std::map<std::string, uint32_t> windowColours;
+
+    // The palette as it was last resolved, every key's colour
+    TextPalette palette;
+
+    // A cursor in place of the view's own, while it's set
+    std::string cursorOverride;
 
     // Space between the text and the right edge of its area, clear of an
     // overlay scrollbar. There's none at the top, as in GNOME Text Editor, and

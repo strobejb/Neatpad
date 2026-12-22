@@ -10,7 +10,6 @@ selection=accent 30%
 inactive-selection-text=text
 inactive-selection=text 10%
 margin=background
-line-number=background
 long-line-text=text
 long-line=current-line
 current-line-text=text

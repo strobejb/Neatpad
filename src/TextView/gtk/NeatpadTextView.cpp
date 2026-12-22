@@ -1012,6 +1012,7 @@ void neatpad_text_view_set_palette(NeatpadTextView *view, const char *palette, g
     view_of(view)->SetPalette(resolved);
     view->host->SetPalette(resolved.colours[TXC_BACKGROUND], resolved.colours[TXC_FOREGROUND], resolved.caret);
     view->host->windowColours = resolved.window;
+    view->host->palette       = resolved;
 }
 
 void neatpad_text_view_set_scheme(NeatpadTextView *view, gboolean dark, const GdkRGBA *accent)
@@ -1037,6 +1038,72 @@ gboolean neatpad_text_view_get_window_colour(NeatpadTextView *view, const char *
 
     *colour = rgba_of(found->second);
     return TRUE;
+}
+
+gboolean neatpad_text_view_get_palette_colour(NeatpadTextView *view, const char *key, GdkRGBA *colour,
+                                             gboolean *bold, gboolean *italic)
+{
+    uint32_t value;
+    bool     b;
+    bool     i;
+
+    g_return_val_if_fail(NEATPAD_IS_TEXT_VIEW(view), FALSE);
+
+    if (!PaletteKeyColour(view->host->palette, key, &value, &b, &i))
+        return FALSE;
+
+    *colour = rgba_of(value);
+
+    if (bold)
+        *bold = b;
+
+    if (italic)
+        *italic = i;
+
+    return TRUE;
+}
+
+const char *neatpad_text_view_palette_key_at_caret(NeatpadTextView *view)
+{
+    GdkRectangle caret;
+    const char  *key;
+    double       y;
+
+    g_return_val_if_fail(NEATPAD_IS_TEXT_VIEW(view), "background");
+
+    // the character after the caret, or at the end of a line, the one before
+    view->host->CaretRect(&caret);
+    y   = caret.y + caret.height / 2.0;
+    key = neatpad_text_view_palette_key_at(view, caret.x + 1, y);
+
+    if ((g_str_equal(key, "background") || g_str_equal(key, "current-line")) && caret.x > 1)
+    {
+        const char *before = neatpad_text_view_palette_key_at(view, caret.x - 2, y);
+
+        if (!g_str_equal(before, "margin") && !g_str_equal(before, "line-number-text"))
+            key = before;
+    }
+
+    return key;
+}
+
+void neatpad_text_view_set_cursor(NeatpadTextView *view, const char *name)
+{
+    g_return_if_fail(NEATPAD_IS_TEXT_VIEW(view));
+
+    view->host->cursorOverride = name ? name : "";
+    gtk_widget_set_cursor_from_name(GTK_WIDGET(view), name ? name : "text");
+}
+
+const char *neatpad_text_view_palette_key_at(NeatpadTextView *view, double x, double y)
+{
+    int ex;
+    int ey;
+
+    g_return_val_if_fail(NEATPAD_IS_TEXT_VIEW(view), "background");
+
+    view->host->EnginePoint(x, y, &ex, &ey);
+    return view_of(view)->PaletteKeyAt(ex, ey);
 }
 
 void neatpad_text_view_get_colour(NeatpadTextView *view, guint index, GdkRGBA *colour)

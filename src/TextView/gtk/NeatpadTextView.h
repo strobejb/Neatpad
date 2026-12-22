@@ -175,6 +175,23 @@ void neatpad_text_view_get_colour(NeatpadTextView *view, guint index, GdkRGBA *c
 // palette doesn't give it
 gboolean neatpad_text_view_get_window_colour(NeatpadTextView *view, const char *key, GdkRGBA *colour);
 
+// Any key's colour as the palette was resolved (palettes/README.md: "text",
+// "keyword", "sidebar"...), and for a syntax style whether it's bold or italic
+// (either can be NULL): FALSE for a key it hasn't
+gboolean neatpad_text_view_get_palette_colour(NeatpadTextView *view, const char *key, GdkRGBA *colour,
+                                             gboolean *bold, gboolean *italic);
+
+// A cursor in place of the view's own, such as "crosshair", or NULL for its own
+void neatpad_text_view_set_cursor(NeatpadTextView *view, const char *name);
+
+// The palette's key for what's painted at x, y in the widget: "keyword",
+// "line-number-text", "selection", "current-line"...
+const char *neatpad_text_view_palette_key_at(NeatpadTextView *view, double x, double y);
+
+// The same for the character at the caret: the one after it, or at the end of
+// a line, the one before
+const char *neatpad_text_view_palette_key_at_caret(NeatpadTextView *view);
+
 // Colours the text by the first of the syntax definitions (src/TextView/syntax)
 // whose file patterns match the file's name, or by none: returns which, or -1
 int neatpad_text_view_choose_syntax(NeatpadTextView *view, const char *const *definitions, int count,
