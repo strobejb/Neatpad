@@ -177,6 +177,13 @@ if(GTK4_FOUND)
         target_link_libraries(neatpad PRIVATE TextViewGtk FileSearch PkgConfig::ADWAITA)
         target_compile_definitions(neatpad PRIVATE NEATPAD_VERSION="${PROJECT_VERSION}")
 
+        # what it needs of AppKit on macOS
+        if(APPLE)
+            enable_language(OBJC)
+            target_sources(neatpad PRIVATE src/Neatpad/gtk/macos.m)
+            target_link_libraries(neatpad PRIVATE "-framework AppKit")
+        endif()
+
         # Installed as a desktop app, named for its ID as GNOME matches windows by it:
         #	cmake --install build --prefix ~/.local
         include(GNUInstallDirs)

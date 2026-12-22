@@ -18,51 +18,23 @@
 static gboolean started;
 
 #ifdef GDK_WINDOWING_MACOS
-//
-//	macOS: a menu or popover is a window of its own, and once it has closed
-//	GTK doesn't set the cursor again for what's under the pointer, so the
-//	arrow stays (GTK 4.24). The widget there has its cursor changed and back,
-//	which GTK applies.
-//
-static gboolean restore_cursor(gpointer data)
+// macos.m
+void macos_pointer_entered(GdkSurface *surface);
+
+// macOS: once a popover, menus too, has closed and its window gone, the
+// window it was over has the pointer again, which GDK isn't told (macos.m)
+static gboolean pointer_back(gpointer data)
 {
-    GtkWidget  *root    = data;
-    GtkNative  *native  = GTK_NATIVE(root);
+    GtkNative  *native  = data;
     GdkSurface *surface = gtk_native_get_surface(native);
-    GdkDevice  *pointer = gdk_seat_get_pointer(gdk_display_get_default_seat(gtk_widget_get_display(root)));
-    double      x;
-    double      y;
-    double      left;
-    double      top;
-    GtkWidget  *widget;
-    GdkCursor  *cursor;
-    GdkCursor  *other;
 
-    if (surface && pointer && gdk_surface_get_device_position(surface, pointer, &x, &y, 0))
-    {
-        gtk_native_get_surface_transform(native, &left, &top);
-        widget = gtk_widget_pick(root, x - left, y - top, GTK_PICK_DEFAULT);
+    if (surface)
+        macos_pointer_entered(surface);
 
-        if (widget)
-        {
-            cursor = gtk_widget_get_cursor(widget);
-            other  = gdk_cursor_new_from_name(cursor ? "default" : "text", 0);
-
-            if (cursor)
-                g_object_ref(cursor);
-
-            gtk_widget_set_cursor(widget, other);
-            gtk_widget_set_cursor(widget, cursor);
-            g_clear_object(&other);
-            g_clear_object(&cursor);
-        }
-    }
-
-    g_object_unref(root);
+    g_object_unref(native);
     return G_SOURCE_REMOVE;
 }
 
-// Any popover closing, menus too: once its window has gone
 static gboolean on_popover_closed(GSignalInvocationHint *hint, guint count, const GValue *values, gpointer data)
 {
     GtkWidget *popover = g_value_get_object(&values[0]);
@@ -73,7 +45,7 @@ static gboolean on_popover_closed(GSignalInvocationHint *hint, guint count, cons
     (void)data;
 
     if (root)
-        g_timeout_add(50, restore_cursor, g_object_ref(root));
+        g_timeout_add(50, pointer_back, g_object_ref(root));
 
     return TRUE;
 }
