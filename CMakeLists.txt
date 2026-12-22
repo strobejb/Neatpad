@@ -81,25 +81,29 @@ if(PkgConfig_FOUND)
 endif()
 
 if(GTK4_FOUND)
-    # the built-in palettes, compiled into the view
+    # the built-in palettes and fallback cursors, compiled into the view
     find_program(GLIB_COMPILE_RESOURCES glib-compile-resources REQUIRED)
     set(NEATPAD_PALETTES ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/palettes)
     add_custom_command(
-        OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/palettes-resources.c
-        COMMAND ${GLIB_COMPILE_RESOURCES} --generate-source --manual-register --c-name neatpad_palettes
-                --sourcedir=${NEATPAD_PALETTES} --target=${CMAKE_CURRENT_BINARY_DIR}/palettes-resources.c
-                ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/gtk/palettes.gresource.xml
-        DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/gtk/palettes.gresource.xml ${NEATPAD_PALETTES}/adwaita.palette
+        OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/textview-resources.c
+        COMMAND ${GLIB_COMPILE_RESOURCES} --generate-source --manual-register --c-name neatpad_textview
+                --sourcedir=${NEATPAD_PALETTES}
+                --sourcedir=${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/gtk/cursors
+                --target=${CMAKE_CURRENT_BINARY_DIR}/textview-resources.c
+                ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/gtk/textview.gresource.xml
+        DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/gtk/textview.gresource.xml ${NEATPAD_PALETTES}/adwaita.palette
                 ${NEATPAD_PALETTES}/classic.palette ${NEATPAD_PALETTES}/solarized.palette
                 ${NEATPAD_PALETTES}/github.palette ${NEATPAD_PALETTES}/catch22.palette
-                ${NEATPAD_PALETTES}/midnight.palette)
+                ${NEATPAD_PALETTES}/midnight.palette
+                ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/gtk/cursors/text.png
+                ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/gtk/cursors/col-resize.png)
 
     add_library(TextViewGtk STATIC
         src/TextView/gtk/GtkCanvas.cpp
         src/TextView/gtk/NeatpadTextView.cpp
         src/TextView/gtk/PangoTextLayout.cpp
         src/TextView/gtk/TextViewGtk.cpp
-        ${CMAKE_CURRENT_BINARY_DIR}/palettes-resources.c
+        ${CMAKE_CURRENT_BINARY_DIR}/textview-resources.c
     )
 
     target_include_directories(TextViewGtk PUBLIC src/TextView/gtk)
@@ -123,7 +127,11 @@ if(GTK4_FOUND)
                     --target=${CMAKE_CURRENT_BINARY_DIR}/neatpad-resources.c ${NEATPAD_GTK}/neatpad.gresource.xml
             DEPENDS ${NEATPAD_GTK}/neatpad.gresource.xml ${NEATPAD_GTK}/icons/neatpad-highlight-symbolic.svg
                     ${NEATPAD_GTK}/icons/neatpad-filter-symbolic.svg
-                    ${NEATPAD_GTK}/icons/neatpad-both-styles-symbolic.svg ${NEATPAD_GTK}/shortcuts-dialog.ui
+                    ${NEATPAD_GTK}/icons/neatpad-both-styles-symbolic.svg
+                    ${NEATPAD_GTK}/icons/help-about-symbolic.svg ${NEATPAD_GTK}/icons/text-x-generic-symbolic.svg
+                    ${NEATPAD_GTK}/icons/folder-symbolic.svg ${NEATPAD_GTK}/icons/folder-open-symbolic.svg
+                    ${NEATPAD_GTK}/icons/sidebar-show-symbolic.svg ${NEATPAD_GTK}/shortcuts-dialog.ui
+                    ${NEATPAD_GTK}/macos.css
                     ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/c.syntax
                     ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/log.syntax
                     ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/markdown.syntax

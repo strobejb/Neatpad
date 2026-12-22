@@ -327,7 +327,7 @@ static void show_contrast(PaletteEditor *pe)
 
     a    = luminance(&colour);
     b    = luminance(&against);
-    text = g_strdup_printf("Contrast %.1f:1 · APCA Lc %.0f, with %s", (MAX(a, b) + 0.05) / (MIN(a, b) + 0.05),
+    text = g_strdup_printf("Contrast %.1f:1 \u00b7 APCA Lc %.0f, with %s", (MAX(a, b) + 0.05) / (MIN(a, b) + 0.05),
                            apca(&colour, &against), other ? other->label : "its text");
 
     gtk_label_set_text(GTK_LABEL(pe->contrast), text);

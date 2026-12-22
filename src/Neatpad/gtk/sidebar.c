@@ -131,7 +131,9 @@ static void set_symbolic_icon(GtkImage *image, GFileInfo *info)
             g_ptr_array_add(names, (gpointer)all[i]);
     }
 
-    g_ptr_array_add(names, "text-x-generic-symbolic");
+    // GNOME's own, last: where the content type's icons aren't GNOME's (macOS),
+    // a folder's isn't a file's
+    g_ptr_array_add(names, is_folder(info) ? "folder-symbolic" : "text-x-generic-symbolic");
     icon = g_themed_icon_new_from_names((char **)names->pdata, (int)names->len);
     gtk_image_set_from_gicon(image, icon);
 
@@ -454,6 +456,7 @@ static void on_setup(GtkSignalListItemFactory *factory, GtkListItem *item, gpoin
 {
     GtkWidget          *expander = gtk_tree_expander_new();
     GtkWidget          *box      = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
+    GtkWidget          *icon     = gtk_image_new();
     GtkWidget          *label    = gtk_label_new(0);
     GtkWidget          *menu     = gtk_button_new_from_icon_name("view-more-symbolic");
     GtkGesture         *click    = gtk_gesture_click_new();
@@ -465,6 +468,7 @@ static void on_setup(GtkSignalListItemFactory *factory, GtkListItem *item, gpoin
     gtk_label_set_ellipsize(GTK_LABEL(label), PANGO_ELLIPSIZE_END);
     gtk_widget_set_hexpand(label, TRUE);
     gtk_widget_set_hexpand(box, TRUE);
+    gtk_image_set_pixel_size(GTK_IMAGE(icon), 16);
     gtk_widget_add_css_class(menu, "flat");
     gtk_widget_add_css_class(menu, "row-menu");
     gtk_widget_set_tooltip_text(menu, "Menu");
@@ -474,7 +478,7 @@ static void on_setup(GtkSignalListItemFactory *factory, GtkListItem *item, gpoin
     g_signal_connect(hover, "enter", G_CALLBACK(on_menu_hover), GINT_TO_POINTER(1));
     g_signal_connect(hover, "leave", G_CALLBACK(on_menu_unhover), 0);
     gtk_widget_add_controller(menu, hover);
-    gtk_box_append(GTK_BOX(box), gtk_image_new());
+    gtk_box_append(GTK_BOX(box), icon);
     gtk_box_append(GTK_BOX(box), label);
     gtk_box_append(GTK_BOX(box), menu);
 

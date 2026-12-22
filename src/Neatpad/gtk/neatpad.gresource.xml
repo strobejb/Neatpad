@@ -5,6 +5,7 @@
 <gresources>
   <gresource prefix="/net/catch22/Neatpad">
     <file>shortcuts-dialog.ui</file>
+    <file>macos.css</file>
   </gresource>
   <!-- The syntax definitions, from src/TextView/syntax -->
   <gresource prefix="/net/catch22/Neatpad/syntax">
@@ -42,5 +43,12 @@
     <file alias="neatpad-highlight-symbolic.svg">icons/neatpad-highlight-symbolic.svg</file>
     <file alias="neatpad-filter-symbolic.svg">icons/neatpad-filter-symbolic.svg</file>
     <file alias="neatpad-both-styles-symbolic.svg">icons/neatpad-both-styles-symbolic.svg</file>
+    <!-- GNOME's icons, by their names, for where the icon theme has none (macOS):
+         the theme's own come first, so GNOME keeps them -->
+    <file alias="help-about-symbolic.svg">icons/help-about-symbolic.svg</file>
+    <file alias="text-x-generic-symbolic.svg">icons/text-x-generic-symbolic.svg</file>
+    <file alias="folder-symbolic.svg">icons/folder-symbolic.svg</file>
+    <file alias="folder-open-symbolic.svg">icons/folder-open-symbolic.svg</file>
+    <file alias="sidebar-show-symbolic.svg">icons/sidebar-show-symbolic.svg</file>
   </gresource>
 </gresources>

@@ -558,12 +558,13 @@ static void neatpad_text_view_dispose(GObject *object)
     G_OBJECT_CLASS(neatpad_text_view_parent_class)->dispose(object);
 }
 
-// The built-in palettes, compiled in and registered as the class is made
-extern "C" void neatpad_palettes_register_resource(void);
+// The built-in palettes and fallback cursors (textview.gresource.xml),
+// compiled in and registered as the class is made
+extern "C" void neatpad_textview_register_resource(void);
 
 static void neatpad_text_view_class_init(NeatpadTextViewClass *klass)
 {
-    neatpad_palettes_register_resource();
+    neatpad_textview_register_resource();
 
     GObjectClass   *object_class = G_OBJECT_CLASS(klass);
     GtkWidgetClass *widget_class = GTK_WIDGET_CLASS(klass);
@@ -606,11 +607,11 @@ static void neatpad_text_view_init(NeatpadTextView *self)
     GtkGesture         *right  = gtk_gesture_click_new();
 
     gtk_widget_set_focusable(widget, TRUE);
-    gtk_widget_set_cursor_from_name(widget, "text");
 
     self->buttonDown = false;
     self->wheel      = 0;
     self->host       = new TextViewGtk(widget);
+    self->host->SetCursor(TextViewHost::CursorText);
 
     // files under 16 MB are read into memory and closed, as Win32 Neatpad's
     // InMemoryLimit does: others can write them, which nothing stops here
@@ -970,7 +971,7 @@ void neatpad_text_view_set_tab_width(NeatpadTextView *view, guint width)
     view_of(view)->SetTabWidth(width);
 }
 
-// A built-in palette's text (palettes.gresource.xml)
+// A built-in palette's text (textview.gresource.xml)
 static std::string builtin_palette(const char *name)
 {
     char       *path = g_strconcat(NEATPAD_PALETTES "/", name, ".palette", NULL);
@@ -1087,12 +1088,54 @@ const char *neatpad_text_view_palette_key_at_caret(NeatpadTextView *view)
     return key;
 }
 
+GdkCursor *neatpad_cursor_new(const char *name)
+{
+    const char *resource = 0;
+    int         hotspotX = 0;
+    int         hotspotY = 0;
+    GdkCursor  *fallback = 0;
+    GdkCursor  *cursor;
+
+    if (g_str_equal(name, "text"))
+    {
+        resource = "/net/catch22/Neatpad/cursors/text.png";
+        hotspotX = 12;
+        hotspotY = 16;
+    }
+    else if (g_str_equal(name, "col-resize"))
+    {
+        resource = "/net/catch22/Neatpad/cursors/col-resize.png";
+        hotspotX = 16;
+        hotspotY = 12;
+    }
+
+    if (resource)
+    {
+        GdkTexture *texture = gdk_texture_new_from_resource(resource);
+
+        fallback = gdk_cursor_new_from_texture(texture, hotspotX, hotspotY, 0);
+        g_object_unref(texture);
+    }
+
+    cursor = gdk_cursor_new_from_name(name, fallback);
+
+    if (!cursor && fallback)
+        cursor = GDK_CURSOR(g_object_ref(fallback));
+
+    g_clear_object(&fallback);
+    return cursor;
+}
+
 void neatpad_text_view_set_cursor(NeatpadTextView *view, const char *name)
 {
     g_return_if_fail(NEATPAD_IS_TEXT_VIEW(view));
 
     view->host->cursorOverride = name ? name : "";
-    gtk_widget_set_cursor_from_name(GTK_WIDGET(view), name ? name : "text");
+
+    if (name)
+        gtk_widget_set_cursor_from_name(GTK_WIDGET(view), name);
+    else
+        view->host->SetCursor(TextViewHost::CursorText);
 }
 
 const char *neatpad_text_view_palette_key_at(NeatpadTextView *view, double x, double y)

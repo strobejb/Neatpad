@@ -1,0 +1,30 @@
+/*
+ * macOS: libadwaita draws GNOME's sizes, which are spacious beside native
+ * macOS apps, and labels in the system font stand taller than in GNOME's.
+ * Loaded over the app's own CSS only on a macOS display (neatpad.c).
+ */
+
+/* the header bars, the window's and Preferences', and their buttons */
+window.neatpad-window headerbar, dialog.preferences headerbar { min-height: 38px; }
+
+window.neatpad-window headerbar button, dialog.preferences headerbar button {
+  min-height: 22px; padding-top: 3px; padding-bottom: 3px; }
+
+/* the folder panel's rows, as a Finder sidebar's */
+.neatpad-folder .navigation-sidebar { padding-top: 2px; padding-bottom: 2px; }
+
+.neatpad-folder .navigation-sidebar > row {
+  min-height: 28px; padding: 0 4px; margin: 0 3px 1px; border-radius: 6px; }
+
+.neatpad-folder .navigation-sidebar image { -gtk-icon-size: 16px; }
+
+/* the status bar */
+.neatpad-status { padding: 6px 12px; border-spacing: 14px; }
+
+/* Preferences' pages, groups and rows */
+preferencespage > scrolledwindow > viewport > clamp > box {
+  margin: 16px 10px; border-spacing: 16px; }
+
+preferencesgroup row > box.header { min-height: 42px; margin-left: 10px; margin-right: 10px; }
+
+preferencesgroup row > box.header > box.title { margin-top: 3px; margin-bottom: 3px; }

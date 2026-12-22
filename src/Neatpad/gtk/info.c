@@ -462,6 +462,8 @@ void action_info(GSimpleAction *action, GVariant *parameter, gpointer data)
     lines   = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
     keys    = gtk_shortcut_controller_new();
 
+    gtk_widget_add_css_class(window, "neatpad-window");
+
     // the file's icon and name, and its folder below them
     editor->info_name   = GTK_LABEL(gtk_label_new(""));
     editor->info_folder = GTK_LABEL(gtk_label_new(""));

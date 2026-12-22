@@ -8,6 +8,7 @@
 //
 #include "TextViewGtk.h"
 #include "GtkCanvas.h"
+#include "NeatpadTextView.h"
 #include "PangoTextLayout.h"
 #include "../TextViewInternal.h"
 
@@ -19,7 +20,7 @@
 static const guint SCROLL_PAUSE = 250;
 
 TextViewGtk::TextViewGtk(GtkWidget *widget)
-    : m_widget(widget), m_context(gtk_widget_create_pango_context(widget)),
+    : m_widget(widget), m_textCursor(neatpad_cursor_new("text")), m_context(gtk_widget_create_pango_context(widget)),
       m_font(pango_font_description_from_string("Monospace 11")), m_measure(pango_layout_new(m_context)),
       m_metrics(), m_controls(), m_view(0), m_windowColour(TV_RGB(255, 255, 255)), m_textColour(TV_RGB(0, 0, 0)),
       m_caretColour(TV_RGB(0, 0, 0)), m_width(0), m_height(0), m_caretCreated(false), m_caretHidden(1), m_caretX(0),
@@ -66,6 +67,7 @@ TextViewGtk::~TextViewGtk()
 
     delete m_view;
 
+    g_clear_object(&m_textCursor);
     g_object_unref(m_measure);
     pango_font_description_free(m_font);
     g_object_unref(m_context);
@@ -595,8 +597,10 @@ void TextViewGtk::SetCursor(Cursor cursor)
 {
     if (!cursorOverride.empty())
         gtk_widget_set_cursor_from_name(m_widget, cursorOverride.c_str());
+    else if (cursor == CursorText)
+        gtk_widget_set_cursor(m_widget, m_textCursor);
     else
-        gtk_widget_set_cursor_from_name(m_widget, cursor == CursorText ? "text" : "default");
+        gtk_widget_set_cursor_from_name(m_widget, "default");
 }
 
 void TextViewGtk::ClientSize(int *width, int *height)

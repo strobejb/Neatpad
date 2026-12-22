@@ -660,6 +660,24 @@ static GtkWidget *header_bar(Editor *editor)
     return header;
 }
 
+// GtkPaned supplies the resize cursor itself. Give its private handle the same
+// named cursor with Neatpad's texture fallback for backends that lack it.
+static void set_split_cursor(GtkPaned *paned)
+{
+    GtkWidget *start  = gtk_paned_get_start_child(paned);
+    GtkWidget *end    = gtk_paned_get_end_child(paned);
+    GdkCursor *cursor = neatpad_cursor_new("col-resize");
+
+    for (GtkWidget *child = gtk_widget_get_first_child(GTK_WIDGET(paned)); child;
+         child = gtk_widget_get_next_sibling(child))
+    {
+        if (child != start && child != end)
+            gtk_widget_set_cursor(child, cursor);
+    }
+
+    g_clear_object(&cursor);
+}
+
 //
 //	Files dropped on the window, from Files or the desktop: the first opens
 //	here, as Win32's does, once unsaved changes are saved or discarded. The
@@ -761,6 +779,7 @@ GtkWindow *editor_window_new(GtkApplication *app, GFile *file)
     gtk_paned_set_shrink_start_child(GTK_PANED(editor->split), FALSE);
     gtk_paned_set_shrink_end_child(GTK_PANED(editor->split), FALSE);
     gtk_paned_set_position(GTK_PANED(editor->split), settings.folder_width);
+    set_split_cursor(GTK_PANED(editor->split));
     g_signal_connect(sidebar_widget(editor->sidebar), "notify::visible", G_CALLBACK(on_folder_shown), editor);
     g_signal_connect(editor->split, "notify::position", G_CALLBACK(on_folder_width), editor);
 
@@ -770,6 +789,7 @@ GtkWindow *editor_window_new(GtkApplication *app, GFile *file)
     gtk_paned_set_resize_end_child(GTK_PANED(editor->palette_split), FALSE);
     gtk_paned_set_shrink_start_child(GTK_PANED(editor->palette_split), FALSE);
     gtk_paned_set_shrink_end_child(GTK_PANED(editor->palette_split), FALSE);
+    set_split_cursor(GTK_PANED(editor->palette_split));
     adw_toolbar_view_set_content(ADW_TOOLBAR_VIEW(toolbar), editor->palette_split);
     adw_application_window_set_content(ADW_APPLICATION_WINDOW(window), toolbar);
 

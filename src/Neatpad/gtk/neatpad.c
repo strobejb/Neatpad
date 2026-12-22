@@ -10,6 +10,10 @@
 //
 #include "editor.h"
 
+#ifdef GDK_WINDOWING_MACOS
+#include <gdk/macos/gdkmacos.h>
+#endif
+
 // Neatpad has started: later starts are a new window
 static gboolean started;
 
@@ -121,6 +125,19 @@ static void on_startup(GApplication *app, gpointer data)
     gtk_style_context_add_provider_for_display(gdk_display_get_default(), GTK_STYLE_PROVIDER(css),
                                                GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
     g_object_unref(css);
+
+#ifdef GDK_WINDOWING_MACOS
+    // on macOS, tighter than GNOME's sizes, over the app's own
+    if (GDK_IS_MACOS_DISPLAY(gdk_display_get_default()))
+    {
+        GtkCssProvider *macos = gtk_css_provider_new();
+
+        gtk_css_provider_load_from_resource(macos, "/net/catch22/Neatpad/macos.css");
+        gtk_style_context_add_provider_for_display(gdk_display_get_default(), GTK_STYLE_PROVIDER(macos),
+                                                   GTK_STYLE_PROVIDER_PRIORITY_APPLICATION + 1);
+        g_object_unref(macos);
+    }
+#endif
 
     for (size_t i = 0; i < G_N_ELEMENTS(accels); i++)
         gtk_application_set_accels_for_action(GTK_APPLICATION(app), accels[i].action, accels[i].keys);
