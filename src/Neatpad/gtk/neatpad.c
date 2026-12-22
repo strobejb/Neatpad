@@ -19,17 +19,18 @@ static gboolean started;
 
 #ifdef GDK_WINDOWING_MACOS
 // macos.m
-void macos_pointer_entered(GdkSurface *surface);
+gboolean macos_pointer_entered(GdkSurface *surface);
 
 // macOS: once a popover, menus too, has closed and its window gone, the
-// window it was over has the pointer again, which GDK isn't told (macos.m)
+// window it was over has the pointer again, which GDK isn't told (macos.m):
+// once the mouse button is up, if a click closed it
 static gboolean pointer_back(gpointer data)
 {
     GtkNative  *native  = data;
     GdkSurface *surface = gtk_native_get_surface(native);
 
-    if (surface)
-        macos_pointer_entered(surface);
+    if (surface && !macos_pointer_entered(surface))
+        return G_SOURCE_CONTINUE;
 
     g_object_unref(native);
     return G_SOURCE_REMOVE;

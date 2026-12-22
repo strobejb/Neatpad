@@ -16,9 +16,12 @@
 //	so GDK goes on thinking it's over the popover's window and ignores this
 //	window's cursors, and the arrow stays (GTK 4.24). Post the entered event
 //	GDK posts for a window that appears under the pointer
-//	(checkSendEnterNotify, in GdkMacosWindow.c).
+//	(checkSendEnterNotify, in GdkMacosWindow.c). Not while a mouse button is
+//	down, as when a click outside closed the popover: GDK keeps entered events
+//	from a window while a click in another holds the pointer, so FALSE says to
+//	try again.
 //
-void macos_pointer_entered(GdkSurface *surface)
+gboolean macos_pointer_entered(GdkSurface *surface)
 {
     NSWindow *window;
     NSView   *view;
@@ -26,12 +29,15 @@ void macos_pointer_entered(GdkSurface *surface)
     NSEvent  *event;
 
     if (!GDK_IS_MACOS_SURFACE(surface))
-        return;
+        return TRUE;
+
+    if ([NSEvent pressedMouseButtons] != 0)
+        return FALSE;
 
     window = (NSWindow *)gdk_macos_surface_get_native_window(GDK_MACOS_SURFACE(surface));
 
     if (!window || !NSPointInRect([NSEvent mouseLocation], [window frame]))
-        return;
+        return TRUE;
 
     // GDK's view has the tracking area its events are for
     view = [window contentView];
@@ -50,4 +56,5 @@ void macos_pointer_entered(GdkSurface *surface)
                                    userData:nil];
 
     [NSApp postEvent:event atStart:NO];
+    return TRUE;
 }
