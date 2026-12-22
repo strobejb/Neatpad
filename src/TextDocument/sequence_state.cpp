@@ -21,6 +21,7 @@
 #include <direct.h>
 #include <io.h>
 #else
+#include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
 #endif
@@ -213,6 +214,43 @@ path_string decode_path(const std::string &bytes)
 #endif
 }
 
+#ifndef _WIN32
+u64 modified_time(const struct stat &info)
+{
+#ifdef __APPLE__
+    return (u64)info.st_mtimespec.tv_sec * 1000000000 + info.st_mtimespec.tv_nsec;
+#else
+    return (u64)info.st_mtim.tv_sec * 1000000000 + info.st_mtim.tv_nsec;
+#endif
+}
+
+bool file_path(FILE *fp, path_string &name)
+{
+#ifdef F_GETPATH
+    std::vector<char> text(PATH_MAX);
+
+    if (fcntl(fileno(fp), F_GETPATH, text.data()) == -1)
+        return false;
+
+    name.assign(text.data());
+    return true;
+#else
+    char              link[64];
+    std::vector<char> text(PATH_MAX);
+
+    snprintf(link, sizeof(link), "/proc/self/fd/%d", fileno(fp));
+
+    ssize_t length = readlink(link, text.data(), text.size());
+
+    if (length <= 0 || (size_t)length == text.size())
+        return false;
+
+    name.assign(text.data(), (size_t)length);
+    return true;
+#endif
+}
+#endif
+
 bool source_info(FILE *fp, buffer_record &r, bool name)
 {
 #ifdef _WIN32
@@ -245,22 +283,12 @@ bool source_info(FILE *fp, buffer_record &r, bool name)
 
     r.length  = info.st_size;
     r.created = 0;
-    r.stamp   = (u64)info.st_mtim.tv_sec * 1000000000 + info.st_mtim.tv_nsec;
+    r.stamp   = modified_time(info);
     r.device  = info.st_dev;
     r.fileid  = info.st_ino;
 
-    if (name)
-    {
-        char link[64], text[32768];
-
-        snprintf(link, sizeof(link), "/proc/self/fd/%d", fileno(fp));
-
-        ssize_t n = readlink(link, text, sizeof(text));
-
-        if (n <= 0 || n == sizeof(text))
-            return false;
-        r.source.assign(text, (size_t)n);
-    }
+    if (name && !file_path(fp, r.source))
+        return false;
 #endif
     return true;
 }

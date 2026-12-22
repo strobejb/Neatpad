@@ -541,7 +541,7 @@ static FILE *seq_fopen_shared(const seqfilechar *filename, bool others_write)
 	return fopen(filename, "rb");
 }
 
-#ifdef __linux__
+#if defined(__linux__)
 
 #include <fcntl.h>
 #include <unistd.h>
@@ -575,8 +575,44 @@ static FILE *seq_clone(const seqfilechar *filename, FILE *file)
 	return copy;
 }
 
+#elif defined(__APPLE__)
+
+#include <fcntl.h>
+#include <stdlib.h>
+#include <string>
+#include <sys/clonefile.h>
+#include <unistd.h>
+
+//
+//	An APFS copy-on-write clone of the open file, made beside it and unlinked
+//	as soon as it is open. fclonefileat takes the source descriptor, so a file
+//	replaced at filename while this runs cannot make the clone refer to the
+//	replacement. Other file systems simply make this fail and use the original.
+//
+static FILE *seq_clone(const seqfilechar *filename, FILE *file)
+{
+	const char *slash  = strrchr(filename, '/');
+	std::string folder = slash ? std::string(filename, slash == filename ? 1 : slash - filename) : ".";
+	std::string path   = folder + "/.neatpad-clone-XXXXXX";
+	FILE       *copy;
+	int         fd;
+
+	if((fd = mkstemp(&path[0])) == -1)
+		return 0;
+
+	close(fd);
+
+	if(unlink(path.c_str()) == -1 || fclonefileat(fileno(file), AT_FDCWD, path.c_str(), 0) == -1)
+		return 0;
+
+	copy = fopen(path.c_str(), "rb");
+	unlink(path.c_str());
+	return copy;
+}
+
 #else
 
+// Other POSIX platforms have no copy-on-write clone implementation here.
 static FILE *seq_clone(const seqfilechar *filename, FILE *file)
 {
 	return 0;

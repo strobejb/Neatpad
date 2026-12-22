@@ -988,8 +988,8 @@ size_t utf16_to_utf32be(const UTF16 *utf16str, size_t utf16len, UTF8 *utf32str, 
 //	code page comes from the user's Windows locale, and only Windows converts
 //	it, and case is compared by the Windows invariant locale. They come last,
 //	after windows.h, so that nothing above them can come to depend on it. Other
-//	platforms take 8-bit text as Latin-1, and compare case with the C.UTF-8
-//	locale.
+//	platforms take 8-bit text as Latin-1, and compare case with an invariant
+//	UTF-8 locale.
 //
 #ifdef _WIN32
 
@@ -1105,8 +1105,9 @@ size_t utf16_to_ascii(const UTF16 *utf16str, size_t utf16len, UTF8 *asciistr, si
 //
 //	utf16_lower
 //
-//	A UTF16's lower case, as the C.UTF-8 locale has it, so that it doesn't
-//	depend on the user's locale. Without that locale, only ASCII has a case.
+//	A UTF16's lower case, as an invariant UTF-8 locale has it, so that it
+//	doesn't depend on the user's locale. Systems name that locale differently;
+//	without one, only ASCII has a case.
 //	Surrogates stay as they are.
 //
 static UTF16 utf16_lower(UTF16 ch)
@@ -1116,7 +1117,12 @@ static UTF16 utf16_lower(UTF16 ch)
 
 	if(!looked)
 	{
-		locale = newlocale(LC_CTYPE_MASK, "C.UTF-8", (locale_t)0);
+		static const char *const names[] = { "C.UTF-8", "C.utf8", "UTF-8", "en_US.UTF-8" };
+		size_t i;
+
+		for(i = 0; i < sizeof(names) / sizeof(names[0]) && locale == (locale_t)0; i++)
+			locale = newlocale(LC_CTYPE_MASK, names[i], (locale_t)0);
+
 		looked = true;
 	}
 
