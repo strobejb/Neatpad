@@ -43,12 +43,18 @@
     <file alias="neatpad-highlight-symbolic.svg">icons/neatpad-highlight-symbolic.svg</file>
     <file alias="neatpad-filter-symbolic.svg">icons/neatpad-filter-symbolic.svg</file>
     <file alias="neatpad-both-styles-symbolic.svg">icons/neatpad-both-styles-symbolic.svg</file>
-    <!-- GNOME's icons, by their names, for where the icon theme has none (macOS):
-         the theme's own come first, so GNOME keeps them -->
-    <file alias="help-about-symbolic.svg">icons/help-about-symbolic.svg</file>
-    <file alias="text-x-generic-symbolic.svg">icons/text-x-generic-symbolic.svg</file>
-    <file alias="folder-symbolic.svg">icons/folder-symbolic.svg</file>
-    <file alias="folder-open-symbolic.svg">icons/folder-open-symbolic.svg</file>
-    <file alias="sidebar-show-symbolic.svg">icons/sidebar-show-symbolic.svg</file>
+    <!-- GNOME's icons (icons/adwaita), by their names, for where the icon theme has
+         none (macOS): the theme's own come first, so GNOME keeps them -->
+    <file alias="help-about-symbolic.svg">icons/adwaita/help-about-symbolic.svg</file>
+    <file alias="text-x-generic-symbolic.svg">icons/adwaita/text-x-generic-symbolic.svg</file>
+    <file alias="folder-symbolic.svg">icons/adwaita/folder-symbolic.svg</file>
+    <file alias="folder-open-symbolic.svg">icons/adwaita/folder-open-symbolic.svg</file>
+    <file alias="sidebar-show-symbolic.svg">icons/adwaita/sidebar-show-symbolic.svg</file>
+    <file alias="document-edit-symbolic.svg">icons/adwaita/document-edit-symbolic.svg</file>
+    <file alias="edit-find-replace-symbolic.svg">icons/adwaita/edit-find-replace-symbolic.svg</file>
+    <file alias="format-text-bold-symbolic.svg">icons/adwaita/format-text-bold-symbolic.svg</file>
+    <file alias="format-text-italic-symbolic.svg">icons/adwaita/format-text-italic-symbolic.svg</file>
+    <file alias="weather-clear-symbolic.svg">icons/adwaita/weather-clear-symbolic.svg</file>
+    <file alias="weather-clear-night-symbolic.svg">icons/adwaita/weather-clear-night-symbolic.svg</file>
   </gresource>
 </gresources>

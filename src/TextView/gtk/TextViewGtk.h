@@ -151,7 +151,6 @@ class TextViewGtk : public TextViewHost
     void StopBlink();
 
     GtkWidget            *m_widget;
-    GdkCursor            *m_textCursor;
     PangoContext         *m_context;
     PangoFontDescription *m_font;
     PangoLayout          *m_measure; // for TextWidth

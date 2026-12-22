@@ -184,10 +184,6 @@ gboolean neatpad_text_view_get_palette_colour(NeatpadTextView *view, const char 
 // A cursor in place of the view's own, such as "crosshair", or NULL for its own
 void neatpad_text_view_set_cursor(NeatpadTextView *view, const char *name);
 
-// A named GTK cursor, with a bundled fallback for the cursors Neatpad uses.
-// The caller owns the returned cursor.
-GdkCursor *neatpad_cursor_new(const char *name);
-
 // The palette's key for what's painted at x, y in the widget: "keyword",
 // "line-number-text", "selection", "current-line"...
 const char *neatpad_text_view_palette_key_at(NeatpadTextView *view, double x, double y);

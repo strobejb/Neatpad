@@ -1,4 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
-  <!-- A plain text file, used when the platform icon theme has no MIME icon. -->
-  <path fill="#222222" fill-rule="evenodd" d="M3 1h6l4 4v10H3V1zm2 2v10h6V6H8V3H5zm4 .4V5h1.6L9 3.4zM6 8h4v1H6V8zm0 2h4v1H6v-1z"/>
-</svg>

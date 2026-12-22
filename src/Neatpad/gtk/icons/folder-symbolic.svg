@@ -1,4 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
-  <!-- A closed folder, used when the platform icon theme has none. -->
-  <path fill="#222222" d="M1 3a1 1 0 0 1 1-1h4l2 2h6a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V3zm2 1v1h10V6H3v6h10V6H7L5 4H3z"/>
-</svg>

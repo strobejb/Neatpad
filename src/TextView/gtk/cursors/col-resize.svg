@@ -1,5 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24" viewBox="0 0 32 24">
-  <!-- High-contrast horizontal-resize fallback for a GtkPaned handle. -->
-  <path d="M2 12l7-7v4h14V5l7 7-7 7v-4H9v4L2 12z" fill="#ffffff" stroke="#ffffff" stroke-width="4" stroke-linejoin="round"/>
-  <path d="M2 12l7-7v4h14V5l7 7-7 7v-4H9v4L2 12z" fill="#111111" stroke="#111111" stroke-width="1" stroke-linejoin="round"/>
-</svg>
