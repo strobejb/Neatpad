@@ -198,6 +198,10 @@ const char app_css[] = ".style-switcher { margin: 6px 0; }"
                                 ".neatpad-folder-header menubutton > button:checked,"
                                 ".neatpad-folder-header menubutton > button:focus-visible { opacity: 1; }"
                                 ".neatpad-folder listview { background: none; color: inherit; }"
+                                // rows, the highlight too, end short of the overlay scrollbar
+                                ".neatpad-folder .navigation-sidebar > row { margin-right: 12px; }"
+                                // icons centred on the text's capitals, not its descenders
+                                ".neatpad-folder listview image { margin-top: -1px; margin-bottom: 1px; }"
                                 // Find in Files' matches, in the tree's place
                                 ".neatpad-folder .neatpad-results list { background: none; color: inherit; }"
                                 ".neatpad-results .summary { padding: 6px 12px; }"
@@ -205,11 +209,11 @@ const char app_css[] = ".style-switcher { margin: 6px 0; }"
                                 ".neatpad-results .ignored-heading { margin-top: 12px; }"
                                 ".neatpad-results .ignored, .neatpad-goto .ignored { opacity: 0.6; }"
                                 // a row's menu button: there while the pointer is over it, or
-                                // it's the window's file (touch has no hover). It fills the
-                                // row's height without making it taller, and over it only it
-                                // is highlighted, not the row as well (menu-hover).
-                                ".neatpad-folder .row-menu { min-height: 0; min-width: 0; padding: 4px 6px;"
-                                "  margin: -4px -6px -4px 0; opacity: 0; }"
+                                // it's the window's file (touch has no hover). It's no taller
+                                // than the text, and over it only it is highlighted, not the
+                                // row as well (menu-hover).
+                                ".neatpad-folder .row-menu { min-height: 0; min-width: 0; padding: 1px 4px;"
+                                "  margin: 0 -4px 0 0; opacity: 0; }"
                                 ".neatpad-folder row:hover .row-menu, .neatpad-folder row:selected .row-menu {"
                                 "  opacity: 1; }"
                                 ".neatpad-folder listview > row.menu-hover:hover { background-color: transparent; }"

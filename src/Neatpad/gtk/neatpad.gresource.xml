@@ -45,16 +45,40 @@
     <file alias="neatpad-both-styles-symbolic.svg">icons/neatpad-both-styles-symbolic.svg</file>
     <!-- GNOME's icons (icons/adwaita), by their names, for where the icon theme has
          none (macOS): the theme's own come first, so GNOME keeps them -->
-    <file alias="help-about-symbolic.svg">icons/adwaita/help-about-symbolic.svg</file>
-    <file alias="text-x-generic-symbolic.svg">icons/adwaita/text-x-generic-symbolic.svg</file>
-    <file alias="folder-symbolic.svg">icons/adwaita/folder-symbolic.svg</file>
-    <file alias="folder-open-symbolic.svg">icons/adwaita/folder-open-symbolic.svg</file>
-    <file alias="sidebar-show-symbolic.svg">icons/adwaita/sidebar-show-symbolic.svg</file>
+    <file alias="color-select-symbolic.svg">icons/adwaita/color-select-symbolic.svg</file>
     <file alias="document-edit-symbolic.svg">icons/adwaita/document-edit-symbolic.svg</file>
+    <file alias="edit-clear-symbolic.svg">icons/adwaita/edit-clear-symbolic.svg</file>
     <file alias="edit-find-replace-symbolic.svg">icons/adwaita/edit-find-replace-symbolic.svg</file>
+    <file alias="edit-find-symbolic.svg">icons/adwaita/edit-find-symbolic.svg</file>
+    <file alias="emblem-system-symbolic.svg">icons/adwaita/emblem-system-symbolic.svg</file>
+    <file alias="folder-open-symbolic.svg">icons/adwaita/folder-open-symbolic.svg</file>
+    <file alias="folder-symbolic.svg">icons/adwaita/folder-symbolic.svg</file>
     <file alias="format-text-bold-symbolic.svg">icons/adwaita/format-text-bold-symbolic.svg</file>
     <file alias="format-text-italic-symbolic.svg">icons/adwaita/format-text-italic-symbolic.svg</file>
-    <file alias="weather-clear-symbolic.svg">icons/adwaita/weather-clear-symbolic.svg</file>
+    <file alias="go-down-symbolic.svg">icons/adwaita/go-down-symbolic.svg</file>
+    <file alias="go-next-symbolic.svg">icons/adwaita/go-next-symbolic.svg</file>
+    <file alias="go-previous-symbolic.svg">icons/adwaita/go-previous-symbolic.svg</file>
+    <file alias="go-up-symbolic.svg">icons/adwaita/go-up-symbolic.svg</file>
+    <file alias="help-about-symbolic.svg">icons/adwaita/help-about-symbolic.svg</file>
+    <file alias="list-add-symbolic.svg">icons/adwaita/list-add-symbolic.svg</file>
+    <file alias="list-remove-symbolic.svg">icons/adwaita/list-remove-symbolic.svg</file>
+    <file alias="object-select-symbolic.svg">icons/adwaita/object-select-symbolic.svg</file>
+    <file alias="open-menu-symbolic.svg">icons/adwaita/open-menu-symbolic.svg</file>
+    <file alias="pan-down-symbolic.svg">icons/adwaita/pan-down-symbolic.svg</file>
+    <file alias="pan-end-symbolic.svg">icons/adwaita/pan-end-symbolic.svg</file>
+    <file alias="pan-start-symbolic.svg">icons/adwaita/pan-start-symbolic.svg</file>
+    <file alias="pan-up-symbolic.svg">icons/adwaita/pan-up-symbolic.svg</file>
+    <file alias="sidebar-show-symbolic.svg">icons/adwaita/sidebar-show-symbolic.svg</file>
+    <file alias="system-search-symbolic.svg">icons/adwaita/system-search-symbolic.svg</file>
+    <file alias="text-x-generic-symbolic.svg">icons/adwaita/text-x-generic-symbolic.svg</file>
+    <file alias="value-decrease-symbolic.svg">icons/adwaita/value-decrease-symbolic.svg</file>
+    <file alias="value-increase-symbolic.svg">icons/adwaita/value-increase-symbolic.svg</file>
+    <file alias="view-more-symbolic.svg">icons/adwaita/view-more-symbolic.svg</file>
     <file alias="weather-clear-night-symbolic.svg">icons/adwaita/weather-clear-night-symbolic.svg</file>
+    <file alias="weather-clear-symbolic.svg">icons/adwaita/weather-clear-symbolic.svg</file>
+    <file alias="window-close-symbolic.svg">icons/adwaita/window-close-symbolic.svg</file>
+    <file alias="window-maximize-symbolic.svg">icons/adwaita/window-maximize-symbolic.svg</file>
+    <file alias="window-minimize-symbolic.svg">icons/adwaita/window-minimize-symbolic.svg</file>
+    <file alias="window-restore-symbolic.svg">icons/adwaita/window-restore-symbolic.svg</file>
   </gresource>
 </gresources>

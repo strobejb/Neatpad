@@ -135,6 +135,30 @@ if(GTK4_FOUND)
                     ${NEATPAD_GTK}/icons/adwaita/format-text-italic-symbolic.svg
                     ${NEATPAD_GTK}/icons/adwaita/weather-clear-symbolic.svg
                     ${NEATPAD_GTK}/icons/adwaita/weather-clear-night-symbolic.svg
+                    ${NEATPAD_GTK}/icons/adwaita/color-select-symbolic.svg
+                    ${NEATPAD_GTK}/icons/adwaita/edit-clear-symbolic.svg
+                    ${NEATPAD_GTK}/icons/adwaita/edit-find-symbolic.svg
+                    ${NEATPAD_GTK}/icons/adwaita/emblem-system-symbolic.svg
+                    ${NEATPAD_GTK}/icons/adwaita/go-down-symbolic.svg
+                    ${NEATPAD_GTK}/icons/adwaita/go-next-symbolic.svg
+                    ${NEATPAD_GTK}/icons/adwaita/go-previous-symbolic.svg
+                    ${NEATPAD_GTK}/icons/adwaita/go-up-symbolic.svg
+                    ${NEATPAD_GTK}/icons/adwaita/list-add-symbolic.svg
+                    ${NEATPAD_GTK}/icons/adwaita/list-remove-symbolic.svg
+                    ${NEATPAD_GTK}/icons/adwaita/object-select-symbolic.svg
+                    ${NEATPAD_GTK}/icons/adwaita/open-menu-symbolic.svg
+                    ${NEATPAD_GTK}/icons/adwaita/pan-down-symbolic.svg
+                    ${NEATPAD_GTK}/icons/adwaita/pan-end-symbolic.svg
+                    ${NEATPAD_GTK}/icons/adwaita/pan-start-symbolic.svg
+                    ${NEATPAD_GTK}/icons/adwaita/pan-up-symbolic.svg
+                    ${NEATPAD_GTK}/icons/adwaita/system-search-symbolic.svg
+                    ${NEATPAD_GTK}/icons/adwaita/value-decrease-symbolic.svg
+                    ${NEATPAD_GTK}/icons/adwaita/value-increase-symbolic.svg
+                    ${NEATPAD_GTK}/icons/adwaita/view-more-symbolic.svg
+                    ${NEATPAD_GTK}/icons/adwaita/window-close-symbolic.svg
+                    ${NEATPAD_GTK}/icons/adwaita/window-maximize-symbolic.svg
+                    ${NEATPAD_GTK}/icons/adwaita/window-minimize-symbolic.svg
+                    ${NEATPAD_GTK}/icons/adwaita/window-restore-symbolic.svg
                     ${NEATPAD_GTK}/shortcuts-dialog.ui
                     ${NEATPAD_GTK}/macos.css
                     ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/c.syntax

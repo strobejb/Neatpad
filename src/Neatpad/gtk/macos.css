@@ -14,9 +14,12 @@ window.neatpad-window headerbar button, dialog.preferences headerbar button {
 .neatpad-folder .navigation-sidebar { padding-top: 2px; padding-bottom: 2px; }
 
 .neatpad-folder .navigation-sidebar > row {
-  min-height: 28px; padding: 0 4px; margin: 0 3px 1px; border-radius: 6px; }
+  min-height: 28px; padding: 0 4px; margin: 0 12px 1px 3px; border-radius: 6px; }
 
 .neatpad-folder .navigation-sidebar image { -gtk-icon-size: 16px; }
+
+/* menus' items, as a macOS menu's */
+popover.menu modelbutton { min-height: 24px; }
 
 /* the status bar */
 .neatpad-status { padding: 6px 12px; border-spacing: 14px; }
