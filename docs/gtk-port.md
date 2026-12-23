@@ -563,7 +563,12 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
     the arrow (GTK 4.24). `src/Neatpad/gtk/macos.m`, the only Objective-C, posts one, as GDK does for a window
     that appears under the pointer, once the mouse button is up. It's a GTK bug, worth reporting; then this can
     go. CMake builds it, and links AppKit, only on Apple.
-  - Not yet: a `.app` bundle, its icon and signing; the GTK Inspector freezes there.
+  - CMake builds `Neatpad.app` there (`src/Neatpad/gtk/macos/Info.plist.in`), with its icon, `Neatpad.icns`,
+    made from the GNOME one by `scripts/make-icns.py` and kept in the repository, as it needs librsvg;
+    `cmake --install build --prefix /Applications` puts it there. The app's icon is in its resources too, for
+    the About dialog where no icon theme has it. The bundle uses Homebrew's libraries where they are, so it
+    runs where they're installed; one to give away would carry them (and be signed).
+  - Not yet: the GTK Inspector freezes there.
 - **Next:** Perhaps a COPR spec for Fedora, from the same install rules. Smaller
   gaps, as wanted: input-method preedit.
 

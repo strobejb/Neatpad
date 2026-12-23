@@ -160,7 +160,7 @@ if(GTK4_FOUND)
                     ${NEATPAD_GTK}/icons/adwaita/window-maximize-symbolic.svg
                     ${NEATPAD_GTK}/icons/adwaita/window-minimize-symbolic.svg
                     ${NEATPAD_GTK}/icons/adwaita/window-restore-symbolic.svg
-                    ${NEATPAD_GTK}/shortcuts-dialog.ui
+                    ${NEATPAD_GTK}/icons/neatpad-gnome.svg ${NEATPAD_GTK}/shortcuts-dialog.ui
                     ${NEATPAD_GTK}/macos.css
                     ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/c.syntax
                     ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/log.syntax
@@ -202,24 +202,35 @@ if(GTK4_FOUND)
         target_link_libraries(neatpad PRIVATE TextViewGtk FileSearch PkgConfig::ADWAITA)
         target_compile_definitions(neatpad PRIVATE NEATPAD_VERSION="${PROJECT_VERSION}")
 
-        # what it needs of AppKit on macOS
+        # what it needs of AppKit on macOS, and Neatpad.app round it, with its
+        # icon (scripts/make-icns.py makes it from the GNOME one):
+        #	cmake --install build --prefix /Applications
         if(APPLE)
             enable_language(OBJC)
-            target_sources(neatpad PRIVATE src/Neatpad/gtk/macos.m)
+            target_sources(neatpad PRIVATE src/Neatpad/gtk/macos.m src/Neatpad/gtk/macos/Neatpad.icns)
             target_link_libraries(neatpad PRIVATE "-framework AppKit")
+            set_source_files_properties(src/Neatpad/gtk/macos/Neatpad.icns PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+            set_target_properties(neatpad PROPERTIES
+                                  MACOSX_BUNDLE TRUE
+                                  OUTPUT_NAME Neatpad
+                                  MACOSX_BUNDLE_INFO_PLIST ${NEATPAD_GTK}/macos/Info.plist.in)
         endif()
 
         # Installed as a desktop app, named for its ID as GNOME matches windows by it:
         #	cmake --install build --prefix ~/.local
         include(GNUInstallDirs)
-        install(TARGETS neatpad RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
-        install(FILES ${NEATPAD_GTK}/net.catch22.Neatpad.desktop
-                DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
-        install(FILES ${NEATPAD_GTK}/net.catch22.Neatpad.metainfo.xml
-                DESTINATION ${CMAKE_INSTALL_DATADIR}/metainfo)
-        install(FILES ${NEATPAD_GTK}/icons/neatpad-gnome.svg
-                DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps
-                RENAME net.catch22.Neatpad.svg)
+        install(TARGETS neatpad RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} BUNDLE DESTINATION .)
+
+        # its desktop entry, AppStream data and icon, for the desktops that read them
+        if(NOT APPLE)
+            install(FILES ${NEATPAD_GTK}/net.catch22.Neatpad.desktop
+                    DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+            install(FILES ${NEATPAD_GTK}/net.catch22.Neatpad.metainfo.xml
+                    DESTINATION ${CMAKE_INSTALL_DATADIR}/metainfo)
+            install(FILES ${NEATPAD_GTK}/icons/neatpad-gnome.svg
+                    DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps
+                    RENAME net.catch22.Neatpad.svg)
+        endif()
     endif()
 endif()
 
