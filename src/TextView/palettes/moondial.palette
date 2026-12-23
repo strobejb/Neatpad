@@ -1,18 +1,17 @@
-# Midnight: deep navy and indigo, from the roomtunes palette of the same name.
+# Moondial: a deep blue-violet, with indigo selections and a green match.
 # Dark only: Neatpad uses it for the light style too. Its syntax colours are
-# Adwaita's.
+# Adwaita's, but for punctuation, comments and strings.
 [palette]
-name=Midnight
+name=Moondial
 
 [dark]
-text=#E4E2F7
-background=#212044
+text=#d3daff
+background=#1a1823
 caret=#A3A3F5
 selection-text=#E4E2F7
 selection=#424275
 inactive-selection-text=#E4E2F7
 inactive-selection=#353461
-margin=background
 line-number-text=#66659E
 long-line-text=#E4E2F7
 long-line=#292852
@@ -23,3 +22,10 @@ match=#8FD6A8
 changed-text=#F07A9A
 changed-line=#A3A3F5
 changed-line-background=#292852
+sidebar=#1d1d2f
+window=#23253b
+
+[dark-syntax]
+punctuation=#9687df bold
+comment=#6a89a5
+string=#67d086

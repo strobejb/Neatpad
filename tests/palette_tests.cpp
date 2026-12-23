@@ -125,10 +125,10 @@ void palette_ends_colours_naming_each_other()
 void palette_reads_the_palettes_neatpad_has()
 {
 #ifdef NEATPAD_PALETTE_DIR
-    std::string texts[6];
-    const char *names[] = { "adwaita", "classic", "solarized", "github", "catch22", "midnight" };
+    std::string texts[7];
+    const char *names[] = { "adwaita", "classic", "solarized", "github", "catch22", "moondial", "turbocxx" };
 
-    for (int i = 0; i < 6; i++)
+    for (int i = 0; i < 7; i++)
     {
         std::ifstream     file(std::string(NEATPAD_PALETTE_DIR) + "/" + names[i] + ".palette", std::ios::binary);
         std::stringstream text;
@@ -178,16 +178,25 @@ void palette_reads_the_palettes_neatpad_has()
     CHECK(classic.colours[TXC_BACKGROUND] == TV_RGB(0xff, 0xff, 0xff));
     CHECK(classic.syntax[(int)SyntaxKind::Comment].colour == TV_RGB(0, 0x80, 0));
 
-    // Catch22 and Midnight are dark only, for both styles, with Adwaita's syntax colours
+    // Catch22, Moondial and Turbocxx are dark only, for both styles, with Adwaita's dark syntax
+    // colours where they don't give their own
     TextPalette catch22  = resolve({ texts[0], texts[4] });
-    TextPalette midnight = resolve({ texts[0], texts[5] });
+    TextPalette moondial = resolve({ texts[0], texts[5] });
+    TextPalette turbocxx = resolve({ texts[0], texts[6] });
 
     CHECK(PaletteName(texts[4]) == "Catch22");
     CHECK(catch22.colours[TXC_BACKGROUND] == TV_RGB(0x2c, 0x26, 0x32));
     CHECK(catch22.syntax[(int)SyntaxKind::String].colour == TV_RGB(0x8f, 0xf0, 0xa4));
-    CHECK(PaletteName(texts[5]) == "Midnight");
-    CHECK(midnight.colours[TXC_BACKGROUND] == TV_RGB(0x21, 0x20, 0x44));
-    CHECK(midnight.syntax[(int)SyntaxKind::Keyword].bold);
+    CHECK(PaletteName(texts[5]) == "Moondial");
+    CHECK(moondial.colours[TXC_BACKGROUND] == TV_RGB(0x1a, 0x18, 0x23));
+    CHECK(moondial.syntax[(int)SyntaxKind::Punctuation].colour == TV_RGB(0x96, 0x87, 0xdf));
+    CHECK(moondial.syntax[(int)SyntaxKind::Punctuation].bold);
+    CHECK(moondial.syntax[(int)SyntaxKind::Keyword].bold);
+    CHECK(PaletteName(texts[6]) == "Turbocxx");
+    CHECK(turbocxx.colours[TXC_BACKGROUND] == TV_RGB(0x21, 0x20, 0x44));
+    CHECK(turbocxx.colours[TXC_FOREGROUND] == TV_RGB(0xf8, 0xff, 0x9b));
+    CHECK(turbocxx.syntax[(int)SyntaxKind::Keyword].colour == TV_RGB(0xff, 0xff, 0xff));
+    CHECK(turbocxx.syntax[(int)SyntaxKind::Number].colour == TV_RGB(0x00, 0xd5, 0xff));
 #endif
 }
 

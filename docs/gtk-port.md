@@ -338,8 +338,8 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
     options menu (`TEXTVIEWFIND.wholeword`).
   - **Done:** palettes, in place of Win32's colour for each display item: Preferences picks one, as Text Editor
     picks a style scheme. Adwaita (following the style and the accent colour), Classic (Win32 Neatpad's colours),
-    GitHub, Solarized, Catch22 (a warm plum after LaserWave) and Midnight (navy and indigo), the last two dark
-    only, are built in, and `.palette` files in `~/.config/catch22/neatpad/palettes` add more. Every
+    GitHub, Solarized, Catch22 (a warm plum after LaserWave), Moondial (a deep blue-violet) and Turbocxx
+    (indigo with pale yellow text), the last three dark only, are built in, and `.palette` files in `~/.config/catch22/neatpad/palettes` add more. Every
     palette, Adwaita's too, is a `.palette` file in `src/TextView/palettes`, whose `README.md` is the format:
     shared colours, then `[light]` and `[dark]` ones, and syntax styles likewise. A colour can be the accent, or
     another colour's key, at a percentage over the background. The engine reads them (`TextPalette.cpp`), so

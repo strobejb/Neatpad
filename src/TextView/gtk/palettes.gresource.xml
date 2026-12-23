@@ -8,6 +8,7 @@
     <file>solarized.palette</file>
     <file>github.palette</file>
     <file>catch22.palette</file>
-    <file>midnight.palette</file>
+    <file>moondial.palette</file>
+    <file>turbocxx.palette</file>
   </gresource>
 </gresources>
