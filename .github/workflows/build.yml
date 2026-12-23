@@ -57,3 +57,28 @@ jobs:
 
       - name: Test
         run: xvfb-run -a ctest --test-dir build/cmake --output-on-failure
+
+  macos:
+    # The GTK app on macOS, with Homebrew's GTK 4 and libadwaita, built as
+    # Neatpad.app: this is what builds macos.m and the macOS code in the GTK
+    # app. Only the core tests run: the GTK tests need a desktop session.
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install GTK
+        run: brew install gtk4 libadwaita ninja pkgconf
+
+      - name: Build
+        run: |
+          cmake -S . -B build/cmake -G Ninja -DCMAKE_BUILD_TYPE=$CONFIGURATION
+          cmake --build build/cmake
+
+      - name: Check the bundle
+        run: |
+          test -x build/cmake/Neatpad.app/Contents/MacOS/Neatpad
+          test -f build/cmake/Neatpad.app/Contents/Resources/Neatpad.icns
+          plutil -lint build/cmake/Neatpad.app/Contents/Info.plist
+
+      - name: Test
+        run: ctest --test-dir build/cmake --output-on-failure -E GtkTests
