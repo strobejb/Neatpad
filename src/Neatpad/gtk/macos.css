@@ -16,7 +16,9 @@ window.neatpad-window headerbar button, dialog.preferences headerbar button {
 .neatpad-folder .navigation-sidebar > row {
   min-height: 28px; padding: 0 4px; margin: 0 12px 1px 3px; border-radius: 6px; }
 
-.neatpad-folder .navigation-sidebar image { -gtk-icon-size: 16px; }
+.neatpad-folder .navigation-sidebar image { -gtk-icon-size: 14px; }
+
+.neatpad-folder .navigation-sidebar expander { -gtk-icon-size: 14px; min-width: 14px; min-height: 14px; }
 
 /* menus' items, as a macOS menu's */
 popover.menu modelbutton { min-height: 24px; }
