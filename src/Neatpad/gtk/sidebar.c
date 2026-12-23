@@ -20,8 +20,8 @@
     "," G_FILE_ATTRIBUTE_STANDARD_SYMBOLIC_ICON "," G_FILE_ATTRIBUTE_STANDARD_TYPE                                     \
     "," G_FILE_ATTRIBUTE_STANDARD_IS_HIDDEN "," G_FILE_ATTRIBUTE_STANDARD_IS_BACKUP
 
-// A click that opened a folder is also a double click's first half: the
-// double click's activation is ignored for this long after it, in microseconds
+// How long after a click on a row the list's activation can be that click's,
+// or its double click's: in microseconds
 #define CLICK_TIME 600000
 
 struct Sidebar
@@ -37,7 +37,9 @@ struct Sidebar
     GSimpleActionGroup *actions;
     GFile              *folder;
     GFile              *current; // the window's file
-    gint64              clicked;  // when a row was last clicked
+    gint64              clicked;  // when a row was last clicked,
+    GtkTreeListRow     *clicked_row; // which (not a reference: only compared)
+    int                 presses;     // and how many presses of a click had been dealt with
     guint               reselect; // an idle source, to highlight the window's file
     GtkWidget          *menu;     // a row's context menu
     GMenuModel         *file_menu;
@@ -276,6 +278,24 @@ static void activate_row(Sidebar *sidebar, GtkTreeListRow *row, gboolean new_win
     g_object_unref(info);
 }
 
+// Whether a click's press, the first (1) or a double click's second (2), is
+// news: the row's own gesture and the list's activation both see a double
+// click's second press, in either order, and only the first to see it acts
+static gboolean is_new_press(Sidebar *sidebar, GtkTreeListRow *row, int presses)
+{
+    gint64 now = g_get_monotonic_time();
+
+    // a first press is always a new click
+    if (presses > 1 && now - sidebar->clicked < CLICK_TIME && row == sidebar->clicked_row
+        && presses <= sidebar->presses)
+        return FALSE;
+
+    sidebar->clicked     = now;
+    sidebar->clicked_row = row;
+    sidebar->presses     = presses;
+    return TRUE;
+}
+
 static void on_row_clicked(GtkGestureClick *gesture, int presses, double x, double y, gpointer data)
 {
     GtkListItem    *item    = data;
@@ -286,22 +306,30 @@ static void on_row_clicked(GtkGestureClick *gesture, int presses, double x, doub
     (void)x;
     (void)y;
 
-    if (presses != 1 || !row)
+    if (!row)
         return;
 
-    sidebar->clicked = g_get_monotonic_time();
-    activate_row(sidebar, row, (state & GDK_CONTROL_MASK) != 0);
+    // each click on a folder opens or closes it, a double click's second too;
+    // a file opens on the first only
+    if (presses != 1 && !(gtk_tree_list_row_is_expandable(row) && !(state & GDK_CONTROL_MASK)))
+        return;
+
+    if (is_new_press(sidebar, row, presses))
+        activate_row(sidebar, row, (state & GDK_CONTROL_MASK) != 0);
 }
 
-// Enter, or a double click: a double click has been dealt with as its first click
+// Enter, or a double click. On a folder, a double click's second press opens
+// or closes it again, unless the row's gesture has; on a file, the first
+// press has opened it.
 static void on_activate(GtkListView *list, guint position, gpointer data)
 {
     Sidebar        *sidebar = data;
     GtkTreeListRow *row     = g_list_model_get_item(G_LIST_MODEL(sidebar->selection), position);
+    gboolean        clicked = g_get_monotonic_time() - sidebar->clicked < CLICK_TIME && row == sidebar->clicked_row;
 
     (void)list;
 
-    if (g_get_monotonic_time() - sidebar->clicked > CLICK_TIME)
+    if (!clicked || (gtk_tree_list_row_is_expandable(row) && is_new_press(sidebar, row, 2)))
         activate_row(sidebar, row, FALSE);
 
     g_object_unref(row);
