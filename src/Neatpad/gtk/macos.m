@@ -58,3 +58,33 @@ gboolean macos_pointer_entered(GdkSurface *surface)
     [NSApp postEvent:event atStart:NO];
     return TRUE;
 }
+
+//
+//	A colour from anywhere on the screen: AppKit's colour sampler, with its
+//	loupe (macOS 10.15 on). picked has the colour in sRGB, or ok FALSE if it
+//	was cancelled or there's no sampler.
+//
+typedef void (*MacosColourPicked)(gboolean ok, double red, double green, double blue);
+
+void macos_pick_colour(MacosColourPicked picked)
+{
+    if (@available(macOS 10.15, *))
+    {
+        NSColorSampler *sampler = [[NSColorSampler alloc] init];
+
+        [sampler showSamplerWithSelectionHandler:^(NSColor *colour) {
+            NSColor *rgb = [colour colorUsingColorSpace:[NSColorSpace sRGBColorSpace]];
+
+            if (rgb)
+                picked(TRUE, [rgb redComponent], [rgb greenComponent], [rgb blueComponent]);
+            else
+                picked(FALSE, 0, 0, 0);
+
+            [sampler release];
+        }];
+    }
+    else
+    {
+        picked(FALSE, 0, 0, 0);
+    }
+}

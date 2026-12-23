@@ -29,6 +29,15 @@
 
 #include "editor.h"
 
+#ifdef GDK_WINDOWING_MACOS
+#include <gdk/macos/gdkmacos.h>
+
+// macos.m: AppKit's colour sampler, which calls picked with the colour, or
+// with ok FALSE if it was cancelled
+typedef void (*MacosColourPicked)(gboolean ok, double red, double green, double blue);
+void macos_pick_colour(MacosColourPicked picked);
+#endif
+
 enum
 {
     STYLE_BOTH,
@@ -109,7 +118,8 @@ struct PaletteEditor
     GtkWidget *bold;
     GtkWidget *italic;
     GtkWidget *colour;
-    GtkWidget *pick;
+    GtkWidget *pick;   // an element, from the text
+    GtkWidget *sample; // a colour, from anywhere on the screen
     GtkWidget *plane;
     GtkWidget *hue_bar;
     GtkWidget *contrast;
@@ -415,9 +425,21 @@ static void show_selected(PaletteEditor *pe)
     gboolean     italic  = FALSE;
     gboolean     has     = colour_of(pe, entry->key, &colour, &bold, &italic);
     char        *value   = has ? value_shown(pe, entry, &colour) : g_strdup("");
+    gboolean     own     = g_key_file_has_key(pe->file, section, entry->key, 0);
 
     pe->updating = TRUE;
-    gtk_switch_set_active(GTK_SWITCH(pe->override), g_key_file_has_key(pe->file, section, entry->key, 0));
+    gtk_switch_set_active(GTK_SWITCH(pe->override), own);
+
+    // what isn't overridden is shown, as beneath, but can't be changed till
+    // it is; the crosshair still picks what to edit
+    gtk_widget_set_sensitive(pe->colour, own);
+    gtk_widget_set_sensitive(pe->sample, own);
+    gtk_widget_set_sensitive(pe->bold, own);
+    gtk_widget_set_sensitive(pe->italic, own);
+    gtk_widget_set_sensitive(pe->plane, own);
+    gtk_widget_set_sensitive(pe->hue_bar, own);
+    gtk_widget_set_opacity(pe->plane, own ? 1 : 0.4);
+    gtk_widget_set_opacity(pe->hue_bar, own ? 1 : 0.4);
     if (!pe->typing)
         gtk_editable_set_text(GTK_EDITABLE(pe->colour), value);
 
@@ -1032,6 +1054,105 @@ static void on_revert(GtkButton *button, gpointer data)
     preview(pe);
 }
 
+//
+//	Another palette to edit, from the list under the name's arrow. The text
+//	shows it as it's edited; what Preferences chose stays till it's saved.
+//	Unsaved changes are asked about first.
+//
+static void on_discard_response(AdwAlertDialog *dialog, const char *response, gpointer data)
+{
+    PaletteEditor *pe = data;
+
+    if (g_str_equal(response, "discard") && pe->editor->palette_editor == pe)
+    {
+        open_palette(pe, g_object_get_data(G_OBJECT(dialog), "id"));
+        preview(pe);
+    }
+}
+
+static void on_palette_chosen(GtkListBox *list, GtkListBoxRow *row, gpointer data)
+{
+    PaletteEditor *pe = data;
+    const char    *id = g_object_get_data(G_OBJECT(row), "id");
+    AdwDialog     *dialog;
+    char          *body;
+
+    gtk_popover_popdown(GTK_POPOVER(gtk_widget_get_ancestor(GTK_WIDGET(list), GTK_TYPE_POPOVER)));
+
+    if (g_strcmp0(id, pe->id) == 0)
+        return;
+
+    if (!pe->modified)
+    {
+        open_palette(pe, id);
+        preview(pe);
+        return;
+    }
+
+    body   = g_strdup_printf("The changes to \xe2\x80\x9c%s\xe2\x80\x9d haven\xe2\x80\x99t been saved.", pe->saved_name);
+    dialog = adw_alert_dialog_new("Discard Changes?", body);
+    adw_alert_dialog_add_responses(ADW_ALERT_DIALOG(dialog), "cancel", "_Cancel", "discard", "_Discard", NULL);
+    adw_alert_dialog_set_response_appearance(ADW_ALERT_DIALOG(dialog), "discard", ADW_RESPONSE_DESTRUCTIVE);
+    adw_alert_dialog_set_close_response(ADW_ALERT_DIALOG(dialog), "cancel");
+    g_object_set_data_full(G_OBJECT(dialog), "id", g_strdup(id), g_free);
+    g_signal_connect(dialog, "response", G_CALLBACK(on_discard_response), pe);
+    adw_dialog_present(dialog, GTK_WIDGET(pe->editor->window));
+    g_free(body);
+}
+
+// The palettes, as Preferences lists them, the one edited checked: listed
+// afresh each time, as saving adds them
+static void fill_palettes(GtkWidget *popover, gpointer data)
+{
+    PaletteEditor *pe       = data;
+    GtkListBox    *list     = g_object_get_data(G_OBJECT(popover), "list");
+    GPtrArray     *palettes = palette_list();
+
+    gtk_list_box_remove_all(list);
+
+    for (guint i = 0; i < palettes->len; i++)
+    {
+        PaletteInfo *info  = palettes->pdata[i];
+        GtkWidget   *row   = gtk_list_box_row_new();
+        GtkWidget   *box   = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
+        GtkWidget   *label = gtk_label_new(info->name);
+        GtkWidget   *check = gtk_image_new_from_icon_name("object-select-symbolic");
+
+        gtk_label_set_xalign(GTK_LABEL(label), 0);
+        gtk_widget_set_hexpand(label, TRUE);
+        gtk_widget_set_opacity(check, g_strcmp0(info->id, pe->id) == 0 ? 1 : 0);
+        gtk_box_append(GTK_BOX(box), label);
+        gtk_box_append(GTK_BOX(box), check);
+        gtk_list_box_row_set_child(GTK_LIST_BOX_ROW(row), box);
+        g_object_set_data_full(G_OBJECT(row), "id", g_strdup(info->id), g_free);
+        gtk_list_box_append(list, row);
+    }
+
+    g_ptr_array_unref(palettes);
+}
+
+static GtkWidget *palette_menu(PaletteEditor *pe)
+{
+    GtkWidget *button  = gtk_menu_button_new();
+    GtkWidget *popover = gtk_popover_new();
+    GtkWidget *scroll  = gtk_scrolled_window_new();
+    GtkWidget *list    = gtk_list_box_new();
+
+    gtk_widget_add_css_class(list, "navigation-sidebar");
+    g_signal_connect(list, "row-activated", G_CALLBACK(on_palette_chosen), pe);
+    gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(scroll), list);
+    gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scroll), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+    gtk_scrolled_window_set_propagate_natural_height(GTK_SCROLLED_WINDOW(scroll), TRUE);
+    gtk_scrolled_window_set_max_content_height(GTK_SCROLLED_WINDOW(scroll), 320);
+    gtk_widget_set_size_request(scroll, 200, -1);
+    gtk_popover_set_child(GTK_POPOVER(popover), scroll);
+    g_object_set_data(G_OBJECT(popover), "list", list);
+    g_signal_connect(popover, "show", G_CALLBACK(fill_palettes), pe);
+    gtk_menu_button_set_popover(GTK_MENU_BUTTON(button), popover);
+    gtk_widget_set_tooltip_text(button, "Edit Another Palette");
+    return button;
+}
+
 // The user's file goes, and the built-in palette is back
 static void on_restore(GtkButton *button, gpointer data)
 {
@@ -1076,11 +1197,185 @@ static gboolean on_escape(GtkWidget *widget, GVariant *args, gpointer data)
     return TRUE;
 }
 
+//
+//	A colour from anywhere on the screen, with the desktop's own picker: an
+//	app can't read the screen's pixels itself on Wayland. GNOME's comes
+//	through the desktop portal, macOS's is AppKit's colour sampler (macos.m).
+//	The editor may close while it's picking, so the colour goes to the one
+//	still waiting for it, if it's there.
+//
+static PaletteEditor *sampling;
+
+static void picked_colour(double red, double green, double blue)
+{
+    GdkRGBA colour = {(float)red, (float)green, (float)blue, 1};
+    char   *hex;
+
+    if (!sampling)
+        return;
+
+    hex = hex_of(&colour);
+    set_value(sampling, hex);
+    g_free(hex);
+    sampling = 0;
+}
+
+#ifdef GDK_WINDOWING_MACOS
+static void on_macos_picked(gboolean ok, double red, double green, double blue)
+{
+    if (ok)
+        picked_colour(red, green, blue);
+
+    sampling = 0;
+}
+#endif
+
+static guint portal_response;
+
+// The portal's answer: 0 is a colour, (ddd) in sRGB
+static void on_portal_response(GDBusConnection *bus, const char *sender, const char *path, const char *interface,
+                               const char *signal, GVariant *parameters, gpointer data)
+{
+    guint32   response;
+    GVariant *results;
+    double    red;
+    double    green;
+    double    blue;
+
+    (void)sender;
+    (void)path;
+    (void)interface;
+    (void)signal;
+    (void)data;
+
+    g_dbus_connection_signal_unsubscribe(bus, portal_response);
+    portal_response = 0;
+    g_variant_get(parameters, "(u@a{sv})", &response, &results);
+
+    if (response == 0 && g_variant_lookup(results, "color", "(ddd)", &red, &green, &blue))
+        picked_colour(red, green, blue);
+
+    sampling = 0;
+    g_variant_unref(results);
+}
+
+static void on_pick_called(GObject *bus, GAsyncResult *result, gpointer data)
+{
+    GError   *error = 0;
+    GVariant *reply = g_dbus_connection_call_finish(G_DBUS_CONNECTION(bus), result, &error);
+
+    (void)data;
+
+    if (reply)
+    {
+        g_variant_unref(reply);
+        return;
+    }
+
+    if (sampling)
+        gtk_label_set_text(GTK_LABEL(sampling->contrast), error->message);
+
+    g_dbus_connection_signal_unsubscribe(G_DBUS_CONNECTION(bus), portal_response);
+    portal_response = 0;
+    sampling        = 0;
+    g_error_free(error);
+}
+
+// The portal answers by a request object whose path it names from our bus
+// name and a token, so the answer is listened for before it's asked
+static void pick_from_portal(GDBusConnection *bus)
+{
+    char           *token  = g_strdup_printf("neatpad%u", g_random_int());
+    char           *sender = g_strdup(g_dbus_connection_get_unique_name(bus) + 1);
+    char           *path;
+    GVariantBuilder options;
+
+    g_strdelimit(sender, ".", '_');
+    path = g_strdup_printf("/org/freedesktop/portal/desktop/request/%s/%s", sender, token);
+
+    if (portal_response)
+        g_dbus_connection_signal_unsubscribe(bus, portal_response);
+
+    portal_response = g_dbus_connection_signal_subscribe(bus, "org.freedesktop.portal.Desktop",
+                                                         "org.freedesktop.portal.Request", "Response", path, 0,
+                                                         G_DBUS_SIGNAL_FLAGS_NONE, on_portal_response, 0, 0);
+    g_variant_builder_init(&options, G_VARIANT_TYPE_VARDICT);
+    g_variant_builder_add(&options, "{sv}", "handle_token", g_variant_new_string(token));
+    g_dbus_connection_call(bus, "org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop",
+                           "org.freedesktop.portal.Screenshot", "PickColor", g_variant_new("(sa{sv})", "", &options),
+                           G_VARIANT_TYPE("(o)"), G_DBUS_CALL_FLAGS_NONE, -1, 0, on_pick_called, 0);
+    g_free(path);
+    g_free(sender);
+    g_free(token);
+}
+
+static void on_sample(GtkButton *button, gpointer data)
+{
+    GDBusConnection *bus = g_application_get_dbus_connection(g_application_get_default());
+
+    (void)button;
+
+    sampling = data;
+
+#ifdef GDK_WINDOWING_MACOS
+    if (GDK_IS_MACOS_DISPLAY(gdk_display_get_default()))
+    {
+        macos_pick_colour(on_macos_picked);
+        return;
+    }
+#endif
+
+    if (bus)
+        pick_from_portal(bus);
+}
+
+// The portal's picker is version 2 of its Screenshot interface: the button
+// shows once it's known to be there
+static void on_portal_version(GObject *bus, GAsyncResult *result, gpointer data)
+{
+    GtkWidget *button = data;
+    GVariant  *reply  = g_dbus_connection_call_finish(G_DBUS_CONNECTION(bus), result, 0);
+    GVariant  *version;
+
+    if (reply)
+    {
+        g_variant_get(reply, "(v)", &version);
+        gtk_widget_set_visible(button, g_variant_get_uint32(version) >= 2);
+        g_variant_unref(version);
+        g_variant_unref(reply);
+    }
+
+    g_object_unref(button);
+}
+
+static void show_sample_button(GtkWidget *button)
+{
+    GDBusConnection *bus = g_application_get_dbus_connection(g_application_get_default());
+
+#ifdef GDK_WINDOWING_MACOS
+    if (GDK_IS_MACOS_DISPLAY(gdk_display_get_default()))
+    {
+        gtk_widget_set_visible(button, TRUE);
+        return;
+    }
+#endif
+
+    if (bus)
+        g_dbus_connection_call(bus, "org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop",
+                               "org.freedesktop.DBus.Properties", "Get",
+                               g_variant_new("(ss)", "org.freedesktop.portal.Screenshot", "version"),
+                               G_VARIANT_TYPE("(v)"), G_DBUS_CALL_FLAGS_NONE, 2000, 0, on_portal_version,
+                               g_object_ref(button));
+}
+
 static void on_destroy(GtkWidget *panel, gpointer data)
 {
     PaletteEditor *pe = data;
 
     (void)panel;
+
+    if (sampling == pe)
+        sampling = 0;
 
     if (pe->editor->palette_editor == pe)
         pe->editor->palette_editor = 0;
@@ -1188,41 +1483,42 @@ static GtkWidget *panel_new(PaletteEditor *pe)
 {
     GtkWidget          *panel    = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
     GtkWidget          *top      = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
+    GtkWidget          *naming   = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
     GtkWidget          *styles   = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
     GtkWidget          *close    = gtk_button_new_from_icon_name("window-close-symbolic");
     GtkWidget          *scroll   = gtk_scrolled_window_new();
-    GtkWidget          *options  = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
-    GtkWidget          *override = gtk_label_new("Override");
     GtkWidget          *fonts    = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
     GtkWidget          *value    = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
     GtkWidget          *buttons  = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
-    GtkWidget          *spacer   = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
     GtkWidget          *split    = gtk_paned_new(GTK_ORIENTATION_VERTICAL);
     GtkWidget          *controls = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
     GtkEventController *keys     = gtk_shortcut_controller_new();
 
+    // its padding is CSS's (app_css), so the hairlines above and below it
+    // reach its edges, as the text's do
     gtk_widget_add_css_class(panel, "palette-editor");
-    gtk_widget_set_size_request(panel, 320, -1);
-    gtk_widget_set_margin_start(panel, 12);
-    gtk_widget_set_margin_end(panel, 12);
-    gtk_widget_set_margin_top(panel, 12);
-    gtk_widget_set_margin_bottom(panel, 12);
+    gtk_widget_set_size_request(panel, 344, -1);
 
-    // the name, what's edited, and close
+    // the name, picking an element from the text, and what's edited
+    pe->pick = gtk_toggle_button_new();
+    gtk_button_set_icon_name(GTK_BUTTON(pe->pick), "find-location-symbolic");
+    gtk_widget_set_tooltip_text(pe->pick, "Pick an Element from the Text");
+    g_signal_connect(pe->pick, "toggled", G_CALLBACK(on_pick_toggled), pe);
     pe->name = gtk_entry_new();
     gtk_widget_set_hexpand(pe->name, TRUE);
-    gtk_widget_set_tooltip_text(pe->name, "Palette Name");
+    gtk_widget_set_hexpand(naming, TRUE);
+    gtk_widget_add_css_class(naming, "linked");
+    gtk_widget_set_tooltip_text(pe->name, "Palette Name: saved under a new name, it's a new palette");
     g_signal_connect(pe->name, "changed", G_CALLBACK(on_name_changed), pe);
     gtk_widget_add_css_class(styles, "linked");
     gtk_box_append(GTK_BOX(styles), style_button(pe, STYLE_BOTH, "neatpad-both-styles-symbolic", "Both Styles"));
     gtk_box_append(GTK_BOX(styles), style_button(pe, STYLE_LIGHT, "weather-clear-symbolic", "Light Style"));
     gtk_box_append(GTK_BOX(styles), style_button(pe, STYLE_DARK, "weather-clear-night-symbolic", "Dark Style"));
-    gtk_widget_add_css_class(close, "flat");
-    gtk_widget_set_tooltip_text(close, "Close");
-    g_signal_connect(close, "clicked", G_CALLBACK(on_close), pe);
-    gtk_box_append(GTK_BOX(top), pe->name);
+    gtk_box_append(GTK_BOX(naming), pe->name);
+    gtk_box_append(GTK_BOX(naming), palette_menu(pe));
+    gtk_box_append(GTK_BOX(top), naming);
+    gtk_box_append(GTK_BOX(top), pe->pick);
     gtk_box_append(GTK_BOX(top), styles);
-    gtk_box_append(GTK_BOX(top), close);
 
     // the entries
     pe->list = gtk_list_box_new();
@@ -1240,9 +1536,22 @@ static GtkWidget *panel_new(PaletteEditor *pe)
     gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scroll), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
     gtk_scrolled_window_set_has_frame(GTK_SCROLLED_WINDOW(scroll), TRUE);
 
-    // whether the palette sets it, and for syntax, bold and italic
+    // a colour from the screen, the colour as the palette says it, for
+    // syntax bold and italic, and whether the section edited sets it
+    pe->sample = gtk_button_new_from_icon_name("color-select-symbolic");
+    gtk_widget_set_tooltip_text(pe->sample, "Pick a Colour from the Screen");
+    gtk_widget_set_visible(pe->sample, FALSE);
+    g_signal_connect(pe->sample, "clicked", G_CALLBACK(on_sample), pe);
+    show_sample_button(pe->sample);
+    pe->colour = gtk_entry_new();
+    gtk_widget_set_hexpand(pe->colour, TRUE);
+    gtk_widget_set_tooltip_text(pe->colour, "#rrggbb, another colour's key, or accent, with a percentage over "
+                                            "the background: text 50%");
+    g_signal_connect(pe->colour, "activate", G_CALLBACK(on_colour_activate), pe);
+    g_signal_connect(pe->colour, "changed", G_CALLBACK(on_colour_changed), pe);
     pe->override = gtk_switch_new();
     gtk_widget_set_valign(pe->override, GTK_ALIGN_CENTER);
+    gtk_widget_set_tooltip_text(pe->override, "Override: whether this palette sets it, or takes it from beneath");
     g_signal_connect(pe->override, "notify::active", G_CALLBACK(on_override), pe);
     pe->bold   = gtk_toggle_button_new();
     pe->italic = gtk_toggle_button_new();
@@ -1255,25 +1564,10 @@ static GtkWidget *panel_new(PaletteEditor *pe)
     gtk_widget_add_css_class(fonts, "linked");
     gtk_box_append(GTK_BOX(fonts), pe->bold);
     gtk_box_append(GTK_BOX(fonts), pe->italic);
-    gtk_widget_set_hexpand(spacer, TRUE);
-    gtk_box_append(GTK_BOX(options), override);
-    gtk_box_append(GTK_BOX(options), pe->override);
-    gtk_box_append(GTK_BOX(options), spacer);
-    gtk_box_append(GTK_BOX(options), fonts);
-
-    // the colour as the palette says it, and picking from the text
-    pe->colour = gtk_entry_new();
-    gtk_widget_set_hexpand(pe->colour, TRUE);
-    gtk_widget_set_tooltip_text(pe->colour, "#rrggbb, another colour's key, or accent, with a percentage over "
-                                            "the background: text 50%");
-    g_signal_connect(pe->colour, "activate", G_CALLBACK(on_colour_activate), pe);
-    g_signal_connect(pe->colour, "changed", G_CALLBACK(on_colour_changed), pe);
-    pe->pick = gtk_toggle_button_new();
-    gtk_button_set_icon_name(GTK_BUTTON(pe->pick), "color-select-symbolic");
-    gtk_widget_set_tooltip_text(pe->pick, "Pick from the Text");
-    g_signal_connect(pe->pick, "toggled", G_CALLBACK(on_pick_toggled), pe);
+    gtk_box_append(GTK_BOX(value), pe->sample);
     gtk_box_append(GTK_BOX(value), pe->colour);
-    gtk_box_append(GTK_BOX(value), pe->pick);
+    gtk_box_append(GTK_BOX(value), fonts);
+    gtk_box_append(GTK_BOX(value), pe->override);
 
     pe->plane    = drag_area(pe, draw_plane, 150);
     pe->hue_bar  = drag_area(pe, draw_hue, 14);
@@ -1283,26 +1577,29 @@ static GtkWidget *panel_new(PaletteEditor *pe)
     gtk_widget_add_css_class(pe->contrast, "dim-label");
     gtk_widget_add_css_class(pe->contrast, "caption");
 
-    // saving
+    // saving, and close
     pe->restore = gtk_button_new_with_mnemonic("Restore _Built-in");
     pe->revert  = gtk_button_new_with_mnemonic("_Revert");
     pe->save    = gtk_button_new_with_mnemonic("_Save");
     gtk_widget_add_css_class(pe->restore, "flat");
     gtk_widget_add_css_class(pe->save, "suggested-action");
-    gtk_widget_set_hexpand(pe->restore, TRUE);
-    gtk_widget_set_halign(pe->restore, GTK_ALIGN_START);
     g_signal_connect(pe->restore, "clicked", G_CALLBACK(on_restore), pe);
     g_signal_connect(pe->revert, "clicked", G_CALLBACK(on_revert), pe);
     g_signal_connect(pe->save, "clicked", G_CALLBACK(on_save), pe);
     gtk_box_append(GTK_BOX(buttons), pe->restore);
     gtk_box_append(GTK_BOX(buttons), pe->revert);
     gtk_box_append(GTK_BOX(buttons), pe->save);
+    gtk_widget_add_css_class(close, "flat");
+    gtk_widget_set_hexpand(close, TRUE);
+    gtk_widget_set_halign(close, GTK_ALIGN_END);
+    gtk_widget_set_tooltip_text(close, "Close");
+    g_signal_connect(close, "clicked", G_CALLBACK(on_close), pe);
+    gtk_box_append(GTK_BOX(buttons), close);
 
     // the list above a splitter, the colour below it: dragged up, the
     // colour's square grows
     gtk_widget_set_margin_top(controls, 10);
     gtk_widget_set_vexpand(pe->plane, TRUE);
-    gtk_box_append(GTK_BOX(controls), options);
     gtk_box_append(GTK_BOX(controls), value);
     gtk_box_append(GTK_BOX(controls), pe->plane);
     gtk_box_append(GTK_BOX(controls), pe->hue_bar);

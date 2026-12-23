@@ -213,9 +213,9 @@ static void on_palette(GObject *row, GParamSpec *spec, gpointer data)
 
 // The palette editor, in the window Preferences was opened from, with
 // Preferences closed so the text can be seen and clicked
-static void on_edit_palette(GtkButton *button, gpointer data)
+static void on_edit_palette(AdwActionRow *row, gpointer data)
 {
-    GtkWidget *dialog = gtk_widget_get_ancestor(GTK_WIDGET(button), ADW_TYPE_DIALOG);
+    GtkWidget *dialog = gtk_widget_get_ancestor(GTK_WIDGET(row), ADW_TYPE_DIALOG);
 
     (void)data;
 
@@ -230,12 +230,11 @@ static void on_edit_palette(GtkButton *button, gpointer data)
 static GtkWidget *palette_row(void)
 {
     GtkWidget     *row      = adw_combo_row_new();
-    GtkWidget     *edit     = gtk_button_new();
     GPtrArray     *palettes = palette_list();
     GtkStringList *names    = gtk_string_list_new(0);
     char          *folder   = palette_folder();
     char          *home     = g_strconcat(g_get_home_dir(), "/", NULL);
-    char          *subtitle = g_strdup_printf("Add your own as .palette files in %s%s",
+    char          *subtitle = g_strdup_printf("Add your own as .palette files in\n%s%s",
                                               g_str_has_prefix(folder, home) ? "~/" : "",
                                               g_str_has_prefix(folder, home) ? folder + strlen(home) : folder);
     guint          selected = 0;
@@ -257,17 +256,23 @@ static GtkWidget *palette_row(void)
     g_object_set_data_full(G_OBJECT(row), "palettes", palettes, (GDestroyNotify)g_ptr_array_unref);
     g_signal_connect(row, "notify::selected", G_CALLBACK(on_palette), 0);
 
-    gtk_button_set_icon_name(GTK_BUTTON(edit), "document-edit-symbolic");
-    gtk_widget_set_tooltip_text(edit, "Edit Palette");
-    gtk_widget_set_valign(edit, GTK_ALIGN_CENTER);
-    gtk_widget_add_css_class(edit, "flat");
-    g_signal_connect(edit, "clicked", G_CALLBACK(on_edit_palette), 0);
-    adw_action_row_add_suffix(ADW_ACTION_ROW(row), edit);
-
     g_object_unref(names);
     g_free(subtitle);
     g_free(home);
     g_free(folder);
+    return row;
+}
+
+// The palette editor, on the palette chosen above: a row of its own, as
+// GNOME's rows that open something are
+static GtkWidget *edit_palette_row(void)
+{
+    GtkWidget *row = adw_action_row_new();
+
+    adw_preferences_row_set_title(ADW_PREFERENCES_ROW(row), "Edit Palette");
+    adw_action_row_add_suffix(ADW_ACTION_ROW(row), gtk_image_new_from_icon_name("go-next-symbolic"));
+    gtk_list_box_row_set_activatable(GTK_LIST_BOX_ROW(row), TRUE);
+    g_signal_connect(row, "activated", G_CALLBACK(on_edit_palette), 0);
     return row;
 }
 
@@ -405,6 +410,7 @@ static GtkWidget *editor_page(void)
     // the colours, the font, and the window round the text
     adw_preferences_group_set_title(ADW_PREFERENCES_GROUP(appearance), "Appearance");
     adw_preferences_group_add(ADW_PREFERENCES_GROUP(appearance), palette_row());
+    adw_preferences_group_add(ADW_PREFERENCES_GROUP(appearance), edit_palette_row());
     adw_preferences_row_set_title(ADW_PREFERENCES_ROW(font_row), "Editor Font");
     gtk_font_dialog_set_filter(chooser, monospace);
     gtk_font_dialog_button_set_level(GTK_FONT_DIALOG_BUTTON(font_button), GTK_FONT_LEVEL_FONT);

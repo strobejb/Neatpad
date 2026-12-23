@@ -186,9 +186,10 @@ const char app_css[] = ".style-switcher { margin: 6px 0; }"
                                 // hairlines above and below the text and the folder panel, and
                                 // above the status bar when a bar is open above it, all the same
                                 // colour: the toolbar view's flat bars draw none
-                                ".neatpad-text, .neatpad-folder {"
+                                ".neatpad-text, .neatpad-folder, .palette-editor {"
                                 "  border-top: 1px solid alpha(@window_fg_color, 0.15);"
                                 "  border-bottom: 1px solid alpha(@window_fg_color, 0.15); }"
+                                ".palette-editor { padding: 12px; }"
                                 // the folder panel's name, in a slim row
                                 ".neatpad-folder-header { padding: 2px 4px 2px 12px; }"
                                 // its menu: there while the pointer is over the row, or it's open

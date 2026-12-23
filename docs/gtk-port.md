@@ -345,13 +345,13 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
     another colour's key, at a percentage over the background. The engine reads them (`TextPalette.cpp`), so
     Win32 can too; the GTK view compiles the built-in ones in. What a palette leaves out is Adwaita's: in its
     own style, for a palette with only light or only dark colours, so a dark one has dark syntax colours.
-  - **Done:** a palette editor (`palette-editor.c`), GTK only: the pencil on Preferences' palette row closes
+  - **Done:** a palette editor (`palette-editor.c`), GTK only: Preferences' Edit Palette row, below the palette, closes
     Preferences and opens a panel at the window's right (Escape or its close button closes it). The text shows
-    the palette as it's edited. At the top are its name and a switch for what's edited: both styles (`[palette]`
+    the palette as it's edited. At the top are its name, with a list of the palettes to edit another (after asking about unsaved changes), and a switch for what's edited: both styles (`[palette]`
     and `[syntax]`), light or dark (their own sections; a palette with only one style's colours edits that one
     in both). A light or dark style follows the window's as it changes, and a palette chosen in Preferences
     is the one edited. Below is every colour and kind of syntax, grouped, each with its swatch and an icon for where its
-    colour comes from; Override says whether the section being edited sets it. The list keeps to what's worth choosing:
+    colour comes from; Override says whether the section being edited sets it, and what it doesn't set is shown but can't be changed until Override is on. The list keeps to what's worth choosing:
     the text colours under the current line, a match, long lines and an unfocused selection, and the change
     indicator's background, are left to the palette file. `margin` is the line numbers' background too. The colour is typed (a palette
     value: `#rrggbb`, another key, `accent 30%`) or picked on a saturation and value square and a hue bar, with
@@ -359,8 +359,11 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
     The palette's `window` and `window-text` colour the header bar and the bars below the text (libadwaita's
     colours, overridden for the window), and the folder panel unless it has its own; Win32 doesn't read them
     yet. A colour applies as it's typed, once it's whole. The caret selects what the character at it is
-    coloured by, as it moves (not as the palette lays the text out again), and the eyedropper what's under a
-    click, the line numbers and margin too, taking the click before the view sees it (`neatpad_text_view_palette_key_at`, `TextView::PaletteKeyAt`). Save writes it to the user's folder, keeping its comments, as a palette of its own
+    coloured by, as it moves (not as the palette lays the text out again), and the crosshair beside the palette's name what's under a
+    click, the line numbers and margin too, taking the click before the view sees it (`neatpad_text_view_palette_key_at`, `TextView::PaletteKeyAt`). The eyedropper beside the colour takes
+    one from anywhere on the screen, with the desktop's own picker (an app can't read the screen on Wayland): the
+    portal's `PickColor`, GNOME Shell's, or on macOS AppKit's `NSColorSampler` (`macos.m`). It shows where the
+    portal has version 2 of its Screenshot interface. Save writes it to the user's folder, keeping its comments, as a palette of its own
     if it's been renamed, and chooses it; Revert goes back to the file, and Restore Built-in removes the user's
     copy of a built-in palette.
   - **Done:** control characters (but tabs) show as on Win32: their code in hex, in a rounded box of the text's
@@ -543,6 +546,24 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
   system's. The rows are on one page, a child window that the view moves up and down as it
   scrolls: Windows moves what's drawn, and what comes into view is drawn at once, off screen first (buffered
   paint), with nothing erased. The Keyboard Shortcuts window scrolls the same way. `OptionsFont.c`, `OptionsDisplay.c`, `OptionsMisc.c` and their dialogs are gone.
+- **Done:** the GTK app builds and runs on macOS, with Homebrew's GTK 4 and libadwaita. It's the same app, with
+  little of its own:
+  - TextDocument's POSIX file code builds there: a file's time is `st_mtimespec`, and a long file is read from an
+    APFS clone (`fclonefileat`), as Linux reads from a `FICLONE` one. Case is compared in the first UTF-8 locale
+    there is, as each system names it differently.
+  - Icons: macOS has no icon theme, so the app compiles in GNOME's Adwaita icons it shows, under their own names
+    (`src/Neatpad/gtk/icons/adwaita`, with their licence), GTK's own small ones (the chevrons, the menus) too, as
+    GTK's built-in copies aren't drawn as Adwaita's. GTK looks in the icon theme first, so GNOME still shows
+    its own, or the theme the user chose. To see what's missing: run with `XDG_DATA_DIRS=/nonexistent`.
+  - `src/Neatpad/gtk/macos.css`, loaded over the app's own CSS only on a macOS display: libadwaita's sizes are
+    GNOME's, roomier than a Mac's, and the system font stands taller. Shorter header bars, menu items and rows,
+    and the folder panel's icons and chevrons at 14px.
+  - The cursor after a popover: a menu is a window of its own, and once one closes with the pointer still over
+    the window, macOS sends no entered event, so GDK goes on thinking the pointer is over the menu and leaves
+    the arrow (GTK 4.24). `src/Neatpad/gtk/macos.m`, the only Objective-C, posts one, as GDK does for a window
+    that appears under the pointer, once the mouse button is up. It's a GTK bug, worth reporting; then this can
+    go. CMake builds it, and links AppKit, only on Apple.
+  - Not yet: a `.app` bundle, its icon and signing; the GTK Inspector freezes there.
 - **Next:** Perhaps a COPR spec for Fedora, from the same install rules. Smaller
   gaps, as wanted: input-method preedit.
 
