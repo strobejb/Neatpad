@@ -17,8 +17,7 @@
 //				styles', or neither (Override off: the colour is Adwaita's).
 //
 //				Moving the caret in the text selects what the character at it
-//				is coloured by, and the eyedropper what's under a click (the
-//				line numbers or the margin too).
+//				is coloured by.
 //
 //				Save writes the palette to the user's folder, where it takes a
 //				built-in one's place; Restore Built-in removes it again.
@@ -119,7 +118,6 @@ struct PaletteEditor
     GtkWidget *bold;
     GtkWidget *italic;
     GtkWidget *colour;
-    GtkWidget *pick;   // an element, from the text
     GtkWidget *sample; // a colour, from anywhere on the screen
     GtkWidget *plane;
     GtkWidget *hue_bar;
@@ -432,7 +430,7 @@ static void show_selected(PaletteEditor *pe)
     gtk_switch_set_active(GTK_SWITCH(pe->override), own);
 
     // what isn't overridden is shown, as beneath, but can't be changed till
-    // it is; the crosshair still picks what to edit
+    // it is
     gtk_widget_set_sensitive(pe->colour, own);
     gtk_widget_set_sensitive(pe->sample, own);
     gtk_widget_set_sensitive(pe->bold, own);
@@ -863,48 +861,6 @@ static GtkWidget *drag_area(PaletteEditor *pe, GtkDrawingAreaDrawFunc draw, int 
     return area;
 }
 
-//
-//	Picking from the text: a click on it selects what it's in the colour of
-//
-
-static void set_picking(Editor *editor, gboolean picking)
-{
-    gtk_event_controller_set_propagation_phase(GTK_EVENT_CONTROLLER(editor->palette_picker),
-                                               picking ? GTK_PHASE_CAPTURE : GTK_PHASE_NONE);
-    neatpad_text_view_set_cursor(editor->view, picking ? "crosshair" : 0);
-}
-
-// Picking stops once the click is over, so its release isn't the view's either
-static gboolean stop_picking(gpointer data)
-{
-    Editor *editor = data;
-
-    if (editor->palette_editor)
-        gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(editor->palette_editor->pick), FALSE);
-
-    return G_SOURCE_REMOVE;
-}
-
-// The click is taken on the way down to the view, which never sees it: the
-// caret stays where it is
-static void on_picked(GtkGestureClick *gesture, int presses, double x, double y, gpointer data)
-{
-    Editor          *editor = data;
-    GtkWidget       *from   = gtk_event_controller_get_widget(GTK_EVENT_CONTROLLER(gesture));
-    graphene_point_t at;
-
-    (void)presses;
-
-    gtk_gesture_set_state(GTK_GESTURE(gesture), GTK_EVENT_SEQUENCE_CLAIMED);
-
-    if (!editor->palette_editor ||
-        !gtk_widget_compute_point(from, GTK_WIDGET(editor->view), &GRAPHENE_POINT_INIT((float)x, (float)y), &at))
-        return;
-
-    select_entry(editor->palette_editor, neatpad_text_view_palette_key_at(editor->view, at.x, at.y));
-    g_idle_add(stop_picking, editor);
-}
-
 // Only as the caret moves: a palette change lays the text out again, which
 // says the caret moved when it hasn't
 void palette_editor_follow_caret(Editor *editor)
@@ -926,13 +882,6 @@ void palette_editor_follow_caret(Editor *editor)
     pe->caret_line   = line;
     pe->caret_column = column;
     select_entry(pe, neatpad_text_view_palette_key_at_caret(editor->view));
-}
-
-static void on_pick_toggled(GtkToggleButton *button, gpointer data)
-{
-    PaletteEditor *pe = data;
-
-    set_picking(pe->editor, gtk_toggle_button_get_active(button));
 }
 
 //
@@ -1178,7 +1127,6 @@ static void close_editor(Editor *editor)
     if (!editor->palette_editor)
         return;
 
-    set_picking(editor, FALSE);
     gtk_paned_set_end_child(GTK_PANED(editor->palette_split), 0); // frees it (on_destroy)
     apply_scheme(editor);
     gtk_widget_grab_focus(GTK_WIDGET(editor->view));
@@ -1500,11 +1448,7 @@ static GtkWidget *panel_new(PaletteEditor *pe)
     gtk_widget_add_css_class(panel, "palette-editor");
     gtk_widget_set_size_request(panel, 344, -1);
 
-    // the name, picking an element from the text, and what's edited
-    pe->pick = gtk_toggle_button_new();
-    gtk_button_set_icon_name(GTK_BUTTON(pe->pick), "find-location-symbolic");
-    gtk_widget_set_tooltip_text(pe->pick, "Pick an Element from the Text");
-    g_signal_connect(pe->pick, "toggled", G_CALLBACK(on_pick_toggled), pe);
+    // the name, and what's edited
     pe->name = gtk_entry_new();
     gtk_widget_set_hexpand(pe->name, TRUE);
     gtk_widget_set_hexpand(naming, TRUE);
@@ -1518,7 +1462,6 @@ static GtkWidget *panel_new(PaletteEditor *pe)
     gtk_box_append(GTK_BOX(naming), pe->name);
     gtk_box_append(GTK_BOX(naming), palette_menu(pe));
     gtk_box_append(GTK_BOX(top), naming);
-    gtk_box_append(GTK_BOX(top), pe->pick);
     gtk_box_append(GTK_BOX(top), styles);
 
     // the entries
@@ -1659,16 +1602,6 @@ void palette_editor_show(Editor *editor)
 
     if (editor->palette_editor)
         return;
-
-    // a click on the text, while picking, is taken before the view sees it
-    if (!editor->palette_picker)
-    {
-        editor->palette_picker = gtk_gesture_click_new();
-        g_signal_connect(editor->palette_picker, "pressed", G_CALLBACK(on_picked), editor);
-        gtk_widget_add_controller(gtk_widget_get_parent(GTK_WIDGET(editor->view)),
-                                  GTK_EVENT_CONTROLLER(editor->palette_picker));
-        set_picking(editor, FALSE);
-    }
 
     pe                     = g_new0(PaletteEditor, 1);
     pe->editor             = editor;

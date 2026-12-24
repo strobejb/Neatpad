@@ -126,7 +126,6 @@ if(GTK4_FOUND)
                     ${NEATPAD_GTK}/icons/neatpad-both-styles-symbolic.svg
                     ${NEATPAD_GTK}/icons/adwaita/help-about-symbolic.svg
                     ${NEATPAD_GTK}/icons/adwaita/text-x-generic-symbolic.svg
-                    ${NEATPAD_GTK}/icons/adwaita/find-location-symbolic.svg
                     ${NEATPAD_GTK}/icons/adwaita/folder-symbolic.svg
                     ${NEATPAD_GTK}/icons/adwaita/folder-open-symbolic.svg
                     ${NEATPAD_GTK}/icons/adwaita/sidebar-show-symbolic.svg

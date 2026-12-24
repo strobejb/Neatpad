@@ -1087,14 +1087,6 @@ const char *neatpad_text_view_palette_key_at_caret(NeatpadTextView *view)
     return key;
 }
 
-void neatpad_text_view_set_cursor(NeatpadTextView *view, const char *name)
-{
-    g_return_if_fail(NEATPAD_IS_TEXT_VIEW(view));
-
-    view->host->cursorOverride = name ? name : "";
-    gtk_widget_set_cursor_from_name(GTK_WIDGET(view), name ? name : "text");
-}
-
 const char *neatpad_text_view_palette_key_at(NeatpadTextView *view, double x, double y)
 {
     int ex;

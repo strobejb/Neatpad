@@ -359,8 +359,8 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
     The palette's `window` and `window-text` colour the header bar and the bars below the text (libadwaita's
     colours, overridden for the window), and the folder panel unless it has its own; Win32 doesn't read them
     yet. A colour applies as it's typed, once it's whole. The caret selects what the character at it is
-    coloured by, as it moves (not as the palette lays the text out again), and the crosshair beside the palette's name what's under a
-    click, the line numbers and margin too, taking the click before the view sees it (`neatpad_text_view_palette_key_at`, `TextView::PaletteKeyAt`). The eyedropper beside the colour takes
+    coloured by, as it moves (not as the palette lays the text out again): `neatpad_text_view_palette_key_at_caret`,
+    over `TextView::PaletteKeyAt`. The eyedropper beside the colour takes
     one from anywhere on the screen, with the desktop's own picker (an app can't read the screen on Wayland): the
     portal's `PickColor`, GNOME Shell's, or on macOS AppKit's `NSColorSampler` (`macos.m`). It shows where the
     portal has version 2 of its Screenshot interface. Save writes it to the user's folder, keeping its comments, as a palette of its own

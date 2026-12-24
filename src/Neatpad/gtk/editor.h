@@ -95,7 +95,6 @@ typedef struct
                                     // window or a file's, not a new window's, as Win32's
     GtkWidget       *palette_split;  // the palette editor beside the text and the folder panel
     PaletteEditor   *palette_editor; // while it's open
-    GtkGesture      *palette_picker; // a click on the text picks what to edit, while it's picking
 } Editor;
 
 // What the banner below the header bar says, as Win32 Neatpad's notification bar
