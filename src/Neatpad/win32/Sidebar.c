@@ -1230,7 +1230,8 @@ static COLORREF Mix(COLORREF a, COLORREF b, int percent)
 //	The panel in the text's palette, as the GTK app's: its background the
 //	palette's sidebar colour, or the text's background; its icons the
 //	palette's sidebar-icon colour, or the line numbers', and its text (and the icons of the folders the window's
-//	file is in) halfway from that to the text's, or the palette's sidebar-text.
+//	file is in) halfway from that to the text's, or the palette's sidebar-text; those icons are the palette's
+//	sidebar-icon-active colour if it gives one.
 //	The tree's theme is dark on a dark background, for its chevrons and hover:
 //	DarkMode_Explorer, Explorer's own dark theme, isn't documented but is what
 //	dark Win32 apps use. The overlay scrollbar's thumb is the line numbers'
@@ -1291,6 +1292,9 @@ static void ColourPanel(COLORREF *dim, COLORREF *bright)
 
     *dim    = icons;
     *bright = text;
+
+    if (g_hwndTextView && TextView_GetWindowColour(g_hwndTextView, "sidebar-icon-active", &given))
+        *bright = given;
 }
 
 //

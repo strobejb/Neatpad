@@ -28,7 +28,8 @@ struct TextPalette
 
     // Colours for the window round the text, by key, only where a palette
     // gives them: window and window-text (the header bar and the bars below
-    // the text), and sidebar, sidebar-text and sidebar-icon, the folder panel's
+    // the text), and sidebar, sidebar-text, sidebar-icon and sidebar-icon-active
+    // (the folders the window's file is in), the folder panel's
     std::map<std::string, uint32_t> window;
 };
 

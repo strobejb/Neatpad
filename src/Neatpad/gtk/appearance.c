@@ -33,7 +33,8 @@ void apply_style(void)
 // sidebar colour; its icons the palette's sidebar-icon colour, or the line
 // numbers', and its text halfway from the line numbers' colour, made brighter
 // (on a dark background) or deeper (on a light one), to the text's, unless the
-// palette gives a sidebar-text colour. And
+// palette gives a sidebar-text colour; the icons of the folders the window's
+// file is in the palette's sidebar-icon-active colour, or the text's. And
 // the window round the text, if the palette gives window and window-text. The
 // palette is every window's, so one style serves them all.
 static void style_folder_panel(Editor *editor)
@@ -45,6 +46,7 @@ static void style_folder_panel(Editor *editor)
     GdkRGBA                given;
     char                  *fore;
     char                  *icons;
+    char                  *active;
     char                  *panel;
     char                  *text;
     char                  *rules;
@@ -86,6 +88,11 @@ static void style_folder_panel(Editor *editor)
         g_free(shown);
     }
 
+    if (neatpad_text_view_get_window_colour(editor->view, "sidebar-icon-active", &given))
+        active = gdk_rgba_to_string(&given);
+    else
+        active = g_strdup(text);
+
     // the window round the text, where the palette gives its colours: the
     // header bar and the bars below the text, by libadwaita's own colours (1.6
     // on), which the folder panel's background follows unless it has its own
@@ -110,12 +117,13 @@ static void style_folder_panel(Editor *editor)
                             ".neatpad-folder { background-color: %s; color: %s; }"
                             ".neatpad-folder listview image { color: %s; }"
                             ".neatpad-folder listview .on-path image { color: %s; }",
-                            chrome->str, panel, text, icons, text);
+                            chrome->str, panel, text, icons, active);
     g_string_free(chrome, TRUE);
 
     gtk_css_provider_load_from_string(css, rules);
 
     g_free(rules);
+    g_free(active);
     g_free(text);
     g_free(panel);
     g_free(icons);

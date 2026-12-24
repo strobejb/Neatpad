@@ -46,7 +46,8 @@ const struct
 
 // Colours for the window round the text, which no TXC_* index paints: only
 // those a palette gives are resolved
-const char *WINDOW_COLOURS[] = {"window", "window-text", "sidebar", "sidebar-text", "sidebar-icon"};
+const char *WINDOW_COLOURS[] = {"window", "window-text", "sidebar", "sidebar-text", "sidebar-icon",
+                                "sidebar-icon-active"};
 
 // How many names a colour can go through, so two naming each other end
 const int MAX_NAMES = 8;

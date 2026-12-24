@@ -58,20 +58,21 @@ static const Entry ENTRIES[] = {
     {"text", "Text", "Text", "background"},
     {"background", "Background", "Text", "text"},
     {"caret", "Caret", "Text", "background"},
-    {"selection", "Selection", "Selection", "selection-text"},
-    {"selection-text", "Selection Text", "Selection", "selection"},
+    {"selection", "Selection", "Text", "selection-text"},
+    {"selection-text", "Selection Text", "Text", "selection"},
+    {"margin", "Margin", "Margin", "line-number-text"},
+    {"line-number-text", "Line Numbers", "Margin", "margin"},
+    {"changed-line", "Change Indicator", "Margin", "margin"},
     {"current-line", "Current Line", "Highlighting", "text"},
     {"match", "Search Match", "Highlighting", "match-text"},
     {"long-line", "Long Line", "Highlighting", "text"},
     {"changed-text", "Changed Text", "Highlighting", "background"},
-    {"margin", "Margin", "Margin", "line-number-text"},
-    {"line-number-text", "Line Numbers", "Margin", "margin"},
-    {"changed-line", "Change Indicator", "Margin", "margin"},
-    {"window", "Window", "Window", "window-text"},
-    {"window-text", "Window Text", "Window", "window"},
     {"sidebar", "Folder Panel", "Folder Panel", "sidebar-text"},
     {"sidebar-text", "Folder Panel Text", "Folder Panel", "sidebar"},
     {"sidebar-icon", "Folder Panel Icons", "Folder Panel", "sidebar"},
+    {"sidebar-icon-active", "Folder Panel Active Icons", "Folder Panel", "sidebar"},
+    {"window", "Window", "Window", "window-text"},
+    {"window-text", "Window Text", "Window", "window"},
     {"comment", "Comment", "Syntax", "background"},
     {"keyword", "Keyword", "Syntax", "background"},
     {"type", "Type", "Syntax", "background"},
@@ -1578,10 +1579,11 @@ static GtkWidget *panel_new(PaletteEditor *pe)
     gtk_widget_add_css_class(pe->contrast, "caption");
 
     // saving, and close
-    pe->restore = gtk_button_new_with_mnemonic("Restore _Built-in");
+    pe->restore = gtk_button_new_from_icon_name("user-trash-symbolic");
     pe->revert  = gtk_button_new_with_mnemonic("_Revert");
     pe->save    = gtk_button_new_with_mnemonic("_Save");
     gtk_widget_add_css_class(pe->restore, "flat");
+    gtk_widget_set_tooltip_text(pe->restore, "Restore Built-in: delete your saved copy, for Neatpad's own");
     gtk_widget_add_css_class(pe->save, "suggested-action");
     g_signal_connect(pe->restore, "clicked", G_CALLBACK(on_restore), pe);
     g_signal_connect(pe->revert, "clicked", G_CALLBACK(on_revert), pe);

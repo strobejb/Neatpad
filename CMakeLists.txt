@@ -138,6 +138,7 @@ if(GTK4_FOUND)
                     ${NEATPAD_GTK}/icons/adwaita/weather-clear-night-symbolic.svg
                     ${NEATPAD_GTK}/icons/adwaita/color-select-symbolic.svg
                     ${NEATPAD_GTK}/icons/adwaita/edit-clear-symbolic.svg
+                    ${NEATPAD_GTK}/icons/adwaita/user-trash-symbolic.svg
                     ${NEATPAD_GTK}/icons/adwaita/edit-find-symbolic.svg
                     ${NEATPAD_GTK}/icons/adwaita/emblem-system-symbolic.svg
                     ${NEATPAD_GTK}/icons/adwaita/go-down-symbolic.svg

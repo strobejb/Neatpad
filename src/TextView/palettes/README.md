@@ -56,7 +56,7 @@ Each line is a `[section]`, `key=value`, or a comment starting with `#` or `;`
 | `match-text`, `match` | Search matches, highlighted |
 | `changed-text`, `changed-line`, `changed-line-background` | Changes since the file was saved |
 | `window`, `window-text` | The window round the text: the header bar and the bars below the text (GTK). Without them they're libadwaita's |
-| `sidebar`, `sidebar-text`, `sidebar-icon` | The folder panel beside the text. Without them it's the window's colour, as the header bar's, with text in the line numbers' colour made brighter, halfway to the text's, and icons in the line numbers' colour (the folders the window's file is in, in the text's) |
+| `sidebar`, `sidebar-text`, `sidebar-icon`, `sidebar-icon-active` | The folder panel beside the text. Without them it's the window's colour, as the header bar's, with text in the line numbers' colour made brighter, halfway to the text's, and icons in the line numbers' colour. `sidebar-icon-active` is the icons of the folders the window's file is in: without it, the panel's text colour |
 
 A colour is any of these, perhaps followed by a percentage, which is that
 much of it over the background (`accent 30%`):

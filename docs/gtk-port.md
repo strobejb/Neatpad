@@ -364,7 +364,7 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
     one from anywhere on the screen, with the desktop's own picker (an app can't read the screen on Wayland): the
     portal's `PickColor`, GNOME Shell's, or on macOS AppKit's `NSColorSampler` (`macos.m`). It shows where the
     portal has version 2 of its Screenshot interface. Save writes it to the user's folder, keeping its comments, as a palette of its own
-    if it's been renamed, and chooses it; Revert goes back to the file, and Restore Built-in removes the user's
+    if it's been renamed, and chooses it; Revert goes back to the file, and Restore Built-in (a trash can) removes the user's
     copy of a built-in palette.
   - **Done:** control characters (but tabs) show as on Win32: their code in hex, in a rounded box of the text's
     colour, which Pango keeps a shape's room for. A NUL no longer ends a line: Pango is given a space in its place.
@@ -393,7 +393,7 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
     the panel's own commands below. It sits
     between the header bar and the status bar, in a `GtkPaned` whose splitter sizes it (libadwaita's split views
     can't be dragged), its background the window's colour, as the header bar's and the status bar's, and its text and icons the line numbers' colour,
-    unless the palette gives `sidebar`, `sidebar-text` and `sidebar-icon` (GitHub's is a shade of its text's background). F9 or the
+    unless the palette gives `sidebar`, `sidebar-text`, `sidebar-icon` and `sidebar-icon-active` (the folders the window's file is in; GitHub's is a shade of its text's background). F9 or the
     status bar's first button (there once a folder is) shows and hides it. Its menu also opens another folder, or the folder in Files
     (`GtkFileLauncher`). Go to File (Ctrl+P, or the panel's menu) finds a file in the folder by part of its name, as VS Code's Quick
     Open does: `src/FileSearch/FileFinder.cpp`, portable C++ for Win32 too, reads the folder (`std::filesystem`, in a

@@ -53,6 +53,7 @@
     <file alias="color-select-symbolic.svg">icons/adwaita/color-select-symbolic.svg</file>
     <file alias="document-edit-symbolic.svg">icons/adwaita/document-edit-symbolic.svg</file>
     <file alias="edit-clear-symbolic.svg">icons/adwaita/edit-clear-symbolic.svg</file>
+    <file alias="user-trash-symbolic.svg">icons/adwaita/user-trash-symbolic.svg</file>
     <file alias="edit-find-replace-symbolic.svg">icons/adwaita/edit-find-replace-symbolic.svg</file>
     <file alias="edit-find-symbolic.svg">icons/adwaita/edit-find-symbolic.svg</file>
     <file alias="emblem-system-symbolic.svg">icons/adwaita/emblem-system-symbolic.svg</file>
