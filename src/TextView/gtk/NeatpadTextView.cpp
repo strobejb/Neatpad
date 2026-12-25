@@ -8,6 +8,7 @@
 //				and the engine paints, through TextViewGtk
 //
 #include "NeatpadTextView.h"
+#include "GtkCanvas.h"
 #include "TextViewGtk.h"
 #include "../TextViewInternal.h"
 
@@ -20,6 +21,13 @@ struct _NeatpadTextView
     TextViewGtk  *host;
     GtkWidget    *menu; // the context menu
     GtkIMContext *im;
+
+    // What the input method is composing, before it commits it: drawn over
+    // the text at the caret, with its own cursor (a character offset)
+    char          *preedit;
+    PangoAttrList *preeditAttrs;
+    int            preeditCursor;
+    GdkRectangle   imCursor; // where the input method was last told the caret is
 
     // GtkScrollable: the adjustments a GtkScrolledWindow gives, which the
     // engine sets and follows: bytes down (where the top line starts), and
@@ -210,6 +218,65 @@ static void on_commit(GtkIMContext *, const char *text, gpointer data)
     view_of(NEATPAD_TEXT_VIEW(data))->OnText(text, (uint32_t)strlen(text));
 }
 
+// What it's composing changed (or ended: an empty string)
+static void on_preedit_changed(GtkIMContext *im, gpointer data)
+{
+    NeatpadTextView *self = NEATPAD_TEXT_VIEW(data);
+
+    g_clear_pointer(&self->preedit, g_free);
+    g_clear_pointer(&self->preeditAttrs, pango_attr_list_unref);
+    gtk_im_context_get_preedit_string(im, &self->preedit, &self->preeditAttrs, &self->preeditCursor);
+    gtk_widget_queue_draw(GTK_WIDGET(self));
+}
+
+// The text being composed, over the text at the caret on the text's
+// background, underlined (as the input method's attributes say, or wholly),
+// with a caret of its own
+static void draw_preedit(NeatpadTextView *self, GtkSnapshot *snapshot, const GdkRectangle *caret)
+{
+    PangoLayout    *layout = pango_layout_new(self->host->Context());
+    PangoAttrList  *attrs  = pango_attr_list_copy(self->preeditAttrs);
+    PangoAttribute *under  = pango_attr_underline_new(PANGO_UNDERLINE_SINGLE);
+    const char     *cursor = g_utf8_offset_to_pointer(self->preedit, self->preeditCursor);
+    uint32_t        window;
+    uint32_t        text;
+    uint32_t        caretColour;
+    PangoRectangle  logical;
+    PangoRectangle  at;
+    GdkRGBA         colour;
+    float           y;
+
+    if (!attrs)
+        attrs = pango_attr_list_new();
+
+    pango_attr_list_insert_before(attrs, under);
+    pango_layout_set_font_description(layout, self->host->Font());
+    pango_layout_set_text(layout, self->preedit, -1);
+    pango_layout_set_attributes(layout, attrs);
+    pango_layout_get_pixel_extents(layout, 0, &logical);
+    pango_layout_index_to_pos(layout, (int)(cursor - self->preedit), &at);
+    self->host->PaletteColours(&window, &text, &caretColour);
+
+    y = (float)caret->y + (float)(caret->height - logical.height) / 2;
+
+    colour = RgbaFromColour(window);
+    gtk_snapshot_append_color(snapshot, &colour,
+                              RectArg((float)caret->x, (float)caret->y, (float)logical.width + 1, (float)caret->height));
+
+    gtk_snapshot_save(snapshot);
+    gtk_snapshot_translate(snapshot, PointArg((float)caret->x, y));
+    colour = RgbaFromColour(text);
+    gtk_snapshot_append_layout(snapshot, layout, &colour);
+    gtk_snapshot_restore(snapshot);
+
+    colour = RgbaFromColour(caretColour);
+    gtk_snapshot_append_color(snapshot, &colour,
+                              RectArg((float)caret->x + (float)at.x / PANGO_SCALE, (float)caret->y, 1, (float)caret->height));
+
+    pango_attr_list_unref(attrs);
+    g_object_unref(layout);
+}
+
 //
 //	The mouse: GTK keeps sending its motion to the widget while the button is
 //	down, also outside it, so dragging a selection past the edge scrolls
@@ -222,6 +289,7 @@ static void on_pressed(GtkGestureClick *gesture, int presses, double x, double y
 
     self->host->EnginePoint(x, y, &ex, &ey);
     gtk_widget_grab_focus(GTK_WIDGET(self));
+    gtk_im_context_reset(self->im); // what was being composed is dropped, as the caret moves
     set_modifiers(self, GTK_EVENT_CONTROLLER(gesture));
     self->host->SetMousePosition(ex, ey);
     self->buttonDown = true;
@@ -528,9 +596,24 @@ static void neatpad_text_view_size_allocate(GtkWidget *widget, int width, int he
     gtk_popover_present(GTK_POPOVER(self->menu));
 }
 
+// The text, then what the input method is composing at the caret; and the
+// input method is told where the caret is, for its candidates, as it moves
 static void neatpad_text_view_snapshot(GtkWidget *widget, GtkSnapshot *snapshot)
 {
-    NEATPAD_TEXT_VIEW(widget)->host->Snapshot(snapshot);
+    NeatpadTextView *self = NEATPAD_TEXT_VIEW(widget);
+    GdkRectangle     caret;
+
+    self->host->Snapshot(snapshot);
+    self->host->CaretRect(&caret);
+
+    if (caret.x != self->imCursor.x || caret.y != self->imCursor.y || caret.height != self->imCursor.height)
+    {
+        self->imCursor = caret;
+        gtk_im_context_set_cursor_location(self->im, &caret);
+    }
+
+    if (self->preedit && self->preedit[0])
+        draw_preedit(self, snapshot, &caret);
 }
 
 static void neatpad_text_view_dispose(GObject *object)
@@ -554,6 +637,8 @@ static void neatpad_text_view_dispose(GObject *object)
         gtk_im_context_set_client_widget(self->im, 0);
 
     g_clear_object(&self->im);
+    g_clear_pointer(&self->preedit, g_free);
+    g_clear_pointer(&self->preeditAttrs, pango_attr_list_unref);
 
     G_OBJECT_CLASS(neatpad_text_view_parent_class)->dispose(object);
 }
@@ -627,6 +712,11 @@ static void neatpad_text_view_init(NeatpadTextView *self)
     self->im = gtk_im_multicontext_new();
     gtk_im_context_set_client_widget(self->im, widget);
     g_signal_connect(self->im, "commit", G_CALLBACK(on_commit), self);
+    g_signal_connect(self->im, "preedit-changed", G_CALLBACK(on_preedit_changed), self);
+    self->preedit       = 0;
+    self->preeditAttrs  = 0;
+    self->preeditCursor = 0;
+    self->imCursor      = {-1, -1, 0, 0};
 
     gtk_event_controller_key_set_im_context(GTK_EVENT_CONTROLLER_KEY(key), self->im);
     g_signal_connect(key, "key-pressed", G_CALLBACK(on_key_pressed), self);

@@ -243,8 +243,13 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
   - `tests/gtk/textview_demo.c` shows the widget in a window; `--screenshot FILE.png` saves what it draws.
     `tests/gtk/gtk_tests.cpp` tests the Pango layout's stops and the widget, with real fonts: Ubuntu CI runs them
     under Xvfb.
-  - Not yet: the theme's colours (a light palette for now), margin images, the input method's
-    preedit text and cursor location, the context menu, more than one font, and saving.
+  - Not yet: the theme's colours (a light palette for now), margin images, the context menu, more than one
+    font, and saving.
+  - Since then, the input method's text being composed (its preedit) is drawn at the caret, underlined, over
+    the text after it rather than pushing it along, and the input method is told where the caret is, for its
+    candidates; a click drops what's being composed. A test can compose with GTK's own input method's
+    Ctrl+Shift+U (`gtk_im_context_filter_key`), as GNOME's does too. Win32 gets the system's composition window
+    beside the caret, from `WM_CHAR`, as before.
 - **Done:** step 9, the GTK app: `src/Neatpad/gtk/neatpad.c`, built as `neatpad` where libadwaita is found.
   Its files, one for each feature, share a window's `Editor` and their functions through `editor.h`:
   `neatpad.c` (the application), `window.c` (a window, its menu and actions, the folder panel's place),
@@ -571,8 +576,7 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
   - CI builds it too: `build.yml`'s `macos` job (macos-15, Homebrew's GTK), which checks the bundle and runs
     the core tests; the GTK tests need a desktop session.
   - Not yet: the GTK Inspector freezes there.
-- **Next:** Perhaps a COPR spec for Fedora, from the same install rules. Smaller
-  gaps, as wanted: input-method preedit.
+- **Next:** Perhaps a COPR spec for Fedora, from the same install rules.
 
 ## Open decisions
 
