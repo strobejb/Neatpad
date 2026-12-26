@@ -341,6 +341,17 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
     letter or digit, an underscore, or any character outside ASCII (`TextDocument::is_word_unit`), the same in
     find, replace, highlighting, filtering and `FileSearch`. Win32 has it in its search bar's
     options menu (`TEXTVIEWFIND.wholeword`).
+  - **Done:** regular expressions, with no mode to set: while Regular Expressions (Alt+R, the third
+    search option, on at first) is on, a search starting with `/` is one, its closing `/` optional
+    (`/\d+` or `/\d+/`); off, `/` is plain text. The search box shows it: GTK's magnifier becomes `.*`
+    in the accent colour, Win32's box has `.*` at its right; an invalid one is in the error style (red,
+    and GTK's tooltip says why) and finds nothing. They're ECMAScript's (`std::regex`, so Win32 has them
+    too, in UTF-16), matched within a line, in its first MB: `^` and `$` are a line's ends. Replace
+    has their groups (`$1`, `$&`). All of it is `src/TextDocument/TextRegex.cpp`, which `find_text`,
+    `filter_lines`, `replace_all`, the view's highlighting and its single Replace call when their
+    `regex` flag is set (`TEXTVIEWFIND.regex`, `NEATPAD_MATCH_REGEX`); Find in Files compiles its own
+    (`FILESEARCH_REGEX`). The options button is in the accent colour while the options aren't as at
+    first. The find bar's Replace button is Re_place, as Alt+R is the option.
   - **Done:** palettes, in place of Win32's colour for each display item: Preferences picks one, as Text Editor
     picks a style scheme. Adwaita (following the style and the accent colour), Classic (Win32 Neatpad's colours),
     GitHub, Solarized, Catch22 (a warm plum after LaserWave), Moondial (a deep blue-violet) and Turbocxx

@@ -96,19 +96,50 @@ static void show_matches(Editor *editor)
 static void on_search_changed(GtkSearchEntry *entry, gpointer data)
 {
     gtk_widget_remove_css_class(GTK_WIDGET(entry), "error");
+    show_regex(data, GTK_WIDGET(entry));
     show_matches(data);
 }
 
 //
-//	The search options, Match Case and Match Whole Word: the find bar's and
-//	Find in Files', each bar's options button a menu of them, shown in the
-//	accent colour while one is on
+//	A search that's a regular expression (it starts with '/', while Regular
+//	Expressions is on): the search entry's magnifier is .* in the accent
+//	colour, and an invalid one is in the error style, its tooltip saying why
+//
+void show_regex(Editor *editor, GtkWidget *entry)
+{
+    GtkWidget  *icon  = gtk_widget_get_first_child(entry); // the search entry's magnifier
+    const char *error = 0;
+    gboolean    regex = neatpad_text_view_check_regex(gtk_editable_get_text(GTK_EDITABLE(entry)), editor->match,
+                                                      &error);
+
+    if (GTK_IS_IMAGE(icon))
+        gtk_image_set_from_icon_name(GTK_IMAGE(icon), regex ? "neatpad-regex-symbolic" : "system-search-symbolic");
+
+    if (regex)
+        gtk_widget_add_css_class(entry, "regex");
+    else
+        gtk_widget_remove_css_class(entry, "regex");
+
+    if (error)
+        gtk_widget_add_css_class(entry, "error");
+    else
+        gtk_widget_remove_css_class(entry, "error");
+
+    gtk_widget_set_tooltip_text(entry, error);
+}
+
+//
+//	The search options, Match Case, Match Whole Word and Regular Expressions
+//	(on at first): the find bar's and Find in Files', each bar's options button
+//	a menu of them, shown in the accent colour while they aren't as at first
 //
 void action_match_option(GSimpleAction *action, GVariant *state, gpointer data)
 {
-    Editor *editor = data;
-    guint   option = g_str_equal(g_action_get_name(G_ACTION(action)), "match-case") ? NEATPAD_MATCH_CASE
-                                                                                   : NEATPAD_MATCH_WHOLE_WORD;
+    Editor     *editor = data;
+    const char *name   = g_action_get_name(G_ACTION(action));
+    guint       option = g_str_equal(name, "match-case")   ? NEATPAD_MATCH_CASE
+                         : g_str_equal(name, "whole-word") ? NEATPAD_MATCH_WHOLE_WORD
+                                                           : NEATPAD_MATCH_REGEX;
 
     g_simple_action_set_state(action, state);
 
@@ -119,13 +150,15 @@ void action_match_option(GSimpleAction *action, GVariant *state, gpointer data)
 
     for (size_t i = 0; i < G_N_ELEMENTS(editor->options); i++)
     {
-        if (editor->options[i] && editor->match)
+        if (editor->options[i] && editor->match != NEATPAD_MATCH_REGEX)
             gtk_widget_add_css_class(editor->options[i], "options-on");
         else if (editor->options[i])
             gtk_widget_remove_css_class(editor->options[i], "options-on");
     }
 
     // what's shown found again
+    show_regex(editor, GTK_WIDGET(editor->search_entry));
+
     if (gtk_search_bar_get_search_mode(editor->search_bar))
         show_matches(editor);
 
@@ -139,6 +172,7 @@ GtkWidget *search_options(Editor *editor, int bar)
 
     g_menu_append(menu, "Match _Case", "win.match-case");
     g_menu_append(menu, "Match _Whole Word", "win.whole-word");
+    g_menu_append(menu, "_Regular Expressions", "win.regex");
     gtk_menu_button_set_menu_model(GTK_MENU_BUTTON(button), G_MENU_MODEL(menu));
     gtk_menu_button_set_icon_name(GTK_MENU_BUTTON(button), "emblem-system-symbolic");
     gtk_widget_set_tooltip_text(button, "Search Options");
@@ -482,7 +516,7 @@ GtkWidget *search_bar(Editor *editor)
     GtkWidget *matching    = search_options(editor, 0);
     GtkWidget *mode        = match_mode(editor);
     GtkWidget *replacement = gtk_entry_new();
-    GtkWidget *one         = gtk_button_new_with_mnemonic("_Replace");
+    GtkWidget *one         = gtk_button_new_with_mnemonic("Re_place"); // Alt+R is Regular Expressions
     GtkWidget *all         = gtk_button_new_with_mnemonic("Replace _All");
 
     gtk_widget_add_css_class(bar, "neatpad-bar");

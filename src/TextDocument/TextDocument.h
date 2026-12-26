@@ -221,9 +221,10 @@ public:
 	size_w	replace_linebreaks(TextPos from, TextPos to, uint32_t linebreak, TextChange *change);
 
 	// Put replace in place of every match of text, as one edit that undoes in
-	// one step, and say how many matches it replaced. wholeword: as find_text.
+	// one step, and say how many matches it replaced. wholeword and regex: as find_text; a regular
+	// expression's replace has its groups ($1) and match ($&).
 	size_w	replace_all(const tchar_t *text, uint32_t length, bool matchcase, const tchar_t *replace, uint32_t replace_length,
-						bool wholeword = false);
+						bool wholeword = false, bool regex = false);
 
 	//
 	//	Coordinates
@@ -295,9 +296,10 @@ public:
 
 	// Find text within [from, to), from 'to' backwards if asked, and report where the match begins and ends.
 	// With wholeword, a match that starts with a word character isn't one after another, nor one that ends
-	// with one before another (is_word_unit says which they are).
+	// with one before another (is_word_unit says which they are). With regex, text starting with '/' is a
+	// regular expression (TextRegex.h).
 	bool  find_text(const tchar_t *text, uint32_t length, TextPos from, TextPos to, bool backwards, bool matchcase, TextPos *match_begin, TextPos *match_end,
-					bool wholeword = false);
+					bool wholeword = false, bool regex = false);
 
 	// A word character, for whole-word matching: an ASCII letter or digit, an underscore, or any unit of a
 	// character outside ASCII. One test for every encoding's units, so a match is whole the same everywhere.
@@ -308,7 +310,8 @@ public:
 	// it. It goes on in whole lines to the end of the one 'bytes' on reaches,
 	// and returns where it stopped: the start of the next line, or the end.
 	TextPos filter_lines(const tchar_t *text, uint32_t length, bool matchcase, TextPos from, size_w bytes,
-						 const std::function<void(TextPos line_begin, TextPos line_next)> &found, bool wholeword = false);
+						 const std::function<void(TextPos line_begin, TextPos line_next)> &found, bool wholeword = false,
+						 bool regex = false);
 
 	//
 	//	Document info

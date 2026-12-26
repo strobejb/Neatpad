@@ -6,6 +6,7 @@
 //	saving files
 //
 #include "tests.h"
+#include "../src/TextDocument/TextRegex.h"
 
 namespace
 {
@@ -2227,6 +2228,69 @@ void textdocument_finds_whole_words()
     }
 }
 
+void textdocument_finds_regular_expressions()
+{
+    const DocTestEncoding encodings[] = { DOC_ASCII, DOC_UTF16LE_BOM };
+
+    for(size_t e = 0; e < sizeof(encodings) / sizeof(encodings[0]); e++)
+    {
+        TextDocument           doc;
+        seqfilechar            path[TEST_PATH_MAX];
+        TextPos                begin;
+        TextPos                end;
+        size_w                 unit = encodings[e] == DOC_UTF16LE_BOM ? 2 : 1;
+        std::vector<size_w>    lines;
+        const TextRegex       *invalid;
+
+        //                                 01234567 890123 4567
+        CHECK(write_textdocument_file("id=12 x\nid=345\nfoo", encodings[e], path));
+        CHECK(doc.init(path));
+
+        // only allowed, and only starting with '/'
+        CHECK(!doc.find_text(TSTR("/\\d+"), 4, TextPos(0), TextPos(doc.byte_length()), false, true, &begin, &end));
+        CHECK(!TextRegex::is_regex(TSTR("\\d+"), 3, true));
+
+        // forwards, with or without a closing '/', and on from the last match
+        CHECK(doc.find_text(TSTR("/\\d+"), 4, TextPos(0), TextPos(doc.byte_length()), false, true, &begin, &end, false, true));
+        CHECK(begin.byte_offset == 3 * unit && end.byte_offset == 5 * unit);
+        CHECK(doc.find_text(TSTR("/\\d+/"), 5, end, TextPos(doc.byte_length()), false, true, &begin, &end, false, true));
+        CHECK(begin.byte_offset == 11 * unit && end.byte_offset == 14 * unit);
+
+        // backwards: the last match
+        CHECK(doc.find_text(TSTR("/\\d+"), 4, TextPos(0), TextPos(doc.byte_length()), true, true, &begin, &end, false, true));
+        CHECK(begin.byte_offset == 11 * unit);
+
+        // ^ and $ are a line's ends
+        CHECK(doc.find_text(TSTR("/^id"), 4, TextPos(0), TextPos(doc.byte_length()), true, true, &begin, &end, false, true));
+        CHECK(begin.byte_offset == 8 * unit);
+        CHECK(doc.find_text(TSTR("/x$"), 3, TextPos(0), TextPos(doc.byte_length()), false, true, &begin, &end, false, true));
+        CHECK(begin.byte_offset == 6 * unit);
+
+        // case, and whole words
+        CHECK(!doc.find_text(TSTR("/ID"), 3, TextPos(0), TextPos(doc.byte_length()), false, true, &begin, &end, false, true));
+        CHECK(doc.find_text(TSTR("/ID"), 3, TextPos(0), TextPos(doc.byte_length()), false, false, &begin, &end, false, true));
+        CHECK(!doc.find_text(TSTR("/\\d"), 3, TextPos(0), TextPos(doc.byte_length()), false, true, &begin, &end, true, true));
+
+        // nothing for an invalid pattern, or an empty one; and why it's invalid
+        CHECK(!doc.find_text(TSTR("/("), 2, TextPos(0), TextPos(doc.byte_length()), false, true, &begin, &end, false, true));
+        CHECK(!doc.find_text(TSTR("/"), 1, TextPos(0), TextPos(doc.byte_length()), false, true, &begin, &end, false, true));
+        invalid = TextRegex::get(TSTR("/("), 2, true, true, false);
+        CHECK(invalid && !invalid->valid() && invalid->error()[0] != 0);
+
+        // the lines holding a match
+        doc.filter_lines(TSTR("/\\d"), 3, true, TextPos(0), doc.byte_length(),
+                         [&](TextPos line_begin, TextPos) { lines.push_back(line_begin.byte_offset); }, false, true);
+        CHECK(lines.size() == 2 && lines[0] == 0 && lines[1] == 8 * unit);
+
+        // replaced with their groups
+        CHECK(doc.replace_all(TSTR("/id=(\\d+)"), 9, true, TSTR("$1:id"), 5, false, true) == 2);
+        CHECK(read_document(doc) == TSTR("12:id x\n345:id\nfoo"));
+
+        doc.clear();
+        delete_file(path);
+    }
+}
+
 void textdocument_replaces_every_match_in_one_undo_step()
 {
     TextDocument doc;
@@ -2465,6 +2529,7 @@ const test_case tests[] =
     { "textdocument_change_excludes_header", textdocument_change_excludes_header },
     { "textdocument_find_text_searches_raw_sequence", textdocument_find_text_searches_raw_sequence },
     { "textdocument_finds_whole_words", textdocument_finds_whole_words },
+    { "textdocument_finds_regular_expressions", textdocument_finds_regular_expressions },
     { "textdocument_find_text_matches_ascii_case_insensitive", textdocument_find_text_matches_ascii_case_insensitive },
     { "textdocument_find_text_matches_unicode_case_insensitive_across_encodings", textdocument_find_text_matches_unicode_case_insensitive_across_encodings },
     { "textdocument_find_text_converts_query_to_document_encoding", textdocument_find_text_converts_query_to_document_encoding },

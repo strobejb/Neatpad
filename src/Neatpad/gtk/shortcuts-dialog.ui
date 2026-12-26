@@ -186,6 +186,12 @@
         </child>
         <child>
           <object class="AdwShortcutsItem">
+            <property name="title">Regular Expressions</property>
+            <property name="action-name">win.regex</property>
+          </object>
+        </child>
+        <child>
+          <object class="AdwShortcutsItem">
             <property name="title">Replace</property>
             <property name="action-name">win.replace</property>
           </object>

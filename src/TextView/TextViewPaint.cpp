@@ -12,6 +12,7 @@
 #include <limits.h>
 #include <string.h>
 #include "TextViewInternal.h"
+#include "../TextDocument/TextRegex.h"
 #include "../TextDocument/Unicode.h"
 
 // Diff gutter sizes, in pixels. The inset is the gap before the text edge.
@@ -625,6 +626,28 @@ void TextView::HighlightMatches(tchar_t *szText, int nTextLen, TextRun *attr)
 {
 	int length = (int)m_sMatchText.size();
 	int i = 0;
+
+	// a regular expression's matches, in the line without its line break
+	if(const TextRegex *pattern = TextRegex::get(m_sMatchText.data(), (uint32_t)length, m_fRegex, m_fMatchCase, m_fWholeWord))
+	{
+		int text = nTextLen;
+
+		while(text > 0 && (szText[text - 1] == '\n' || szText[text - 1] == '\r'))
+			text--;
+
+		pattern->matches(szText, (uint32_t)text, [&](uint32_t begin, uint32_t end)
+		{
+			for(uint32_t at = begin; at < end; at++)
+			{
+				attr[at].fg = GetColour(TXC_SEARCHMATCHTEXT);
+				attr[at].bg = GetColour(TXC_SEARCHMATCH);
+			}
+
+			return true;
+		});
+
+		return;
+	}
 
 	// UTF-8 text, regardless of case, is compared as UTF-16, as find does
 	if(TCHAR_UTF8 && !m_fMatchCase)

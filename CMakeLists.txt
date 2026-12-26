@@ -37,6 +37,7 @@ add_library(TextDocument STATIC
     src/TextDocument/TextDocument.cpp
     src/TextDocument/TextDocumentCoord.cpp
     src/TextDocument/TextDocumentFind.cpp
+    src/TextDocument/TextRegex.cpp
     src/TextDocument/Unicode.c
 )
 
@@ -124,6 +125,7 @@ if(GTK4_FOUND)
             DEPENDS ${NEATPAD_GTK}/neatpad.gresource.xml ${NEATPAD_GTK}/icons/neatpad-highlight-symbolic.svg
                     ${NEATPAD_GTK}/icons/neatpad-filter-symbolic.svg
                     ${NEATPAD_GTK}/icons/neatpad-both-styles-symbolic.svg
+                    ${NEATPAD_GTK}/icons/neatpad-regex-symbolic.svg
                     ${NEATPAD_GTK}/icons/adwaita/help-about-symbolic.svg
                     ${NEATPAD_GTK}/icons/adwaita/text-x-generic-symbolic.svg
                     ${NEATPAD_GTK}/icons/adwaita/folder-symbolic.svg

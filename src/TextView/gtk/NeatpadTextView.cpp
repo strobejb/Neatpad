@@ -11,6 +11,7 @@
 #include "GtkCanvas.h"
 #include "TextViewGtk.h"
 #include "../TextViewInternal.h"
+#include "../../TextDocument/TextRegex.h"
 
 #include <string.h>
 
@@ -937,6 +938,18 @@ void neatpad_text_view_index_file(NeatpadTextView *view, gboolean index)
     view_of(view)->IndexFile(index != FALSE);
 }
 
+gboolean neatpad_text_view_check_regex(const char *text, guint match, const char **error)
+{
+    const TextRegex *pattern = TextRegex::get(text, text ? (uint32_t)strlen(text) : 0, (match & NEATPAD_MATCH_REGEX) != 0,
+                                              (match & NEATPAD_MATCH_CASE) != 0,
+                                              (match & NEATPAD_MATCH_WHOLE_WORD) != 0);
+
+    if (error)
+        *error = pattern && !pattern->valid() ? pattern->error() : 0;
+
+    return pattern != 0;
+}
+
 NeatpadFindResult neatpad_text_view_find(NeatpadTextView *view, const char *text, gboolean backwards, guint match)
 {
     TextViewFind find = {};
@@ -949,6 +962,7 @@ NeatpadFindResult neatpad_text_view_find(NeatpadTextView *view, const char *text
     find.wrap      = true;
     find.matchcase = (match & NEATPAD_MATCH_CASE) != 0;
     find.wholeword = (match & NEATPAD_MATCH_WHOLE_WORD) != 0;
+    find.regex     = (match & NEATPAD_MATCH_REGEX) != 0;
 
     switch (view_of(view)->FindText(&find))
     {
@@ -974,6 +988,7 @@ guint64 neatpad_text_view_replace(NeatpadTextView *view, const char *text, const
     find.length        = (uint32_t)strlen(text);
     find.matchcase     = (match & NEATPAD_MATCH_CASE) != 0;
     find.wholeword     = (match & NEATPAD_MATCH_WHOLE_WORD) != 0;
+    find.regex         = (match & NEATPAD_MATCH_REGEX) != 0;
     find.replace       = replacement;
     find.replacelength = (uint32_t)strlen(replacement);
 
@@ -1008,6 +1023,7 @@ void neatpad_text_view_show_matches(NeatpadTextView *view, const char *text, gui
     find.length    = text ? (uint32_t)strlen(text) : 0;
     find.matchcase = (match & NEATPAD_MATCH_CASE) != 0;
     find.wholeword = (match & NEATPAD_MATCH_WHOLE_WORD) != 0;
+    find.regex     = (match & NEATPAD_MATCH_REGEX) != 0;
 
     view_of(view)->ShowMatches(find.length ? &find : 0, filter != FALSE);
     gtk_widget_queue_draw(GTK_WIDGET(view));

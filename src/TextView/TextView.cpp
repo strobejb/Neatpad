@@ -12,6 +12,7 @@
 #include <stdio.h>
 
 #include "TextViewInternal.h"
+#include "../TextDocument/TextRegex.h"
 
 //
 //	Constructor for TextView class. Its host owns it, and it calls the host
@@ -407,12 +408,12 @@ uint32_t TextView::FindText(const TextViewFind *find)
 	else
 		start = m_cursorPos;
 
-	if(!m_pTextDoc->find_text(find->text, find->length, find->backwards ? docStart : start, find->backwards ? start : docEnd, find->backwards != false, find->matchcase != false, &matchBegin, &matchEnd, find->wholeword))
+	if(!m_pTextDoc->find_text(find->text, find->length, find->backwards ? docStart : start, find->backwards ? start : docEnd, find->backwards != false, find->matchcase != false, &matchBegin, &matchEnd, find->wholeword, find->regex))
 	{
 		if(!find->wrap || docEnd == docStart)
 			return TVFR_NOTFOUND;
 
-		if(!m_pTextDoc->find_text(find->text, find->length, find->backwards ? start : docStart, find->backwards ? docEnd : start, find->backwards != false, find->matchcase != false, &matchBegin, &matchEnd, find->wholeword))
+		if(!m_pTextDoc->find_text(find->text, find->length, find->backwards ? start : docStart, find->backwards ? docEnd : start, find->backwards != false, find->matchcase != false, &matchBegin, &matchEnd, find->wholeword, find->regex))
 			return TVFR_NOTFOUND;
 
 		result = TVFR_FOUNDWRAPPED;
@@ -444,6 +445,7 @@ int32_t TextView::ShowMatches(const TextViewFind *find, bool fFilter)
 		m_sMatchText.assign(find->text, find->length);
 		m_fMatchCase = find->matchcase;
 		m_fWholeWord = find->wholeword;
+		m_fRegex     = find->regex;
 	}
 	else
 	{
@@ -479,7 +481,7 @@ size_w TextView::ReplaceText(const TextViewFind *find, bool fAll)
 		if(!LineFromPos(m_cursorPos, &caretLine) || !LineFromPos(m_scrollVPos, &topLine))
 			return 0;
 
-		if((count = m_pTextDoc->replace_all(find->text, find->length, find->matchcase != false, find->replace, find->replacelength, find->wholeword)) == 0)
+		if((count = m_pTextDoc->replace_all(find->text, find->length, find->matchcase != false, find->replace, find->replacelength, find->wholeword, find->regex)) == 0)
 			return 0;
 
 		ResetLineCache();
@@ -497,15 +499,20 @@ size_w TextView::ReplaceText(const TextViewFind *find, bool fAll)
 	{
 		// the selection holds a match if a match spans it exactly
 		if(!GetSelection(&start, &end) ||
-		   !m_pTextDoc->find_text(find->text, find->length, start, end, false, find->matchcase != false, &matchBegin, &matchEnd, find->wholeword) ||
+		   !m_pTextDoc->find_text(find->text, find->length, start, end, false, find->matchcase != false, &matchBegin, &matchEnd, find->wholeword, find->regex) ||
 		   matchBegin != start || matchEnd != end)
 			return 0;
+
+		// a regular expression's replacement has its groups ($1) and match ($&)
+		const TextRegex *pattern = TextRegex::get(find->text, find->length, find->regex, find->matchcase, find->wholeword);
+		std::basic_string<tchar_t> replace = pattern ? pattern->replacement(m_pTextDoc, start, end, find->replace, find->replacelength)
+		                                             : std::basic_string<tchar_t>(find->replace ? find->replace : TSTR(""), find->replacelength);
 
 		// replacing with nothing is erasing
 		m_pTextDoc->undo_group_begin();
 
-		if(find->replacelength != 0)
-			m_pTextDoc->replace_text(start, end, find->replace, find->replacelength, &change);
+		if(!replace.empty())
+			m_pTextDoc->replace_text(start, end, replace.data(), (uint32_t)replace.size(), &change);
 		else
 			m_pTextDoc->erase_text(start, end, &change);
 

@@ -204,6 +204,7 @@ void       action_find_previous(GSimpleAction *action, GVariant *parameter, gpoi
 void       action_go_to_line(GSimpleAction *action, GVariant *parameter, gpointer data);
 GtkWidget *search_bar(Editor *editor);
 GtkWidget *search_options(Editor *editor, int bar);
+void       show_regex(Editor *editor, GtkWidget *entry);
 void       action_match_option(GSimpleAction *action, GVariant *state, gpointer data);
 GtkWidget *goto_bar(Editor *editor);
 

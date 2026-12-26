@@ -40,12 +40,16 @@ typedef struct
 // so a flag for match case is it); with FILESEARCH_WHOLE_WORD a match is a whole
 // word, as the editor's find has it: no word character (an ASCII letter or digit,
 // an underscore, or any character outside ASCII) before it if it starts with
-// one, nor after it if it ends with one. Searching stops after max matches, or
-// as soon as *stop is set, from another thread.
+// one, nor after it if it ends with one. With FILESEARCH_REGEX, text starting
+// with '/' is a regular expression, as the editor's find has it (TextRegex.h):
+// the rest, without a closing '/', matched within each line; an invalid one
+// finds nothing. Searching stops after max matches, or as soon as *stop is
+// set, from another thread.
 enum
 {
     FILESEARCH_MATCH_CASE = 1,
-    FILESEARCH_WHOLE_WORD = 2
+    FILESEARCH_WHOLE_WORD = 2,
+    FILESEARCH_REGEX      = 4
 };
 
 FileSearch *filesearch_run(const char *folder, const char *text, const char *patterns, int match, int hidden,

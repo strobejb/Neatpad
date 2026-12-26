@@ -155,6 +155,7 @@
     <ClCompile Include="..\src\TextDocument\TextDocument.cpp" />
     <ClCompile Include="..\src\TextDocument\TextDocumentCoord.cpp" />
     <ClCompile Include="..\src\TextDocument\TextDocumentFind.cpp" />
+    <ClCompile Include="..\src\TextDocument\TextRegex.cpp" />
     <ClCompile Include="..\src\TextDocument\SaveFile.cpp" />
     <ClCompile Include="..\src\TextDocument\sequence.cpp" />
     <ClCompile Include="..\src\TextDocument\sequence_diff.cpp" />
@@ -203,6 +204,7 @@
     <ClInclude Include="..\src\TextDocument\sequence.h" />
     <ClInclude Include="..\src\TextDocument\sequence_state.h" />
     <ClInclude Include="..\src\TextDocument\TextDocument.h" />
+    <ClInclude Include="..\src\TextDocument\TextRegex.h" />
     <ClInclude Include="..\src\TextView\TextView.h" />
     <ClInclude Include="..\src\TextView\TextViewHost.h" />
     <ClInclude Include="..\src\TextView\win32\TextViewWin32.h" />

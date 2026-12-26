@@ -79,6 +79,7 @@ static const SHORTCUT g_shortcuts[] = {
     {_T("Find Previous"), _T("Shift+F3|Ctrl+Shift+G")},
     {_T("Match Case"), _T("Alt+C")},
     {_T("Match Whole Word"), _T("Alt+W")},
+    {_T("Regular Expressions"), _T("Alt+R")},
     {_T("Replace"), _T("Ctrl+H")},
     {_T("Go to Line"), _T("Ctrl+G|Ctrl+I")},
 

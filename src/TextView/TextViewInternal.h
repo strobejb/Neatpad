@@ -160,6 +160,7 @@ struct TextViewFind
 	bool           wrap;
 	bool           matchcase;
 	bool           wholeword;
+	bool           regex;	// text starting with '/' is a regular expression (TextRegex.h)
 	const tchar_t *replace;
 	uint32_t       replacelength;
 };
@@ -538,6 +539,7 @@ private:
 	std::basic_string<tchar_t> m_sMatchText;
 	bool		m_fMatchCase = false;
 	bool		m_fWholeWord = false;
+	bool		m_fRegex = false;
 
 	// Showing only the lines holding a match: they're written to a temp file
 	// as they're found, which m_pTextDoc shows, read-only, while m_pSourceDoc

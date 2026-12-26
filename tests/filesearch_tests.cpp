@@ -203,6 +203,33 @@ void filesearch_finds_whole_words()
     fs::remove_all(folder);
 }
 
+void filesearch_finds_regular_expressions()
+{
+    fs::path    folder = make_folder({{"a.txt", "id=12 x\nID=345\n/usr/bin\n"}});
+    FileSearch *found  = search(folder, "/\\d+/", FILESEARCH_REGEX);
+
+    // within each line, with or without a closing '/'
+    CHECK(filesearch_count(found) == 2);
+    CHECK(described(found, 0) == "a.txt:0:0:id=[12] x");
+    CHECK(described(found, 1) == "a.txt:1:0:ID=[345]");
+    filesearch_free(found);
+
+    // ^ a line's start, and case
+    found = search(folder, "/^id", FILESEARCH_REGEX | FILESEARCH_MATCH_CASE);
+    CHECK(filesearch_count(found) == 1);
+    filesearch_free(found);
+
+    // plain text without FILESEARCH_REGEX, and nothing for an invalid one
+    found = search(folder, "/usr", 0);
+    CHECK(filesearch_count(found) == 1 && described(found, 0) == "a.txt:2:0:[/usr]/bin");
+    filesearch_free(found);
+    found = search(folder, "/(", FILESEARCH_REGEX);
+    CHECK(filesearch_count(found) == 0);
+    filesearch_free(found);
+
+    fs::remove_all(folder);
+}
+
 const test_case tests[] =
 {
     { "filesearch_finds_text_in_every_file", filesearch_finds_text_in_every_file },
@@ -213,6 +240,7 @@ const test_case tests[] =
     { "filesearch_searches_only_the_files_wanted", filesearch_searches_only_the_files_wanted },
     { "filesearch_searches_ignored_files_last", filesearch_searches_ignored_files_last },
     { "filesearch_finds_whole_words", filesearch_finds_whole_words },
+    { "filesearch_finds_regular_expressions", filesearch_finds_regular_expressions },
 };
 }
 

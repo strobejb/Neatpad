@@ -59,6 +59,7 @@
 
 #define IDM_FIF_MATCHCASE 1
 #define IDM_FIF_WHOLEWORD 2
+#define IDM_FIF_REGEX     3
 
 // The results list's rows: a match is its index; a file, and the heading
 // over the files .gitignore lists, are flagged
@@ -184,6 +185,7 @@ static void ShowMatches(void)
     find.length    = lstrlen(text);
     find.matchcase = g_fSearchMatchCase;
     find.wholeword = g_fSearchWholeWord;
+    find.regex     = g_fSearchRegex;
 
     TextView_ShowMatches(g_hwndTextView, find.length ? &find : 0, FALSE);
 }
@@ -348,7 +350,8 @@ static void Search(void)
     }
 
     searching->match =
-        (g_fSearchMatchCase ? FILESEARCH_MATCH_CASE : 0) | (g_fSearchWholeWord ? FILESEARCH_WHOLE_WORD : 0);
+        (g_fSearchMatchCase ? FILESEARCH_MATCH_CASE : 0) | (g_fSearchWholeWord ? FILESEARCH_WHOLE_WORD : 0) |
+        (g_fSearchRegex ? FILESEARCH_REGEX : 0);
     searching->hidden = g_fSidebarHidden;
     g_pSearching      = searching;
     thread            = CreateThread(0, 0, SearchThread, searching, 0, 0);
@@ -409,6 +412,7 @@ static void Jump(void)
     find.length    = lstrlen(text);
     find.matchcase = g_fSearchMatchCase;
     find.wholeword = g_fSearchWholeWord;
+    find.regex     = g_fSearchRegex;
 
     for (i = 0; find.length && i <= match->nth; i++)
         TextView_FindText(g_hwndTextView, &find);
@@ -966,12 +970,12 @@ static LRESULT CALLBACK EditProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
 
         break;
 
-    // Alt+C and Alt+W, as GTK's: only while the bar has the focus, so the
-    // menu bar keeps its Alt keys elsewhere
+    // Alt+C, Alt+W and Alt+R, as GTK's: only while the bar has the focus, so
+    // the menu bar keeps its Alt keys elsewhere
     case WM_SYSKEYDOWN:
-        if (wParam == 'C' || wParam == 'W')
+        if (wParam == 'C' || wParam == 'W' || wParam == 'R')
         {
-            ToggleOption(wParam == 'C' ? IDM_FIF_MATCHCASE : IDM_FIF_WHOLEWORD);
+            ToggleOption(wParam == 'C' ? IDM_FIF_MATCHCASE : wParam == 'W' ? IDM_FIF_WHOLEWORD : IDM_FIF_REGEX);
             return 0;
         }
 
@@ -1103,22 +1107,25 @@ static void PaintBar(HWND hwnd)
     EndPaint(hwnd, &ps);
 }
 
-// The options button shows when one is on: the search bar's too
+// The options button shows when they aren't as at first: the search bar's too
 static void ShowOptionsState(void)
 {
-    BOOL on = ChromeEnabled() && (g_fSearchMatchCase || g_fSearchWholeWord);
+    BOOL on = ChromeEnabled() && (g_fSearchMatchCase || g_fSearchWholeWord || !g_fSearchRegex);
 
     SendMessage(g_hwndOptionsTB, TB_SETSTATE, IDC_FIF_OPTIONS,
                 MAKELONG(TBSTATE_ENABLED | (on ? TBSTATE_CHECKED : 0), 0));
 }
 
-// Match case or Match whole word: from the options menu, or Alt+C and Alt+W
+// Match case, Match whole word or Regular expressions: from the options menu,
+// or Alt+C, Alt+W and Alt+R
 static void ToggleOption(UINT cmd)
 {
     if (cmd == IDM_FIF_MATCHCASE)
         g_fSearchMatchCase = !g_fSearchMatchCase;
-    else
+    else if (cmd == IDM_FIF_WHOLEWORD)
         g_fSearchWholeWord = !g_fSearchWholeWord;
+    else
+        g_fSearchRegex = !g_fSearchRegex;
 
     SaveRegSettings();
     ShowOptionsState();
@@ -1137,12 +1144,13 @@ static void ShowOptionsMenu(HWND hwnd)
 
     AppendMenu(menu, MF_STRING | (g_fSearchMatchCase ? MF_CHECKED : 0), IDM_FIF_MATCHCASE, _T("Match &Case\tAlt+C"));
     AppendMenu(menu, MF_STRING | (g_fSearchWholeWord ? MF_CHECKED : 0), IDM_FIF_WHOLEWORD, _T("Match &Whole Word\tAlt+W"));
+    AppendMenu(menu, MF_STRING | (g_fSearchRegex ? MF_CHECKED : 0), IDM_FIF_REGEX, _T("&Regular Expressions\tAlt+R"));
 
     GetWindowRect(g_hwndOptionsTB, &rect);
     cmd = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_LEFTALIGN | TPM_TOPALIGN, rect.left, rect.bottom, 0, hwnd, 0);
     DestroyMenu(menu);
 
-    if (cmd == IDM_FIF_MATCHCASE || cmd == IDM_FIF_WHOLEWORD)
+    if (cmd == IDM_FIF_MATCHCASE || cmd == IDM_FIF_WHOLEWORD || cmd == IDM_FIF_REGEX)
         ToggleOption(cmd);
 }
 

@@ -46,6 +46,7 @@ BOOL  g_fShowLineEndings;
 BOOL  g_fShowStatusbar;
 BOOL  g_fSearchMatchCase;
 BOOL  g_fSearchWholeWord;
+BOOL  g_fSearchRegex = TRUE;
 LONG  g_nFilterContext = 2;
 LONG  g_nTabWidth      = 4;
 
@@ -131,6 +132,7 @@ static const struct
     {_T("RestoreSession"), L"editor", L"restore-session", KEY_BOOL},
     {_T("SearchMatchCase"), L"editor", L"match-case", KEY_BOOL},
     {_T("SearchWholeWord"), L"editor", L"whole-word", KEY_BOOL},
+    {_T("SearchRegex"), L"editor", L"regex", KEY_BOOL},
     {_T("RememberFolder"), L"editor", L"remember-folder", KEY_BOOL},
 
     // the Custom palette: the colours Options once kept for each display item
@@ -1030,6 +1032,7 @@ void LoadRegSettings()
     GetSettingInt(hKey, _T("ShowLineEndings"), &g_fShowLineEndings, FALSE);
     GetSettingInt(hKey, _T("SearchMatchCase"), &g_fSearchMatchCase, FALSE);
     GetSettingInt(hKey, _T("SearchWholeWord"), &g_fSearchWholeWord, FALSE);
+    GetSettingInt(hKey, _T("SearchRegex"), &g_fSearchRegex, TRUE);
     GetSettingInt(hKey, _T("SidebarWidth"), &g_nSidebarWidth, 240);
     GetSettingInt(hKey, _T("SidebarHidden"), &g_fSidebarHidden, FALSE);
     GetSettingStr(hKey, _T("SidebarFolder"), g_szSidebarFolder, MAX_PATH, _T(""));
@@ -1070,6 +1073,7 @@ void SaveRegSettings()
     WriteSettingInt(hKey, _T("ShowLineEndings"), g_fShowLineEndings);
     WriteSettingInt(hKey, _T("SearchMatchCase"), g_fSearchMatchCase);
     WriteSettingInt(hKey, _T("SearchWholeWord"), g_fSearchWholeWord);
+    WriteSettingInt(hKey, _T("SearchRegex"), g_fSearchRegex);
     WriteSettingInt(hKey, _T("TabWidth"), g_nTabWidth);
     WriteSettingInt(hKey, _T("InsertSpaces"), g_fInsertSpaces);
     WriteSettingInt(hKey, _T("AutoIndent"), g_fAutoIndent);

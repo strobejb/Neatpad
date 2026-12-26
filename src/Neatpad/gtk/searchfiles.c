@@ -394,8 +394,10 @@ static void on_index_changed(NeatpadTextView *view, gpointer data)
 //
 static void on_changed(GtkSearchEntry *entry, gpointer data)
 {
-    (void)entry;
-    search(data);
+    FindInFiles *files = data;
+
+    show_regex(files->editor, GTK_WIDGET(entry));
+    search(files);
 }
 
 static gboolean search_patterns(gpointer data)
@@ -437,6 +439,9 @@ static void on_patterns_activate(GtkEntry *patterns, gpointer data)
 // Match Case or Match Whole Word changed: the search again, while the bar's open
 void find_files_options_changed(FindInFiles *files)
 {
+    if (files)
+        show_regex(files->editor, GTK_WIDGET(files->entry));
+
     if (files && gtk_search_bar_get_search_mode(files->bar))
         search(files);
 }

@@ -558,6 +558,7 @@ static const GActionEntry window_actions[] = {
     {"edit-palette", action_edit_palette, 0, 0, 0, {0}},
     {"match-case", 0, 0, "false", action_match_option, {0}},
     {"whole-word", 0, 0, "false", action_match_option, {0}},
+    {"regex", 0, 0, "true", action_match_option, {0}},
 };
 
 //
@@ -699,6 +700,7 @@ GtkWindow *editor_window_new(GtkApplication *app, GFile *file)
     GtkDropTarget *drop;
 
     editor->window = GTK_WINDOW(window);
+    editor->match  = NEATPAD_MATCH_REGEX; // as the regex action is at first
     gtk_widget_add_css_class(window, "neatpad-window");
     editor->view   = NEATPAD_TEXT_VIEW(view);
     editor->zoom   = 100;

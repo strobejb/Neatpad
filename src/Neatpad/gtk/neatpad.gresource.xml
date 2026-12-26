@@ -48,6 +48,7 @@
     <file alias="neatpad-highlight-symbolic.svg">icons/neatpad-highlight-symbolic.svg</file>
     <file alias="neatpad-filter-symbolic.svg">icons/neatpad-filter-symbolic.svg</file>
     <file alias="neatpad-both-styles-symbolic.svg">icons/neatpad-both-styles-symbolic.svg</file>
+    <file alias="neatpad-regex-symbolic.svg">icons/neatpad-regex-symbolic.svg</file>
     <!-- GNOME's icons (icons/adwaita), by their names, for where the icon theme has
          none (macOS): the theme's own come first, so GNOME keeps them -->
     <file alias="color-select-symbolic.svg">icons/adwaita/color-select-symbolic.svg</file>

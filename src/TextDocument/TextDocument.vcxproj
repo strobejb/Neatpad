@@ -121,6 +121,7 @@
     <ClCompile Include="TextDocument.cpp" />
     <ClCompile Include="TextDocumentCoord.cpp" />
     <ClCompile Include="TextDocumentFind.cpp" />
+    <ClCompile Include="TextRegex.cpp" />
     <ClCompile Include="Unicode.c" />
   </ItemGroup>
   <ItemGroup>
@@ -129,6 +130,7 @@
     <ClInclude Include="sequence.h" />
     <ClInclude Include="sequence_state.h" />
     <ClInclude Include="TextDocument.h" />
+    <ClInclude Include="TextRegex.h" />
     <ClInclude Include="Unicode.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

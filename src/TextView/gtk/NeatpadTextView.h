@@ -98,12 +98,18 @@ void neatpad_text_view_get_index_info(NeatpadTextView *view, guint *percent, gbo
 void neatpad_text_view_index_file(NeatpadTextView *view, gboolean index);
 
 // How find, replace and show_matches match: NEATPAD_MATCH_CASE (TRUE, so a
-// gboolean for match case is one) and NEATPAD_MATCH_WHOLE_WORD, or 0
+// gboolean for match case is one), NEATPAD_MATCH_WHOLE_WORD and
+// NEATPAD_MATCH_REGEX (text starting with '/' is a regular expression), or 0
 enum
 {
     NEATPAD_MATCH_CASE       = 1,
-    NEATPAD_MATCH_WHOLE_WORD = 2
+    NEATPAD_MATCH_WHOLE_WORD = 2,
+    NEATPAD_MATCH_REGEX      = 4
 };
+
+// Whether text is a regular expression, as match has them: and if so, NULL
+// for error if it's a valid one, or why it isn't (the view's, till it asks again)
+gboolean neatpad_text_view_check_regex(const char *text, guint match, const char **error);
 
 // Find text from the caret, wrapping round the end, and select it
 typedef enum

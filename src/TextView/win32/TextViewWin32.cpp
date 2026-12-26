@@ -17,6 +17,7 @@
 #include "Win32Canvas.h"
 #include "racursor.h"
 #include "../TextViewInternal.h"
+#include "../../TextDocument/TextRegex.h"
 #include "../../Neatpad/win32/chrome/OverScroll.h"
 
 #ifndef SPI_GETCARETWIDTH
@@ -652,6 +653,16 @@ static COLORREF MixRGB(COLORREF rgbCol1, COLORREF rgbCol2)
 {
     return RGB((GetRValue(rgbCol1) + GetRValue(rgbCol2)) / 2, (GetGValue(rgbCol1) + GetGValue(rgbCol2)) / 2,
                (GetBValue(rgbCol1) + GetBValue(rgbCol2)) / 2);
+}
+
+//
+//	Whether a search that's a regular expression is valid, for the application (TextView.h)
+//
+extern "C" BOOL TextView_RegexValid(const TCHAR *text, BOOL matchcase)
+{
+    const TextRegex *pattern = TextRegex::get(text, (uint32_t)lstrlen(text), true, matchcase != FALSE, false);
+
+    return pattern == 0 || pattern->valid();
 }
 
 //

@@ -26,6 +26,9 @@ BOOL	 InitTextView();
 HWND	 CreateTextView(HWND hwndParent);
 COLORREF RealizeColour(COLORREF col);
 
+// Whether a search that's a regular expression (it starts with '/') is a valid one
+BOOL	 TextView_RegexValid(const TCHAR *text, BOOL matchcase);
+
 // The file a recovery store's state is for, without loading it: "" for an
 // untitled document. FALSE if the state can't be read.
 BOOL	 TextViewStateFilename(const TCHAR *directory, TCHAR *filename, int cchFilename);
@@ -221,6 +224,7 @@ typedef struct _TEXTVIEWFIND
 	TCHAR *replace;			// for TextView_Replace: what goes in place of a match
 	UINT replacelength;
 	BOOL wholeword;			// only matches with no word character either side (TextDocument::is_word_unit)
+	BOOL regex;				// text starting with '/' is a regular expression (TextRegex.h)
 } TEXTVIEWFIND;
 
 //

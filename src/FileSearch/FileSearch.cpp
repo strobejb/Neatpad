@@ -15,6 +15,7 @@
 #include <ctype.h>
 #include <filesystem>
 #include <fstream>
+#include <regex>
 #include <string.h>
 #include <string>
 #include <utility>
@@ -260,9 +261,55 @@ bool whole_word(const std::string &line, size_t at, size_t length, const std::st
     return !(is_word(typed.back()) && at + length < line.size() && is_word(line[at + length]));
 }
 
-// The matches in one file's text; false once there are max of them
+// A regular expression typed as the editor's find has it: what follows the
+// '/', without a closing one (unless it's escaped). False if it isn't valid.
+bool compile_regex(const std::string &typed, bool match_case, std::regex *regex)
+{
+    std::string pattern = typed.substr(1);
+    size_t      size    = pattern.size();
+
+    if (size > 0 && pattern[size - 1] == '/' && !(size > 1 && pattern[size - 2] == '\\'))
+        pattern.erase(size - 1);
+
+    try
+    {
+        *regex = std::regex(pattern, match_case ? std::regex::ECMAScript : std::regex::ECMAScript | std::regex::icase);
+        return true;
+    }
+    catch (const std::regex_error &)
+    {
+        return false;
+    }
+}
+
+// A regular expression's matches in a line, none of them empty: each one's start and length
+std::vector<std::pair<size_t, size_t>> regex_matches(const std::string &line, const std::regex &regex,
+                                                     bool whole_words)
+{
+    std::vector<std::pair<size_t, size_t>> found;
+
+    try
+    {
+        for (std::sregex_iterator at(line.begin(), line.end(), regex), done; at != done; ++at)
+        {
+            size_t start  = (size_t)at->position(0);
+            size_t length = (size_t)at->length(0);
+
+            if (length != 0 && (!whole_words || whole_word(line, start, length, at->str(0))))
+                found.push_back({start, length});
+        }
+    }
+    catch (const std::regex_error &)
+    {
+        // too complex to match: no more
+    }
+
+    return found;
+}
+
+// The matches in one file's text, of typed or of regex; false once there are max of them
 bool search_text(FileSearch *search, size_t path, const std::string &text, const std::string &typed, bool match_case,
-                 bool whole_words, size_t max)
+                 bool whole_words, size_t max, const std::regex *regex = 0)
 {
     auto same = [match_case](char a, char b) {
         return match_case ? a == b : lower(a) == lower(b);
@@ -281,7 +328,28 @@ bool search_text(FileSearch *search, size_t path, const std::string &text, const
         if (!line.empty() && line.back() == '\r')
             line.pop_back();
 
-        for (auto at = line.begin();;)
+        if (regex)
+        {
+            for (const auto &found_at : regex_matches(line, *regex, whole_words))
+            {
+                Match match;
+
+                if (search->found.size() >= max)
+                {
+                    search->truncated = true;
+                    return false;
+                }
+
+                match.path = path;
+                match.line = number;
+                match.nth  = nth++;
+                shown_line(line, found_at.first, found_at.second, match);
+                search->found.push_back(match);
+                found = true;
+            }
+        }
+
+        for (auto at = line.begin(); !regex;)
         {
             at = std::search(at, line.end(), typed.begin(), typed.end(), same);
 
@@ -382,13 +450,18 @@ FileSearch *filesearch_run(const char *folder, const char *text, const char *pat
         search->paths.push_back(std::move(file.second));
     }
 
-    for (size_t i = 0; i < search->paths.size() && !(stop && *stop); i++)
+    // a regular expression, compiled once: an invalid one finds nothing
+    std::regex  regex;
+    bool        is_regex = (match & FILESEARCH_REGEX) != 0 && text[0] == '/';
+    bool        valid    = !is_regex || compile_regex(text, (match & FILESEARCH_MATCH_CASE) != 0, &regex);
+
+    for (size_t i = 0; valid && i < search->paths.size() && !(stop && *stop); i++)
     {
         std::string contents;
 
         if (read_text(root / path_of(search->paths[i].c_str()), contents) &&
             !search_text(search, i, contents, text, (match & FILESEARCH_MATCH_CASE) != 0,
-                         (match & FILESEARCH_WHOLE_WORD) != 0, max))
+                         (match & FILESEARCH_WHOLE_WORD) != 0, max, is_regex ? &regex : 0))
             break;
     }
 

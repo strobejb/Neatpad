@@ -39,6 +39,8 @@ extern HWND g_hwndStatusbar;
 #define SEARCHBAR_EDIT_PADX 8
 #define IDM_SEARCH_MATCHCASE 50000
 #define IDM_SEARCH_WHOLEWORD 50002
+#define IDM_SEARCH_REGEX 50003
+#define SEARCH_REGEX_MARK _T(".*")
 
 static WNDPROC g_OldSearchEditProc;
 static int g_nSearchBarHeight;
@@ -143,12 +145,47 @@ static void SearchBarInitMetrics(HWND hwnd)
 	}
 }
 
+//
+//	A search that's a regular expression: it starts with '/', while Regular
+//	expressions is on. The search box shows .* at its right, as GTK's shows it
+//	in place of its magnifier, in the accent colour, or red while it isn't a
+//	valid one; the text keeps clear of it.
+//
+static BOOL SearchIsRegex(HWND hwndEdit)
+{
+	TCHAR first[2];
+
+	return GetDlgCtrlID(hwndEdit) == IDC_EDIT1 && g_fSearchRegex && GetWindowText(hwndEdit, first, 2) == 1 &&
+		first[0] == _T('/');
+}
+
+static void PaintRegexMark(HWND hwndEdit, HDC hdc)
+{
+	TCHAR text[1024];
+	RECT rect;
+	HFONT hOldFont;
+
+	GetWindowText(hwndEdit, text, ARRAYSIZE(text));
+	GetClientRect(hwndEdit, &rect);
+	rect.right -= SEARCHBAR_EDIT_PADX;
+
+	hOldFont = SelectObject(hdc, (HFONT)SendMessage(hwndEdit, WM_GETFONT, 0, 0));
+	SetBkMode(hdc, TRANSPARENT);
+	SetTextColor(hdc, TextView_RegexValid(text, g_fSearchMatchCase) ? GetSysColor(COLOR_HOTLIGHT) : RGB(0xe0, 0x1b, 0x24));
+	DrawText(hdc, SEARCH_REGEX_MARK, -1, &rect, DT_RIGHT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+	SelectObject(hdc, hOldFont);
+}
+
+static BOOL g_fRegexShown; // whether the search box's text keeps clear of the mark
+
 static void SetSearchEditPadding(HWND hwndEdit)
 {
 	RECT rect;
 	HDC hdc;
 	HFONT hOldFont;
 	TEXTMETRIC tm;
+	SIZE mark;
+	BOOL regex = SearchIsRegex(hwndEdit);
 	int textHeight;
 	int y;
 
@@ -156,6 +193,7 @@ static void SetSearchEditPadding(HWND hwndEdit)
 	hdc = GetDC(hwndEdit);
 	hOldFont = SelectObject(hdc, (HFONT)SendMessage(hwndEdit, WM_GETFONT, 0, 0));
 	GetTextMetrics(hdc, &tm);
+	GetTextExtentPoint32(hdc, SEARCH_REGEX_MARK, lstrlen(SEARCH_REGEX_MARK), &mark);
 	SelectObject(hdc, hOldFont);
 	ReleaseDC(hwndEdit, hdc);
 
@@ -165,12 +203,24 @@ static void SetSearchEditPadding(HWND hwndEdit)
 		y = 0;
 
 	rect.left += SEARCHBAR_EDIT_PADX;
-	rect.right -= SEARCHBAR_EDIT_PADX;
+	rect.right -= SEARCHBAR_EDIT_PADX + (regex ? mark.cx + SEARCHBAR_EDIT_PADX / 2 : 0);
 	rect.top = y;
 	rect.bottom = y + textHeight + 1;
 
 	SendMessage(hwndEdit, EM_SETRECTNP, 0, (LPARAM)&rect);
 	InvalidateRect(hwndEdit, 0, TRUE);
+
+	if(GetDlgCtrlID(hwndEdit) == IDC_EDIT1)
+		g_fRegexShown = regex;
+}
+
+// The search text changed, or Regular expressions: the mark, and room for it
+static void UpdateRegexMark(HWND hwndEdit)
+{
+	if(SearchIsRegex(hwndEdit) != g_fRegexShown)
+		SetSearchEditPadding(hwndEdit);
+	else if(g_fRegexShown)
+		InvalidateRect(hwndEdit, 0, FALSE);
 }
 
 // "Search", or "Replace", in an empty box
@@ -205,6 +255,9 @@ static void PaintSearchEdit(HWND hwndEdit, HDC hdc)
 		DrawText(hdc, hint, -1, &rect, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 		SelectObject(hdc, hOldFont);
 	}
+
+	if(SearchIsRegex(hwndEdit))
+		PaintRegexMark(hwndEdit, hdc);
 
 	GetClientRect(hwndEdit, &rect);
 	SelectObject(hdc, GetStockObject(NULL_BRUSH));
@@ -482,12 +535,12 @@ static LRESULT CALLBACK SearchEditProc(HWND hwnd, UINT msg, WPARAM wParam, LPARA
 			return 0;
 		break;
 
-	// Alt+C and Alt+W, as GTK's: only while the bar has the focus, so the
-	// menu bar keeps its Alt keys elsewhere
+	// Alt+C, Alt+W and Alt+R, as GTK's: only while the bar has the focus, so
+	// the menu bar keeps its Alt keys elsewhere
 	case WM_SYSKEYDOWN:
-		if(wParam == 'C' || wParam == 'W')
+		if(wParam == 'C' || wParam == 'W' || wParam == 'R')
 		{
-			ToggleSearchOption(wParam == 'C' ? IDM_SEARCH_MATCHCASE : IDM_SEARCH_WHOLEWORD);
+			ToggleSearchOption(wParam == 'C' ? IDM_SEARCH_MATCHCASE : wParam == 'W' ? IDM_SEARCH_WHOLEWORD : IDM_SEARCH_REGEX);
 			return 0;
 		}
 		break;
@@ -674,7 +727,10 @@ static INT_PTR CALLBACK SearchBarProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
 		// the matches of the text typed are highlighted as it's typed
 		case IDC_EDIT1:
 			if(HIWORD(wParam) == EN_CHANGE)
+			{
+				UpdateRegexMark((HWND)lParam);
 				SearchBarShowMatches();
+			}
 
 			return TRUE;
 
@@ -830,24 +886,29 @@ BOOL SearchBarIsVisible(void)
 	return g_hwndSearchBar && IsWindowVisible(g_hwndSearchBar);
 }
 
-// The options button shows when Match case or Match whole word is on
+// The options button shows when they aren't as at first: Match case or Match
+// whole word on, or Regular expressions off
 static void ShowSearchOptionsState(void)
 {
-	BOOL on = ChromeEnabled() && (g_fSearchMatchCase || g_fSearchWholeWord);
+	BOOL on = ChromeEnabled() && (g_fSearchMatchCase || g_fSearchWholeWord || !g_fSearchRegex);
 
 	SendMessage(g_hwndOptionsTB, TB_SETSTATE, IDC_SEARCH_OPTIONS, MAKELONG(TBSTATE_ENABLED | (on ? TBSTATE_CHECKED : 0), 0));
 }
 
-// Match case or Match whole word: from the options menu, or Alt+C and Alt+W
+// Match case, Match whole word or Regular expressions: from the options menu,
+// or Alt+C, Alt+W and Alt+R
 static void ToggleSearchOption(UINT cmd)
 {
 	if(cmd == IDM_SEARCH_MATCHCASE)
 		g_fSearchMatchCase = !g_fSearchMatchCase;
-	else
+	else if(cmd == IDM_SEARCH_WHOLEWORD)
 		g_fSearchWholeWord = !g_fSearchWholeWord;
+	else
+		g_fSearchRegex = !g_fSearchRegex;
 
 	SaveRegSettings();
 	ShowSearchOptionsState();
+	UpdateRegexMark(GetDlgItem(g_hwndSearchBar, IDC_EDIT1));
 	SearchBarShowMatches();
 }
 
@@ -863,6 +924,7 @@ static void ShowSearchOptionsMenu(HWND hwnd)
 
 	AppendMenu(hmenu, MF_STRING | (g_fSearchMatchCase ? MF_CHECKED : MF_UNCHECKED), IDM_SEARCH_MATCHCASE, _T("Match &Case\tAlt+C"));
 	AppendMenu(hmenu, MF_STRING | (g_fSearchWholeWord ? MF_CHECKED : MF_UNCHECKED), IDM_SEARCH_WHOLEWORD, _T("Match &Whole Word\tAlt+W"));
+	AppendMenu(hmenu, MF_STRING | (g_fSearchRegex ? MF_CHECKED : MF_UNCHECKED), IDM_SEARCH_REGEX, _T("&Regular Expressions\tAlt+R"));
 
 	GetWindowRect(g_hwndOptionsTB, &rect);
 	cmd = TrackPopupMenu(hmenu, TPM_RETURNCMD | TPM_LEFTALIGN | TPM_TOPALIGN, rect.left, rect.bottom, 0, hwnd, 0);
@@ -872,6 +934,7 @@ static void ShowSearchOptionsMenu(HWND hwnd)
 	{
 	case IDM_SEARCH_MATCHCASE:
 	case IDM_SEARCH_WHOLEWORD:
+	case IDM_SEARCH_REGEX:
 		ToggleSearchOption(cmd);
 		break;
 	}
@@ -899,6 +962,7 @@ static UINT SearchBarFind(BOOL backwards)
 	find.wrap = TRUE; // always, as GNOME's
 	find.matchcase = g_fSearchMatchCase;
 	find.wholeword = g_fSearchWholeWord;
+	find.regex = g_fSearchRegex;
 
 	result = TextView_FindText(g_hwndTextView, &find);
 	if(result == TVFR_NOTFOUND)
@@ -950,6 +1014,7 @@ static void SearchBarReplace(BOOL fAll)
 	find.wrap = TRUE; // always, as GNOME's
 	find.matchcase = g_fSearchMatchCase;
 	find.wholeword = g_fSearchWholeWord;
+	find.regex = g_fSearchRegex;
 	find.replace = with;
 	find.replacelength = lstrlen(with);
 
@@ -984,6 +1049,7 @@ static void SearchBarShowMatches(void)
 	find.length = lstrlen(text);
 	find.matchcase = g_fSearchMatchCase;
 	find.wholeword = g_fSearchWholeWord;
+	find.regex = g_fSearchRegex;
 
 	TextView_ShowMatches(g_hwndTextView, find.length ? &find : 0, g_fFiltering);
 }

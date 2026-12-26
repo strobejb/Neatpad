@@ -12,6 +12,7 @@
 #include <limits.h>
 #include <string.h>
 #include "TextDocument.h"
+#include "TextRegex.h"
 #include "SaveFile.h"
 #include "sequence_state.h"
 #include "Unicode.h"
@@ -1180,16 +1181,21 @@ size_w TextDocument::insert_text(TextPos at, const tchar_t *text, uint32_t lengt
 //	at once, however many matches there are.
 //
 size_w TextDocument::replace_all(const tchar_t *text, uint32_t length, bool matchcase, const tchar_t *replace, uint32_t replace_length,
-								 bool wholeword)
+								 bool wholeword, bool regex)
 {
-	struct match { TextPos begin, end; };
+	struct match { TextPos begin, end; std::basic_string<tchar_t> replace; };
 
 	std::vector<match> matches;
 	match found;
 	TextPos from;
+	const TextRegex *pattern = TextRegex::get(text, length, regex, matchcase, wholeword);
 
-	while(find_text(text, length, from, TextPos(byte_length()), false, matchcase, &found.begin, &found.end, wholeword))
+	while(find_text(text, length, from, TextPos(byte_length()), false, matchcase, &found.begin, &found.end, wholeword, regex))
 	{
+		// a regular expression's replacement, worked out before anything's replaced
+		if(pattern)
+			found.replace = pattern->replacement(this, found.begin, found.end, replace, replace_length);
+
 		matches.push_back(found);
 		from = found.end;
 	}
@@ -1201,7 +1207,9 @@ size_w TextDocument::replace_all(const tchar_t *text, uint32_t length, bool matc
 	{
 		const match &m = matches[i - 1];
 
-		if(replace_length != 0)
+		if(pattern && !m.replace.empty())
+			replace_text(m.begin, m.end, m.replace.data(), (uint32_t)m.replace.size(), 0);
+		else if(!pattern && replace_length != 0)
 			replace_text(m.begin, m.end, replace, replace_length, 0);
 		else
 			erase_text(m.begin, m.end, 0);

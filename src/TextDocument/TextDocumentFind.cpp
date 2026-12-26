@@ -14,6 +14,7 @@
 #include <memory>
 #include <vector>
 #include "TextDocument.h"
+#include "TextRegex.h"
 #include "Unicode.h"
 
 //
@@ -254,7 +255,8 @@ bool TextDocument::find_ascii_nocase(const tchar_t *text, uint32_t length, size_
 }
 
 TextPos TextDocument::filter_lines(const tchar_t *text, uint32_t length, bool matchcase, TextPos from, size_w bytes,
-								   const std::function<void(TextPos line_begin, TextPos line_next)> &found, bool wholeword)
+								   const std::function<void(TextPos line_begin, TextPos line_next)> &found, bool wholeword,
+								   bool regex)
 {
 	size_w    length_left = byte_length() - min_of(from.byte_offset, byte_length());
 	TextCoord last;
@@ -266,7 +268,7 @@ TextPos TextDocument::filter_lines(const tchar_t *text, uint32_t length, bool ma
 	if(!coord_from_pos(TextPos(from.byte_offset + min_of(bytes, length_left)), &last))
 		return from;
 
-	while(from < last.line_next && find_text(text, length, from, last.line_next, false, matchcase, &begin, &end, wholeword))
+	while(from < last.line_next && find_text(text, length, from, last.line_next, false, matchcase, &begin, &end, wholeword, regex))
 	{
 		coord_from_pos(begin, &line);
 		found(line.line_begin, line.line_next);
@@ -302,9 +304,12 @@ bool TextDocument::is_whole_word(const tchar_t *text, uint32_t length, TextPos b
 //	unit before its end
 //
 bool TextDocument::find_text(const tchar_t *text, uint32_t length, TextPos from_pos, TextPos to_pos, bool backwards, bool matchcase, TextPos *match_begin, TextPos *match_end,
-							 bool wholeword)
+							 bool wholeword, bool regex)
 {
 	size_w unit = code_unit_size();
+
+	if(const TextRegex *pattern = TextRegex::get(text, length, regex, matchcase, wholeword))
+		return pattern->find(this, min_of(from_pos, to_pos), max_of(from_pos, to_pos), backwards, match_begin, match_end);
 
 	if(from_pos > to_pos)
 	{
