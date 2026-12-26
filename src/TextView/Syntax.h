@@ -102,6 +102,9 @@ struct SyntaxDefinition
 {
     std::string                                  language;
     std::vector<std::string>                     files;    // file name patterns, such as *.c
+    std::string                                  commentLine;  // what comments a line out: //
+    std::string                                  commentStart; // or what a block comment starts
+    std::string                                  commentEnd;   // and ends with: /* */
     std::map<std::string, std::set<std::string>> lists;    // words, by list name
     std::vector<SyntaxContext>                   contexts; // lines start in the first
 };

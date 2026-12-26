@@ -5,6 +5,7 @@
 #
 language Lua
 files    *.lua *.rockspec .luacheckrc
+comment  "--"
 
 list keywords  and break do else elseif end for function goto if in local not or repeat
 list keywords  return then until while self

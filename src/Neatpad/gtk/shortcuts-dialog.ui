@@ -149,6 +149,13 @@
             <property name="accelerator">Insert</property>
           </object>
         </child>
+        <child>
+          <object class="AdwShortcutsItem">
+            <property name="title">Toggle Comment</property>
+            <property name="action-name">win.format</property>
+            <property name="action-target">'toggle-comment'</property>
+          </object>
+        </child>
       </object>
     </child>
     <child>

@@ -5,6 +5,7 @@
 #
 language Markdown
 files    *.md *.markdown
+comment  "<!--" "-->"
 
 context main
     escape                     escape

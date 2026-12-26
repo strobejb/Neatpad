@@ -4,6 +4,7 @@
 #
 language CSS
 files    *.css
+comment  "/*" "*/"
 
 list constants inherit initial unset revert none auto transparent currentColor
 

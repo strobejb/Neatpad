@@ -1,0 +1,53 @@
+// Copyright (c) 2004-2026 James Brown, Catch22 Solutions
+// SPDX-License-Identifier: MIT
+
+//
+//	MODULE:		TextFormatter.h
+//
+//	PURPOSE:	Edits that reshape whole lines, such as commenting them out.
+//				Each takes the lines' text, line breaks and all, and gives the
+//				text to put in their place: it knows nothing of the document or
+//				the view, which reads the lines, replaces them as one undo step
+//				and puts the selection back (TextView::Format, at the end of TextFormatter.cpp).
+//
+#ifndef TEXTFORMATTER_INCLUDED
+#define TEXTFORMATTER_INCLUDED
+
+#include <string>
+
+#include "../TextDocument/TextDocument.h"
+#include "Syntax.h"
+
+// What the edits need to know of the language and the settings
+struct TextFormatOptions
+{
+    std::string commentLine;  // a line comment's marker, as "//" (ASCII)
+    std::string commentStart; // or a block comment's, as "/*" and "*/"
+    std::string commentEnd;
+};
+
+class TextFormatter
+{
+  public:
+    typedef std::basic_string<tchar_t> Text;
+
+    explicit TextFormatter(const TextFormatOptions &options);
+
+    // The options a language gives: none for plain text (0)
+    static TextFormatOptions Options(const SyntaxDefinition *definition);
+
+    //
+    //	Comments the lines out, each at the least indent of them, or takes the
+    //	comments off if every line but blank ones has one. Blank lines are left
+    //	as they are. False, with result unchanged, where there's nothing to do:
+    //	all the lines blank, or no comment for the language.
+    //
+    bool ToggleComment(const Text &lines, Text *result) const;
+
+  private:
+    Text m_line;
+    Text m_start;
+    Text m_end;
+};
+
+#endif

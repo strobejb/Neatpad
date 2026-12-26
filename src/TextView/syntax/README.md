@@ -46,6 +46,7 @@ terminal with its file and line, such as
 | --- | --- |
 | `language NAME` | The language's name. Once, and required. |
 | `files PATTERN...` | The file names it's for, such as `*.c`. Any number. |
+| `comment LINE` or `comment START END` | What Toggle Comment (Ctrl+/) puts round a line: a line comment's marker, as `"//"`, or a block comment's two, as `"/*" "*/"`. Once at most; without it, nothing is toggled. Quote `"#"`, which would start a comment. |
 | `list NAME WORD...` | Words for `word in NAME` to look up. A list can go on over several `list` lines. |
 | `context NAME [KIND] [end-of-line]` | Starts a context: the rules after it, up to the next context, belong to it. |
 | `PATTERN [at line-start] KIND [enter NAME \| leave]` | A rule, in the context above it. `at line-start` matches only at a line's first character, as a Markdown heading's `#`. |

@@ -5,6 +5,7 @@
 #
 language Dockerfile
 files    Dockerfile Dockerfile.* *.dockerfile Containerfile Containerfile.*
+comment  "#"
 
 list instructions  FROM RUN CMD LABEL MAINTAINER EXPOSE ENV ADD COPY ENTRYPOINT VOLUME USER
 list instructions  WORKDIR ARG ONBUILD STOPSIGNAL HEALTHCHECK SHELL

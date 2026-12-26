@@ -13,6 +13,7 @@
 #
 language PlantUML
 files    *.puml *.plantuml *.pu *.iuml *.wsd
+comment  "'"
 
 # what's named after them is an actor, an element or a class; as, of and over
 # name one too

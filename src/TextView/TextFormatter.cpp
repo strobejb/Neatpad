@@ -1,0 +1,296 @@
+// Copyright (c) 2004-2026 James Brown, Catch22 Solutions
+// SPDX-License-Identifier: MIT
+
+//
+//	MODULE:		TextFormatter.cpp
+//
+//	PURPOSE:	Edits that reshape whole lines (TextFormatter.h), and the
+//				view's side of them, TextView::Format, at the end
+//
+//	NOTES:		www.catch22.net
+//
+
+#include <algorithm>
+#include <vector>
+
+#include "TextFormatter.h"
+#include "TextViewInternal.h"
+
+namespace
+{
+typedef TextFormatter::Text Text;
+
+// A line: its text, and its line break apart, as it's kept as it was
+struct Line
+{
+    Text text;
+    Text lineBreak;
+};
+
+// ASCII text in the build's units
+Text Units(const std::string &ascii)
+{
+    return Text(ascii.begin(), ascii.end());
+}
+
+// The text, a line at a time; the last line has no line break, perhaps
+std::vector<Line> Split(const Text &text)
+{
+    std::vector<Line> lines;
+    size_t            at = 0;
+
+    while (at < text.size())
+    {
+        size_t end  = text.find_first_of(Units("\r\n"), at);
+        Line   line;
+
+        if (end == Text::npos)
+            end = text.size();
+
+        line.text = text.substr(at, end - at);
+        at        = end;
+
+        if (at < text.size() && text[at] == '\r')
+            line.lineBreak += text[at++];
+
+        if (at < text.size() && text[at] == '\n')
+            line.lineBreak += text[at++];
+
+        lines.push_back(line);
+    }
+
+    return lines;
+}
+
+// How much of a line is spaces and tabs at its start: all of it, if it's blank
+size_t Indent(const Text &text)
+{
+    size_t indent = 0;
+
+    while (indent < text.size() && (text[indent] == ' ' || text[indent] == '\t'))
+        indent++;
+
+    return indent;
+}
+
+bool IsBlank(const Text &text)
+{
+    return Indent(text) == text.size();
+}
+
+bool StartsWith(const Text &text, size_t at, const Text &prefix)
+{
+    return text.compare(at, prefix.size(), prefix) == 0;
+}
+
+bool EndsWith(const Text &text, const Text &suffix)
+{
+    return text.size() >= suffix.size() && text.compare(text.size() - suffix.size(), suffix.size(), suffix) == 0;
+}
+
+// A line without the spaces and tabs at its end
+size_t TrimmedEnd(const Text &text)
+{
+    size_t end = text.size();
+
+    while (end > 0 && (text[end - 1] == ' ' || text[end - 1] == '\t'))
+        end--;
+
+    return end;
+}
+}
+
+TextFormatter::TextFormatter(const TextFormatOptions &options)
+    : m_line(Units(options.commentLine)), m_start(Units(options.commentStart)), m_end(Units(options.commentEnd))
+{
+}
+
+TextFormatOptions TextFormatter::Options(const SyntaxDefinition *definition)
+{
+    TextFormatOptions options;
+
+    if (definition)
+    {
+        options.commentLine  = definition->commentLine;
+        options.commentStart = definition->commentStart;
+        options.commentEnd   = definition->commentEnd;
+    }
+
+    return options;
+}
+
+bool TextFormatter::ToggleComment(const Text &text, Text *result) const
+{
+    std::vector<Line> lines     = Split(text);
+    bool              block     = m_line.empty();
+    bool              commented = true;
+    bool              any       = false;
+    size_t            indent    = Text::npos;
+
+    if (block && (m_start.empty() || m_end.empty()))
+        return false;
+
+    // the least indent, and whether every line is commented already
+    for (const Line &line : lines)
+    {
+        size_t at = Indent(line.text);
+
+        if (IsBlank(line.text))
+            continue;
+
+        any    = true;
+        indent = std::min(indent, at);
+
+        if (block)
+        {
+            Text trimmed = line.text.substr(0, TrimmedEnd(line.text));
+
+            commented = commented && StartsWith(trimmed, at, m_start) &&
+                        EndsWith(trimmed, m_end) && trimmed.size() - at >= m_start.size() + m_end.size();
+        }
+        else
+        {
+            commented = commented && StartsWith(line.text, at, m_line);
+        }
+    }
+
+    if (!any)
+        return false;
+
+    result->clear();
+
+    for (Line &line : lines)
+    {
+        size_t at = Indent(line.text);
+
+        if (!IsBlank(line.text))
+        {
+            const Text &open = block ? m_start : m_line;
+
+            if (commented)
+            {
+                // the marker off, and the space after it
+                size_t length = open.size();
+
+                if (at + length < line.text.size() && line.text[at + length] == ' ')
+                    length++;
+
+                line.text.erase(at, length);
+
+                if (block)
+                {
+                    size_t end = TrimmedEnd(line.text);
+
+                    line.text.erase(end - m_end.size());
+
+                    if (!line.text.empty() && line.text.back() == ' ')
+                        line.text.pop_back();
+                }
+            }
+            else
+            {
+                // the marker on, at the least indent, and a space after it
+                line.text.insert(indent, open + Units(" "));
+
+                if (block)
+                    line.text.insert(TrimmedEnd(line.text), Units(" ") + m_end);
+            }
+        }
+
+        *result += line.text + line.lineBreak;
+    }
+
+    return true;
+}
+
+//
+//	The view's side: the lines the selection is on (or the caret's) are read,
+//	reshaped by a TVF_* action, and put back as one undo step, the new lines
+//	selected, or the caret kept where it was in its line
+//
+// The most text an action reshapes at once
+#define FORMAT_BYTE_LIMIT (16 << 20)
+
+bool TextView::Format(uint32_t action)
+{
+    TextCoord             start, end, first, last;
+    TextChange            change;
+    TextFormatter         formatter(m_formatOptions);
+    TextFormatter::Text   result;
+    bool                  selected = GetSelection(&start, &end);
+    size_w                caretLine;
+    size_w                caretColumn = m_cursorPos.column;
+
+    if (m_nEditMode == MODE_READONLY || !LineFromPos(m_cursorPos, &caretLine))
+        return false;
+
+    if (!selected)
+        start = end = m_cursorPos;
+
+    // whole lines: a selection ending at a line's start leaves that line out
+    if (selected && end.column == 0 && end.line_begin > start.line_begin)
+        m_pTextDoc->coord_from_pos(TextPos(end.line_begin.byte_offset - 1), &end);
+
+    if (!m_pTextDoc->coord_from_pos(start.line_begin, &first) || !m_pTextDoc->coord_from_pos(end.line_begin, &last))
+        return false;
+
+    TextPos from = first.line_begin;
+    TextPos to   = last.line_next;
+
+    if (to.byte_offset - from.byte_offset > FORMAT_BYTE_LIMIT)
+        return false;
+
+    std::vector<tchar_t> buffer((size_t)(to.byte_offset - from.byte_offset) * 3 + 1);
+    TextReader           reader = m_pTextDoc->text_from_range(from, to);
+    TextFormatter::Text  lines(buffer.data(), reader.read(buffer.data(), (uint32_t)buffer.size()));
+    bool                 done   = false;
+
+    if (action == TVF_TOGGLECOMMENT)
+        done = formatter.ToggleComment(lines, &result);
+
+    if (!done || result == lines)
+        return false;
+
+    m_pTextDoc->undo_group_begin();
+    m_pTextDoc->replace_text(from, to, result.data(), (uint32_t)result.size(), &change);
+    m_pTextDoc->undo_group_end();
+    m_pTextDoc->undo_group_break();
+
+    AdjustCoordsForChange(&change);
+    ResetLineCache();
+
+    if (selected)
+    {
+        // the new lines selected, as a whole
+        m_pTextDoc->coord_from_pos(change.at, &m_selAnchor);
+        m_pTextDoc->coord_from_pos(TextPos(change.at.byte_offset + change.inserted), &m_cursorPos);
+    }
+    else
+    {
+        // the caret where it was in its line, moved along with the text after
+        // the line's indent
+        TextCoord line;
+        size_w    before = lines.size();
+        size_w    after  = result.size();
+        size_w    indent = 0;
+
+        while (indent < before && (lines[indent] == ' ' || lines[indent] == '\t'))
+            indent++;
+
+        if (caretColumn > indent)
+            caretColumn = after >= before ? caretColumn + (after - before)
+                                          : caretColumn - min_of(caretColumn - indent, before - after);
+
+        if (LineStart(caretLine, &line))
+            m_pTextDoc->coord_from_line_pos(&line, caretColumn, &m_cursorPos);
+
+        m_selAnchor = m_cursorPos;
+    }
+
+    m_nSelectionType = SEL_NORMAL;
+
+    RefreshWindow();
+    UpdateViewState(true);
+    NotifyParent(TVNOTIFY_CHANGED);
+    return true;
+}

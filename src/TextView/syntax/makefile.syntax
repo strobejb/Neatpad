@@ -5,6 +5,7 @@
 #
 language Makefile
 files    Makefile makefile GNUmakefile *.mk *.mak Makefile.* *.make
+comment  "#"
 
 list keywords  ifeq ifneq ifdef ifndef else endif include sinclude define endef
 list keywords  export unexport override private vpath

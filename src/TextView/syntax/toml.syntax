@@ -5,6 +5,7 @@
 #
 language TOML
 files    *.toml Cargo.lock
+comment  "#"
 
 list constants true false inf nan
 

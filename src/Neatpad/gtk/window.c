@@ -545,6 +545,7 @@ static const GActionEntry window_actions[] = {
     {"find-previous", action_find_previous, 0, 0, 0, {0}},
     {"go-to-line", action_go_to_line, 0, 0, 0, {0}},
     {"matching-bracket", action_matching_bracket, 0, 0, 0, {0}},
+    {"format", action_format, "s", 0, 0, {0}},
     {"close", action_close, 0, 0, 0, {0}},
     {"follow", 0, 0, "false", action_follow, {0}},
     {"zoom-in", action_zoom_in, 0, 0, 0, {0}},

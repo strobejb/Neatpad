@@ -5,6 +5,7 @@
 #
 language CMake
 files    CMakeLists.txt *.cmake CMakePresets.json.in
+comment  "#"
 
 list keywords  if elseif else endif foreach endforeach while endwhile function endfunction
 list keywords  macro endmacro block endblock return break continue

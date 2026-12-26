@@ -6,6 +6,7 @@
 #
 language C#
 files    *.cs *.csx
+comment  "//"
 
 # words a type's name follows: class Foo, new Bar(), namespace Baz
 list declares  class struct interface enum record namespace new delegate

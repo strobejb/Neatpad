@@ -6,6 +6,7 @@
 #
 language Rust
 files    *.rs
+comment  "//"
 
 # words a type's name follows: struct Foo, impl Bar, dyn Baz
 list declares  struct enum trait union impl dyn

@@ -66,7 +66,8 @@ add_library(TextViewEngine STATIC
     src/TextView/TextViewRecovery.cpp
     src/TextView/TextViewScroll.cpp
     src/TextView/TextViewSyntax.cpp
-    src/TextView/TextViewBrackets.cpp
+    src/TextView/BracketMatcher.cpp
+    src/TextView/TextFormatter.cpp
     src/TextView/SyntaxLexer.cpp
     src/TextView/SyntaxParser.cpp
     src/TextView/TextPalette.cpp
@@ -197,6 +198,7 @@ if(GTK4_FOUND)
 
         add_executable(neatpad src/Neatpad/gtk/neatpad.c src/Neatpad/gtk/window.c src/Neatpad/gtk/files.c
                                src/Neatpad/gtk/recent.c src/Neatpad/gtk/search.c src/Neatpad/gtk/searchfiles.c
+                               src/Neatpad/gtk/format.c
                                src/Neatpad/gtk/statusbar.c src/Neatpad/gtk/info.c
                                src/Neatpad/gtk/appearance.c src/Neatpad/gtk/syntax.c src/Neatpad/gtk/palette.c
                                src/Neatpad/gtk/palette-editor.c
@@ -249,6 +251,7 @@ add_executable(CoreTests
     tests/engine_tests.cpp
     tests/syntax_tests.cpp
     tests/palette_tests.cpp
+    tests/formatter_tests.cpp
     tests/filefinder_tests.cpp
     tests/filesearch_tests.cpp
 )

@@ -7,6 +7,7 @@
 #
 language Python
 files    *.py *.pyi *.pyw SConstruct SConscript
+comment  "#"
 
 # words a name follows: def run, class Widget
 list defines   def

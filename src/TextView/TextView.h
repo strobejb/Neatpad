@@ -96,6 +96,7 @@ BOOL	 TextViewStateFilename(const TCHAR *directory, TCHAR *filename, int cchFile
 #define TXM_GETSYNTAXNAME (TXM_BASE + 55)
 #define TXM_GETWINDOWCOLOUR (TXM_BASE + 56)
 #define TXM_JUMPTOBRACKET (TXM_BASE + 57)
+#define TXM_FORMAT (TXM_BASE + 58)
 
 // Apply a base palette and an optional overlay: .palette files' UTF-8 text
 typedef struct
@@ -120,6 +121,10 @@ typedef struct
 
 // The caret to the bracket that pairs with the one beside it: FALSE if there's none
 #define TextView_JumpToBracket(hwndTV) ((BOOL)SendMessage((hwndTV), TXM_JUMPTOBRACKET, 0, 0))
+
+// The selected lines, or the caret's, reshaped by a TVF_* action, as one undo
+// step: FALSE if there was nothing to do
+#define TextView_Format(hwndTV, action) ((BOOL)SendMessage((hwndTV), TXM_FORMAT, (WPARAM)(UINT)(action), 0))
 
 // Register UTF-8 .syntax files embedded as RCDATA in the application.
 // The view selects the first matching definition when a document gets a name.

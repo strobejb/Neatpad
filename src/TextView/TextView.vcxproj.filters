@@ -48,7 +48,10 @@
     <ClCompile Include="TextViewSyntax.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="TextViewBrackets.cpp">
+    <ClCompile Include="BracketMatcher.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="TextFormatter.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="SyntaxLexer.cpp">
@@ -105,6 +108,12 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="TextPalette.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="BracketMatcher.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="TextFormatter.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="win32\UspTextLayout.h">

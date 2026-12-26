@@ -136,6 +136,7 @@ void TextView::UseSyntax(const SyntaxDefinition *definition)
         return;
 
     m_pSyntax.reset(definition ? new SyntaxLexer(*definition) : 0);
+    m_formatOptions = TextFormatter::Options(definition);
 
     ResetLineCache();
     UpdateCaretCoord(&m_cursorPos, true, &m_nCaretPosX);
@@ -261,7 +262,7 @@ const char *TextView::PaletteKeyAt(int x, int y)
     if ((uint32_t)at >= start && (uint32_t)at < end)
         return "selection";
 
-    if (IsBracketAt(&line, at))
+    if (m_brackets.IsAt(line.line_begin, (uint32_t)at))
         return "bracket";
 
     if (runs[at].bg == GetColour(TXC_SEARCHMATCH) && runs[at].fg == GetColour(TXC_SEARCHMATCHTEXT))

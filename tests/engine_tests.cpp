@@ -721,6 +721,45 @@ void engine_matches_brackets()
     CHECK(!v.view->JumpToBracket());
 }
 
+//
+//	Toggle Comment: the caret's line, or the lines the selection is on, by the
+//	language's marker, as one undo step; nothing for plain text
+//
+void engine_toggles_comments()
+{
+    EngineView         v(U"int a;\n  b();\nc;\n");
+    TextViewCursorInfo info;
+    const char        *c = "# neatpad-syntax-v1\n"
+                           "language C\n"
+                           "files *.c\n"
+                           "comment \"//\"\n"
+                           "context main\n";
+
+    CHECK(!v.view->Format(TVF_TOGGLECOMMENT));
+
+    // the caret's line, the caret moving along with the text
+    CHECK(v.view->ChooseSyntax(&c, 1, "x.c") == 0);
+    v.key(TVK_RIGHT);
+    CHECK(v.view->Format(TVF_TOGGLECOMMENT));
+    CHECK(v.text() == TSTR("// int a;\n  b();\nc;\n"));
+    v.view->FillCursorInfo(&info);
+    CHECK(info.nColumnNo == 4);
+
+    // the first two lines selected, to the next line's start: both commented,
+    // the first again, as the second wasn't
+    v.key(TVK_HOME);
+    v.key(TVK_DOWN, TextViewHost::TVMOD_SHIFT);
+    v.key(TVK_DOWN, TextViewHost::TVMOD_SHIFT);
+    CHECK(v.view->Format(TVF_TOGGLECOMMENT));
+    CHECK(v.text() == TSTR("// // int a;\n//   b();\nc;\n"));
+
+    // one undo step each
+    CHECK(v.view->Undo());
+    CHECK(v.text() == TSTR("// int a;\n  b();\nc;\n"));
+    CHECK(v.view->Undo());
+    CHECK(v.text() == TSTR("int a;\n  b();\nc;\n"));
+}
+
 // Unsaved edits saved as recovery state, and restored into a new view: the
 // text, the file it's for, and the caret
 //
@@ -956,6 +995,7 @@ const test_case tests[] =
     { "engine_highlights_matches_regardless_of_case", engine_highlights_matches_regardless_of_case },
     { "engine_colours_syntax_across_lines", engine_colours_syntax_across_lines },
     { "engine_matches_brackets", engine_matches_brackets },
+    { "engine_toggles_comments", engine_toggles_comments },
 };
 }
 

@@ -6,6 +6,7 @@
 language "HTML and XML"
 files    *.html *.htm *.xhtml *.xml *.svg *.xsd *.xsl *.xslt *.wsdl *.rss *.atom *.plist
 files    *.ui *.xaml *.resx *.manifest *.csproj *.vcxproj *.vbproj *.fsproj *.props *.targets *.filters
+comment  "<!--" "-->"
 
 context main
     "<!--"             comment       enter comment

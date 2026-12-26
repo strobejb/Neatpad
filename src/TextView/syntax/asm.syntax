@@ -7,6 +7,7 @@
 #
 language Assembly
 files    *.asm *.s *.S *.nasm *.inc.asm *.masm
+comment  ";"
 
 list keywords  section segment global extern bits default db dw dd dq dt do dy resb resw
 list keywords  resd resq rest times equ incbin align proc endp macro endm proto invoke public

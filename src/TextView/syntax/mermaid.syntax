@@ -8,6 +8,7 @@
 #
 language Mermaid
 files    *.mmd *.mermaid
+comment  "%%"
 
 # a word stops at a hyphen: stateDiagram-v2 and sankey-beta are listed as
 # stateDiagram and sankey

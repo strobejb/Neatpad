@@ -72,6 +72,7 @@ static const SHORTCUT g_shortcuts[] = {
     {_T("Paste"), _T("Ctrl+V")},
     {_T("Select All"), _T("Ctrl+A")},
     {_T("Insert or Overwrite"), _T("Insert")},
+    {_T("Toggle Comment"), _T("Ctrl+/")},
 
     {_T("Find"), 0},
     {_T("Find"), _T("Ctrl+F")},

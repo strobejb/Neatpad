@@ -518,6 +518,9 @@ LRESULT TextViewWin32::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
     case TXM_JUMPTOBRACKET:
         return view->JumpToBracket();
 
+    case TXM_FORMAT:
+        return view->Format((uint32_t)wParam);
+
     case TXM_GETWINDOWCOLOUR:
     {
         auto found = m_windowColours.find((const char *)wParam);

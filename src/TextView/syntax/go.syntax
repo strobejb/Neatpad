@@ -5,6 +5,7 @@
 #
 language Go
 files    *.go go.mod go.work
+comment  "//"
 
 # a type's name follows: type Server struct
 list declares  type

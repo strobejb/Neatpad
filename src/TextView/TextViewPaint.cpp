@@ -812,7 +812,7 @@ int TextView::ApplyTextAttributes(TextCoord *line, uint32_t &nColumn, tchar_t *s
 	//	STEP 2. Highlight the search's matches (overriding syntax colouring)
 	//
 	HighlightMatches(szText, nTextLen, attr);
-	HighlightBrackets(line, nTextLen, attr);
+	m_brackets.Paint(line->line_begin, nTextLen, attr, m_rgbBracket);
 
 	//
 	//	STEP 3:  Now apply text-selection (overrides everything else)

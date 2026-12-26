@@ -38,6 +38,9 @@
     <ClCompile Include="palette_tests.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="formatter_tests.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="filefinder_tests.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -126,7 +129,10 @@
     <ClCompile Include="..\src\TextView\TextViewSyntax.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\src\TextView\TextViewBrackets.cpp">
+    <ClCompile Include="..\src\TextView\BracketMatcher.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\TextView\TextFormatter.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\src\TextView\SyntaxLexer.cpp">

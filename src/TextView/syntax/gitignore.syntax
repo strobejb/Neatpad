@@ -6,6 +6,7 @@
 language Git
 files    .gitignore .gitattributes .git-blame-ignore-revs .dockerignore .npmignore .prettierignore
 files    .eslintignore .hgignore
+comment  "#"
 
 list keywords  text binary eol diff merge filter ident export-ignore export-subst delta
 list keywords  working-tree-encoding whitespace crlf lf linguist-vendored linguist-generated

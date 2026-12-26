@@ -68,6 +68,7 @@ class Parser
     bool Statement(const Words &words);
     bool Language(const Words &words);
     bool Files(const Words &words);
+    bool Comment(const Words &words);
     bool List(const Words &words);
     bool Context(const Words &words);
     bool Rule(const Words &words);
@@ -181,6 +182,9 @@ bool Parser::Statement(const Words &words)
     if (!first.quoted && first.text == "files")
         return Files(words);
 
+    if (!first.quoted && first.text == "comment")
+        return Comment(words);
+
     if (!first.quoted && first.text == "list")
         return List(words);
 
@@ -215,6 +219,32 @@ bool Parser::Files(const Words &words)
 
     for (size_t i = 1; i < words.size(); i++)
         m_def->files.push_back(words[i].text);
+
+    return true;
+}
+
+//
+//	comment LINE, or comment START END: what comments a line out, for the
+//	view's toggle
+//
+bool Parser::Comment(const Words &words)
+{
+    if (!m_def->commentLine.empty() || !m_def->commentStart.empty())
+        return Fail(m_line, "the comment is already given");
+
+    if (words.size() == 2)
+    {
+        m_def->commentLine = words[1].text;
+    }
+    else if (words.size() == 3)
+    {
+        m_def->commentStart = words[1].text;
+        m_def->commentEnd   = words[2].text;
+    }
+    else
+    {
+        return Fail(m_line, "'comment' takes a line comment's marker, or a block comment's two");
+    }
 
     return true;
 }

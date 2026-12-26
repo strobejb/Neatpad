@@ -64,6 +64,7 @@ BEGIN
         MENUITEM "&Replace...\tCtrl+H",         IDM_EDIT_REPLACE
         MENUITEM "&Go to Line...\tCtrl+G",      IDM_EDIT_GOTO
         MENUITEM "Go to Matching &Bracket\tCtrl+B", IDM_EDIT_MATCHBRACKET
+        MENUITEM "Toggle Co&mment\tCtrl+/",      IDM_EDIT_TOGGLECOMMENT
         MENUITEM SEPARATOR
         MENUITEM "Select &All\tCtrl+A",         IDM_EDIT_SELECTALL
     END
@@ -181,6 +182,7 @@ BEGIN
     "G",            IDM_EDIT_FINDPREVIOUS,  VIRTKEY, SHIFT, CONTROL, NOINVERT
     "G",            IDM_EDIT_GOTO,          VIRTKEY, CONTROL, NOINVERT
     "B",            IDM_EDIT_MATCHBRACKET,  VIRTKEY, CONTROL, NOINVERT
+    VK_OEM_2,       IDM_EDIT_TOGGLECOMMENT, VIRTKEY, CONTROL, NOINVERT
     "I",            IDM_EDIT_GOTO,          VIRTKEY, CONTROL, NOINVERT
     "H",            IDM_EDIT_REPLACE,       VIRTKEY, CONTROL, NOINVERT
     "N",            IDM_FILE_NEW,           VIRTKEY, CONTROL, NOINVERT

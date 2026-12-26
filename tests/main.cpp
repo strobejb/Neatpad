@@ -40,7 +40,7 @@ namespace
 {
 const test_group *const groups[] =
 {
-    &sequence_tests, &line_tests, &char_tests, &document_tests, &engine_tests, &syntax_tests, &palette_tests,
+    &sequence_tests, &line_tests, &char_tests, &document_tests, &engine_tests, &syntax_tests, &palette_tests, &formatter_tests,
     &filefinder_tests, &filesearch_tests,
 #ifdef NEATPAD_TEXTVIEW_TESTS
     // the Win32 TextView's tests, which SequenceTests.vcxproj builds in

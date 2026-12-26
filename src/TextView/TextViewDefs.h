@@ -39,6 +39,9 @@
 #define TXS_HIGHLIGHTCHANGES 512        // colour inserted and replaced text
 #define TXS_MATCHBRACKETS 1024          // the bracket at the caret and its pair in the bracket colour, bold
 
+// What TextView::Format does to the selected lines (TXM_FORMAT, neatpad_text_view_format)
+#define TVF_TOGGLECOMMENT 1             // comment them out, or back in
+
 //
 //	TextView colours
 //

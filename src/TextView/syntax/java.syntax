@@ -4,6 +4,7 @@
 #
 language Java
 files    *.java
+comment  "//"
 
 # words a type's name follows: class Foo, extends Bar, new Baz()
 list declares  class interface enum record extends implements new throws instanceof

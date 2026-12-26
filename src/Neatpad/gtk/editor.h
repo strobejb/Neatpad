@@ -209,6 +209,9 @@ void       show_regex(Editor *editor, GtkWidget *entry);
 void       action_match_option(GSimpleAction *action, GVariant *state, gpointer data);
 GtkWidget *goto_bar(Editor *editor);
 
+// Reshaping the selected lines: Toggle Comment (format.c)
+void action_format(GSimpleAction *action, GVariant *parameter, gpointer data);
+
 // Find in Files (searchfiles.c)
 GtkWidget *files_bar(Editor *editor);
 void       find_files_free(FindInFiles *files);

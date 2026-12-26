@@ -5,6 +5,7 @@
 #
 language WebAssembly
 files    *.wat *.wast
+comment  ";;"
 
 list types     i32 i64 f32 f64 v128 i8 i16 funcref externref anyref eqref i31ref structref arrayref
 

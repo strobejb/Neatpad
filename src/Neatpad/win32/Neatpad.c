@@ -784,6 +784,10 @@ UINT CommandHandler(HWND hwnd, UINT nCtrlId, UINT nCtrlCode, HWND hwndFrom)
 		TextView_JumpToBracket(g_hwndTextView);
 		return 0;
 
+	case IDM_EDIT_TOGGLECOMMENT:
+		TextView_Format(g_hwndTextView, TVF_TOGGLECOMMENT);
+		return 0;
+
 	case IDM_EDIT_INDEXFILE:
 		ToggleIndexing();
 		return 0;

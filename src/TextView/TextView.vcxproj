@@ -124,7 +124,8 @@
     <ClCompile Include="TextViewPaint.cpp" />
     <ClCompile Include="TextViewScroll.cpp" />
     <ClCompile Include="TextViewSyntax.cpp" />
-    <ClCompile Include="TextViewBrackets.cpp" />
+    <ClCompile Include="BracketMatcher.cpp" />
+    <ClCompile Include="TextFormatter.cpp" />
     <ClCompile Include="SyntaxLexer.cpp" />
     <ClCompile Include="SyntaxParser.cpp" />
     <ClCompile Include="TextPalette.cpp" />
@@ -142,6 +143,8 @@
     <ClInclude Include="Syntax.h" />
     <ClInclude Include="SyntaxLexer.h" />
     <ClInclude Include="TextPalette.h" />
+    <ClInclude Include="BracketMatcher.h" />
+    <ClInclude Include="TextFormatter.h" />
     <ClInclude Include="TextViewInternal.h" />
     <ClInclude Include="win32\TextViewWin32.h" />
     <ClInclude Include="win32\Win32Canvas.h" />

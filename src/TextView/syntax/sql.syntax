@@ -5,6 +5,7 @@
 #
 language SQL
 files    *.sql *.ddl *.dml *.psql *.pgsql
+comment  "--"
 
 list keywords  SELECT FROM WHERE AND OR NOT IN IS NULL AS ON JOIN INNER LEFT RIGHT FULL OUTER CROSS
 list keywords  NATURAL USING GROUP BY ORDER HAVING LIMIT OFFSET FETCH FIRST NEXT ROWS ONLY UNION
