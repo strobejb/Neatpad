@@ -28,6 +28,7 @@ typedef struct
     int      filter_context; // lines shown round each filtered match
     gboolean current_line;
     gboolean highlight_changes;
+    gboolean match_brackets;
     gboolean change_markers;    // outlines and deletion marks, in a margin of their own
     gboolean long_lines;        // lines beyond long_line_column highlighted
     int      long_line_column;

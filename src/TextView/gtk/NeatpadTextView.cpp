@@ -1286,6 +1286,13 @@ gboolean neatpad_text_view_redo(NeatpadTextView *view)
     return undone(view, view_of(view)->Redo());
 }
 
+gboolean neatpad_text_view_jump_to_bracket(NeatpadTextView *view)
+{
+    g_return_val_if_fail(NEATPAD_IS_TEXT_VIEW(view), FALSE);
+
+    return view_of(view)->JumpToBracket();
+}
+
 gboolean neatpad_text_view_can_undo(NeatpadTextView *view)
 {
     g_return_val_if_fail(NEATPAD_IS_TEXT_VIEW(view), FALSE);

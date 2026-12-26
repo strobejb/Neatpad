@@ -493,6 +493,16 @@ void action_go_to_line(GSimpleAction *action, GVariant *parameter, gpointer data
     show_goto(data);
 }
 
+// Ctrl+B: to the bracket that pairs with the one at the caret
+void action_matching_bracket(GSimpleAction *action, GVariant *parameter, gpointer data)
+{
+    Editor *editor = data;
+
+    (void)action;
+    (void)parameter;
+    neatpad_text_view_jump_to_bracket(editor->view);
+}
+
 static void on_find_close_clicked(GtkButton *button, gpointer data)
 {
     Editor *editor = data;

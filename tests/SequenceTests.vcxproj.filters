@@ -126,6 +126,9 @@
     <ClCompile Include="..\src\TextView\TextViewSyntax.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\TextView\TextViewBrackets.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\TextView\SyntaxLexer.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

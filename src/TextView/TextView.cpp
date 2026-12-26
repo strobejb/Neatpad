@@ -182,6 +182,8 @@ void TextView::NotifyCursorChange()
 {
 	TextViewCursorInfo ci;
 
+	UpdateBrackets();
+
 	FillCursorInfo(&ci);
 	NotifyParent(TVNOTIFY_CURSOR_CHANGE, &ci);
 }

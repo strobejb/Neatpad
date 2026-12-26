@@ -177,6 +177,7 @@
     <ClCompile Include="..\src\TextView\TextViewPaint.cpp" />
     <ClCompile Include="..\src\TextView\TextViewScroll.cpp" />
     <ClCompile Include="..\src\TextView\TextViewSyntax.cpp" />
+    <ClCompile Include="..\src\TextView\TextViewBrackets.cpp" />
     <ClCompile Include="..\src\TextView\SyntaxLexer.cpp" />
     <ClCompile Include="..\src\TextView\SyntaxParser.cpp" />
     <ClCompile Include="..\src\TextView\TextPalette.cpp" />

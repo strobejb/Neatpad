@@ -127,6 +127,7 @@ void apply_settings(Editor *editor)
                    (settings.change_markers ? TXS_CHANGEMARKERS : 0) |
                    (settings.current_line ? TXS_HIGHLIGHTCURLINE : 0) |
                    (settings.highlight_changes ? TXS_HIGHLIGHTCHANGES : 0) | (settings.long_lines ? TXS_LONGLINES : 0) |
+                   (settings.match_brackets ? TXS_MATCHBRACKETS : 0) |
                    (settings.show_line_endings ? TXS_SHOWLINEENDINGS : 0) |
                    (settings.insert_spaces ? TXS_INSERTSPACES : 0) | (settings.auto_indent ? TXS_AUTOINDENT : 0);
 
@@ -153,7 +154,7 @@ void apply_settings(Editor *editor)
     neatpad_text_view_set_style(editor->view,
                                 TXS_LINENUMBERS | TXS_SELMARGIN | TXS_HIGHLIGHTCURLINE | TXS_HIGHLIGHTCHANGES |
                                     TXS_CHANGEMARKERS | TXS_LONGLINES | TXS_SHOWLINEENDINGS | TXS_INSERTSPACES |
-                                    TXS_AUTOINDENT,
+                                    TXS_AUTOINDENT | TXS_MATCHBRACKETS,
                                 styles);
 }
 
@@ -543,6 +544,7 @@ static const GActionEntry window_actions[] = {
     {"find-next", action_find_next, 0, 0, 0, {0}},
     {"find-previous", action_find_previous, 0, 0, 0, {0}},
     {"go-to-line", action_go_to_line, 0, 0, 0, {0}},
+    {"matching-bracket", action_matching_bracket, 0, 0, 0, {0}},
     {"close", action_close, 0, 0, 0, {0}},
     {"follow", 0, 0, "false", action_follow, {0}},
     {"zoom-in", action_zoom_in, 0, 0, 0, {0}},

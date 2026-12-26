@@ -217,6 +217,9 @@ gboolean neatpad_text_view_redo(NeatpadTextView *view);
 gboolean neatpad_text_view_can_undo(NeatpadTextView *view);
 gboolean neatpad_text_view_can_redo(NeatpadTextView *view);
 
+// The caret to the bracket that pairs with the one beside it: FALSE if there's none
+gboolean neatpad_text_view_jump_to_bracket(NeatpadTextView *view);
+
 void neatpad_text_view_cut(NeatpadTextView *view);
 void neatpad_text_view_copy(NeatpadTextView *view);
 void neatpad_text_view_paste(NeatpadTextView *view);

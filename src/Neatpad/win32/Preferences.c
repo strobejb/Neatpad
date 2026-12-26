@@ -73,6 +73,7 @@ static const ROW g_rows[] = {
     {ROW_HEADING, _T("Highlighting")},
     {ROW_SWITCH, _T("Current Line"), 0, (LONG *)&g_nHLCurLine},
     {ROW_SWITCH, _T("Changed Text"), _T("Colour text typed since the file was opened"), (LONG *)&g_fHighlightChanges},
+    {ROW_SWITCH, _T("Matching Brackets"), _T("The bracket at the caret and its pair"), (LONG *)&g_fMatchBrackets},
     {ROW_SWITCH, _T("Long Lines"), 0, (LONG *)&g_fLongLines},
     {ROW_SPIN, _T("Long Line Column"), 0, (LONG *)&g_nLongLineLimit, 1, 999, (LONG *)&g_fLongLines},
 

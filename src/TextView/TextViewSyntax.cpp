@@ -121,6 +121,8 @@ void TextView::SetPalette(const TextPalette &palette)
     for (int i = 0; i < SYNTAX_KINDS; i++)
         m_syntaxStyles[i] = palette.syntax[i];
 
+    m_rgbBracket = palette.bracket;
+
     ResetLineCache();
     if (m_pSyntax)
         UpdateCaretCoord(&m_cursorPos, true, &m_nCaretPosX);
@@ -258,6 +260,9 @@ const char *TextView::PaletteKeyAt(int x, int y)
 
     if ((uint32_t)at >= start && (uint32_t)at < end)
         return "selection";
+
+    if (IsBracketAt(&line, at))
+        return "bracket";
 
     if (runs[at].bg == GetColour(TXC_SEARCHMATCH) && runs[at].fg == GetColour(TXC_SEARCHMATCHTEXT))
         return "match";

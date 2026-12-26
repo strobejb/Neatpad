@@ -48,6 +48,9 @@
     <ClCompile Include="TextViewSyntax.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="TextViewBrackets.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="SyntaxLexer.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

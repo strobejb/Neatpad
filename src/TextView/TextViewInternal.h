@@ -282,6 +282,7 @@ public:
 	uint32_t		FindText(const TextViewFind *find);
 	int32_t		ShowMatches(const TextViewFind *find, bool fFilter);
 	size_w		ReplaceText(const TextViewFind *find, bool fAll);
+	bool		JumpToBracket();
 	TEXT_RESULT	CursorOffset(size_w *chars);
 	TEXT_RESULT	CursorLine(size_w *lineno);
 	size_w		CursorColumn();
@@ -332,8 +333,25 @@ private:
 	//	Cursor/Selection
 	//
 	void		HighlightMatches(tchar_t *szText, int nTextLen, TextRun *attr);
+
 	void		HighlightMatchesUtf8NoCase(tchar_t *szText, int nTextLen, TextRun *attr);
 	bool		MatchIsWhole(const tchar_t *szText, int nTextLen, int begin, int end);
+
+	// Matching brackets (TextViewBrackets.cpp): the pair at the caret, found as it moves:
+	// each its line's start and a unit in the line
+	struct BracketPos
+	{
+		bool	 valid;
+		TextPos	 line;
+		uint32_t column;
+	};
+
+	void		UpdateBrackets();
+	void		FindBrackets(BracketPos found[2]);
+	void		HighlightBrackets(const TextCoord *line, int nTextLen, TextRun *attr);
+	bool		IsBracketAt(const TextCoord *line, int column);
+	void		BracketLine(const TextCoord &line, int state, std::vector<tchar_t> *text,
+							std::vector<SyntaxKind> *kinds, int *next);
 
 	// Filtering (TextViewFilter.cpp)
     void          WriteFilterContext(TextPos match);
@@ -540,6 +558,11 @@ private:
 	bool		m_fMatchCase = false;
 	bool		m_fWholeWord = false;
 	bool		m_fRegex = false;
+
+	// The matching brackets: the caret's, then the other one; and their
+	// colour, the palette's bracket
+	BracketPos	m_brackets[2] = {};
+	uint32_t	m_rgbBracket  = TV_RGB(0xe0, 0xe0, 0xe0);
 
 	// Showing only the lines holding a match: they're written to a temp file
 	// as they're found, which m_pTextDoc shows, read-only, while m_pSourceDoc

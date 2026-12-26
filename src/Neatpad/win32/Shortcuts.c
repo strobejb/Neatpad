@@ -82,6 +82,7 @@ static const SHORTCUT g_shortcuts[] = {
     {_T("Regular Expressions"), _T("Alt+R")},
     {_T("Replace"), _T("Ctrl+H")},
     {_T("Go to Line"), _T("Ctrl+G|Ctrl+I")},
+    {_T("Go to Matching Bracket"), _T("Ctrl+B")},
 
     {_T("View"), 0},
     {_T("Zoom In"), _T("Ctrl++")},

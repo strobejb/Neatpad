@@ -24,6 +24,7 @@ struct TextPalette
 {
     uint32_t    colours[TXC_MAX_COLOURS]; // by TXC_* index
     uint32_t    caret;
+    uint32_t    bracket; // behind matching brackets
     SyntaxStyle syntax[SYNTAX_KINDS];
 
     // Colours for the window round the text, by key, only where a palette

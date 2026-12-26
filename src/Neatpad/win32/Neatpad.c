@@ -780,6 +780,10 @@ UINT CommandHandler(HWND hwnd, UINT nCtrlId, UINT nCtrlCode, HWND hwndFrom)
 		ToggleGotoBar(hwnd);
 		return 0;
 
+	case IDM_EDIT_MATCHBRACKET:
+		TextView_JumpToBracket(g_hwndTextView);
+		return 0;
+
 	case IDM_EDIT_INDEXFILE:
 		ToggleIndexing();
 		return 0;

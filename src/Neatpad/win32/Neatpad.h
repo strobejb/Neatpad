@@ -23,6 +23,7 @@ extern BOOL		g_fLineNumbers;
 extern BOOL		g_fLongLines;
 extern BOOL     g_fChangeIndicators;
 extern BOOL     g_fHighlightChanges;
+extern BOOL     g_fMatchBrackets;
 extern BOOL		g_fRestoreSession;
 extern int		g_nLongLineLimit;
 extern BOOL		g_nHLCurLine;

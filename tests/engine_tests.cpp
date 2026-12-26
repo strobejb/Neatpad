@@ -665,6 +665,62 @@ void engine_colours_syntax_across_lines()
     CHECK(last_foregrounds[0] != comment);
 }
 
+//
+//	Matching brackets: the caret's bracket and its pair, across lines, not
+//	counting those in comments; painted bold in the bracket colour; and Ctrl+B
+//	goes from one to the other and back
+//
+void engine_matches_brackets()
+{
+    EngineView         v(U"f(a[1], /* ) */\n b)");
+    FakeCanvas         canvas;
+    TextRect           rect = {0, 0, 640, 480};
+    TextViewCursorInfo info;
+    const char        *c    = "# neatpad-syntax-v1\n"
+                              "language C\n"
+                              "files *.c\n"
+                              "context main\n"
+                              "    \"/*\"  comment  enter block-comment\n"
+                              "context block-comment  comment\n"
+                              "    \"*/\"  comment  leave\n";
+
+    CHECK(v.view->ChooseSyntax(&c, 1, "x.c") == 0);
+
+    // before the ( : its ) is on the next line, past the one in the comment;
+    // found to jump to though it isn't shown
+    v.key(TVK_RIGHT);
+    CHECK(v.view->JumpToBracket());
+    v.view->FillCursorInfo(&info);
+    CHECK(info.nColumnNo == 3);
+    v.view->Paint(canvas, &rect);
+    CHECK(last_bolds.size() >= 3 && !last_bolds[2]);
+
+    // shown: the ) is painted bold in the bracket colour, on the last line laid out
+    v.view->SetStyle(TXS_MATCHBRACKETS, TXS_MATCHBRACKETS);
+    v.key(TVK_LEFT);
+    v.key(TVK_RIGHT);
+    v.view->Paint(canvas, &rect);
+    CHECK(last_bolds.size() >= 3 && last_bolds[2] && !last_bolds[1]);
+    CHECK(last_backgrounds[2] == TV_RGB(0xe0, 0xe0, 0xe0));
+
+    // and back, before the (
+    CHECK(v.view->JumpToBracket());
+    v.view->FillCursorInfo(&info);
+    CHECK(info.nColumnNo == 1);
+
+    // the [ after the caret... and the ) in the comment, which has no pair
+    v.key(TVK_RIGHT);
+    v.key(TVK_RIGHT);
+    CHECK(v.view->JumpToBracket());
+    v.view->FillCursorInfo(&info);
+    CHECK(info.nColumnNo == 6);
+
+    for (int i = 0; i < 6; i++)
+        v.key(TVK_RIGHT);
+
+    CHECK(!v.view->JumpToBracket());
+}
+
 // Unsaved edits saved as recovery state, and restored into a new view: the
 // text, the file it's for, and the caret
 //
@@ -899,6 +955,7 @@ const test_case tests[] =
     { "engine_restores_its_recovery_state", engine_restores_its_recovery_state },
     { "engine_highlights_matches_regardless_of_case", engine_highlights_matches_regardless_of_case },
     { "engine_colours_syntax_across_lines", engine_colours_syntax_across_lines },
+    { "engine_matches_brackets", engine_matches_brackets },
 };
 }
 

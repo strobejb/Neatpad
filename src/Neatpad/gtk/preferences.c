@@ -63,6 +63,7 @@ static void read_settings(GKeyFile *file)
                                      : 0;
     settings.current_line      = read_boolean(file, "highlight-current-line", FALSE);
     settings.highlight_changes = read_boolean(file, "highlight-changes", FALSE);
+    settings.match_brackets    = read_boolean(file, "match-brackets", FALSE);
     settings.change_markers    = read_boolean(file, "change-markers", TRUE);
     settings.long_lines        = read_boolean(file, "long-lines", FALSE);
     settings.show_line_endings = read_boolean(file, "show-line-endings", FALSE);
@@ -119,6 +120,7 @@ void save_settings(void)
     g_key_file_set_integer(file, "editor", "filter-context", settings.filter_context);
     g_key_file_set_boolean(file, "editor", "highlight-current-line", settings.current_line);
     g_key_file_set_boolean(file, "editor", "highlight-changes", settings.highlight_changes);
+    g_key_file_set_boolean(file, "editor", "match-brackets", settings.match_brackets);
     g_key_file_set_boolean(file, "editor", "change-markers", settings.change_markers);
     g_key_file_set_boolean(file, "editor", "long-lines", settings.long_lines);
     g_key_file_set_integer(file, "editor", "long-line-column", settings.long_line_column);
@@ -444,6 +446,7 @@ static GtkWidget *editor_page(void)
     switch_row(highlighting, "Current Line", 0, &settings.current_line);
     switch_row(highlighting, "Changed Text", "Colour text typed since the file was opened",
                &settings.highlight_changes);
+    switch_row(highlighting, "Matching Brackets", "The bracket at the caret and its pair", &settings.match_brackets);
     long_lines = switch_row(highlighting, "Long Lines", 0, &settings.long_lines);
     adw_preferences_row_set_title(ADW_PREFERENCES_ROW(long_line), "Long Line Column");
     adw_spin_row_set_value(ADW_SPIN_ROW(long_line), settings.long_line_column);

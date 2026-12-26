@@ -95,6 +95,7 @@ BOOL	 TextViewStateFilename(const TCHAR *directory, TCHAR *filename, int cchFile
 #define TXM_SETSYNTAX (TXM_BASE + 54)
 #define TXM_GETSYNTAXNAME (TXM_BASE + 55)
 #define TXM_GETWINDOWCOLOUR (TXM_BASE + 56)
+#define TXM_JUMPTOBRACKET (TXM_BASE + 57)
 
 // Apply a base palette and an optional overlay: .palette files' UTF-8 text
 typedef struct
@@ -116,6 +117,9 @@ typedef struct
 // "sidebar-text"): FALSE, and *pColour unchanged, if the palette doesn't give it
 #define TextView_GetWindowColour(hwndTV, key, pColour) \
     ((BOOL)SendMessage((hwndTV), TXM_GETWINDOWCOLOUR, (WPARAM)(const char *)(key), (LPARAM)(COLORREF *)(pColour)))
+
+// The caret to the bracket that pairs with the one beside it: FALSE if there's none
+#define TextView_JumpToBracket(hwndTV) ((BOOL)SendMessage((hwndTV), TXM_JUMPTOBRACKET, 0, 0))
 
 // Register UTF-8 .syntax files embedded as RCDATA in the application.
 // The view selects the first matching definition when a document gets a name.

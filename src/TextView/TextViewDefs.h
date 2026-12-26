@@ -37,6 +37,7 @@
 #define TXS_AUTOINDENT 128              // Enter continues the current line's leading whitespace
 #define TXS_CHANGEMARKERS 256           // show change outlines and deletion triangles in the selection margin
 #define TXS_HIGHLIGHTCHANGES 512        // colour inserted and replaced text
+#define TXS_MATCHBRACKETS 1024          // the bracket at the caret and its pair in the bracket colour, bold
 
 //
 //	TextView colours

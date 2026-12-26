@@ -202,6 +202,12 @@
             <property name="action-name">win.go-to-line</property>
           </object>
         </child>
+        <child>
+          <object class="AdwShortcutsItem">
+            <property name="title">Go to Matching Bracket</property>
+            <property name="action-name">win.matching-bracket</property>
+          </object>
+        </child>
       </object>
     </child>
     <child>

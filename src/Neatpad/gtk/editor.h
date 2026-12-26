@@ -202,6 +202,7 @@ void       action_replace(GSimpleAction *action, GVariant *parameter, gpointer d
 void       action_find_next(GSimpleAction *action, GVariant *parameter, gpointer data);
 void       action_find_previous(GSimpleAction *action, GVariant *parameter, gpointer data);
 void       action_go_to_line(GSimpleAction *action, GVariant *parameter, gpointer data);
+void       action_matching_bracket(GSimpleAction *action, GVariant *parameter, gpointer data);
 GtkWidget *search_bar(Editor *editor);
 GtkWidget *search_options(Editor *editor, int bar);
 void       show_regex(Editor *editor, GtkWidget *entry);

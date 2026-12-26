@@ -64,6 +64,7 @@ static const Entry ENTRIES[] = {
     {"changed-line", "Change Indicator", "Margin", "margin"},
     {"current-line", "Current Line", "Highlighting", "text"},
     {"match", "Search Match", "Highlighting", "match-text"},
+    {"bracket", "Matching Brackets", "Highlighting", "text"},
     {"long-line", "Long Line", "Highlighting", "text"},
     {"changed-text", "Changed Text", "Highlighting", "background"},
     {"sidebar", "Folder Panel", "Folder Panel", "sidebar-text"},
