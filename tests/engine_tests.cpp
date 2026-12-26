@@ -762,6 +762,34 @@ void engine_toggles_comments()
     CHECK(v.text() == TSTR("int a;\n  b();\nc;\n"));
 }
 
+// A line commented beside a comment lines up with it
+void engine_comments_in_line_with_comments_nearby()
+{
+    EngineView  v(U"    // foo();\n        bar();\n");
+    const char *c = "# neatpad-syntax-v1\n"
+                    "language C\n"
+                    "files *.c\n"
+                    "comment \"//\"\n"
+                    "context main\n";
+
+    CHECK(v.view->ChooseSyntax(&c, 1, "x.c") == 0);
+    v.key(TVK_DOWN);
+    CHECK(v.view->Format(TVF_TOGGLECOMMENT));
+    CHECK(v.text() == TSTR("    // foo();\n    //     bar();\n"));
+
+    // a block uncommented and commented again goes back as it was
+    EngineView w(U"//\n//    a\n//    b\n//\n");
+
+    CHECK(w.view->ChooseSyntax(&c, 1, "x.c") == 0);
+    w.key(TVK_DOWN);
+    w.key(TVK_DOWN, TextViewHost::TVMOD_SHIFT);
+    w.key(TVK_DOWN, TextViewHost::TVMOD_SHIFT);
+    CHECK(w.view->Format(TVF_TOGGLECOMMENT));
+    CHECK(w.text() == TSTR("//\n   a\n   b\n//\n"));
+    CHECK(w.view->Format(TVF_TOGGLECOMMENT));
+    CHECK(w.text() == TSTR("//\n//    a\n//    b\n//\n"));
+}
+
 //
 //	Tab over several lines indents them, and Shift+Tab outdents them, or the
 //	caret's line; Tab within a line still types a tab
@@ -1112,6 +1140,7 @@ const test_case tests[] =
     { "engine_colours_syntax_across_lines", engine_colours_syntax_across_lines },
     { "engine_matches_brackets", engine_matches_brackets },
     { "engine_toggles_comments", engine_toggles_comments },
+    { "engine_comments_in_line_with_comments_nearby", engine_comments_in_line_with_comments_nearby },
     { "engine_tab_indents_lines", engine_tab_indents_lines },
     { "engine_moves_and_duplicates_lines", engine_moves_and_duplicates_lines },
     { "engine_cuts_copies_and_pastes_lines", engine_cuts_copies_and_pastes_lines },

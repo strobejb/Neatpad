@@ -287,6 +287,7 @@ public:
 	bool		JumpToBracket();
 	bool		Format(uint32_t action);
 	bool		TabFormats();
+	TextFormatter::Text NearbyLine(TextPos at, bool before);
 	bool		CutLine();
 	bool		PasteLines(const tchar_t *text, size_t length);
 	TextChange	ReplaceLines(TextPos from, TextPos to, const tchar_t *text, size_t length);

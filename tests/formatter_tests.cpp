@@ -44,6 +44,30 @@ void formatter_comments_lines_at_their_least_indent()
     CHECK(toggled(c, U"caf\u00e9\n") == tstr(U"// caf\u00e9\n"));
 }
 
+// The lines toggled beside a line above and below
+tstring toggled_near(const char32_t *above, const char32_t *lines, const char32_t *below)
+{
+    TextFormatter       formatter(line_comment("//"));
+    TextFormatter::Text result;
+
+    formatter.ToggleComment(tstr(lines), &result, tstr(above), tstr(below));
+    return result;
+}
+
+void formatter_comments_in_line_with_comments_nearby()
+{
+    // the comment above's column, rather than the line's own indent
+    CHECK(toggled_near(U"    // foo();\n", U"        bar();\n", U"") == TSTR("    //     bar();\n"));
+
+    // or the one below's
+    CHECK(toggled_near(U"x\n", U"        bar();\n", U"  // baz\n") == TSTR("  //       bar();\n"));
+
+    // not where it would cut into the text, nor beside lines that aren't comments
+    CHECK(toggled_near(U"        // foo();\n", U"    bar();\n", U"") == TSTR("    // bar();\n"));
+    CHECK(toggled_near(U"  foo();\n", U"    bar();\n", U"") == TSTR("    // bar();\n"));
+    CHECK(toggled_near(U"\t// foo();\n", U"    bar();\n", U"") == TSTR("    // bar();\n"));
+}
+
 void formatter_uncomments_only_when_every_line_is_commented()
 {
     TextFormatOptions c = line_comment("//");
@@ -134,6 +158,7 @@ const test_case tests[] =
     { "formatter_comments_lines_at_their_least_indent", formatter_comments_lines_at_their_least_indent },
     { "formatter_uncomments_only_when_every_line_is_commented", formatter_uncomments_only_when_every_line_is_commented },
     { "formatter_comments_blocks_a_line_at_a_time", formatter_comments_blocks_a_line_at_a_time },
+    { "formatter_comments_in_line_with_comments_nearby", formatter_comments_in_line_with_comments_nearby },
     { "formatter_does_nothing_without_a_comment_or_text", formatter_does_nothing_without_a_comment_or_text },
     { "formatter_indents_by_a_tab_or_spaces", formatter_indents_by_a_tab_or_spaces },
     { "formatter_outdents_a_tab_or_a_tabs_width_of_spaces", formatter_outdents_a_tab_or_a_tabs_width_of_spaces },

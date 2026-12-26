@@ -43,10 +43,13 @@ class TextFormatter
     //
     //	Comments the lines out, each at the least indent of them, or takes the
     //	comments off if every line but blank ones has one. Blank lines are left
-    //	as they are. False, with result unchanged, where there's nothing to do:
-    //	all the lines blank, or no comment for the language.
+    //	as they are. A comment on the line above (or else below) lines them up
+    //	with it, where its indent starts every line. False, with result
+    //	unchanged, where there's nothing to do: all the lines blank, or no
+    //	comment for the language.
     //
-    bool ToggleComment(const Text &lines, Text *result) const;
+    bool ToggleComment(const Text &lines, Text *result, const Text &above = Text(),
+                       const Text &below = Text()) const;
 
     // An indent - a tab, or tabWidth spaces - at the start of each line but
     // blank ones; false if they're all blank

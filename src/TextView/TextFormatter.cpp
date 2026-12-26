@@ -122,7 +122,7 @@ TextFormatOptions TextFormatter::Options(const SyntaxDefinition *definition)
     return options;
 }
 
-bool TextFormatter::ToggleComment(const Text &text, Text *result) const
+bool TextFormatter::ToggleComment(const Text &text, Text *result, const Text &above, const Text &below) const
 {
     std::vector<Line> lines     = Split(text);
     bool              block     = m_line.empty();
@@ -159,6 +159,28 @@ bool TextFormatter::ToggleComment(const Text &text, Text *result) const
 
     if (!any)
         return false;
+
+    // in line with a comment above or below, where its indent starts every line
+    if (!commented)
+    {
+        const Text &open = block ? m_start : m_line;
+
+        for (const Text *nearby : {&above, &below})
+        {
+            size_t at    = IndentLength(*nearby);
+            bool   fits  = !IsBlank(*nearby) && StartsWith(*nearby, at, open);
+            Text   start = nearby->substr(0, at);
+
+            for (const Line &line : lines)
+                fits = fits && (IsBlank(line.text) || StartsWith(line.text, 0, start));
+
+            if (fits)
+            {
+                indent = at;
+                break;
+            }
+        }
+    }
 
     result->clear();
 
@@ -392,7 +414,7 @@ bool TextView::Format(uint32_t action)
     switch (action)
     {
     case TVF_TOGGLECOMMENT:
-        done = formatter.ToggleComment(lines, &result);
+        done = formatter.ToggleComment(lines, &result, NearbyLine(from, true), NearbyLine(to, false));
         break;
 
     case TVF_INDENT:
@@ -456,6 +478,26 @@ bool TextView::Format(uint32_t action)
 
     PlaceCaret(caretLine, caretColumn, caretLine, caretColumn);
     return true;
+}
+
+//
+//	The line before a line's start, or the one starting at a line's end, as
+//	its text: none at the document's ends
+//
+TextFormatter::Text TextView::NearbyLine(TextPos at, bool before)
+{
+    TextCoord            line;
+    std::vector<tchar_t> text;
+
+    if (before ? at.byte_offset == 0 : at.byte_offset >= m_pTextDoc->byte_length())
+        return TextFormatter::Text();
+
+    if (!m_pTextDoc->coord_from_pos(TextPos(before ? at.byte_offset - 1 : at.byte_offset), &line) ||
+        line.line_next.byte_offset - line.line_begin.byte_offset > LINE_LAYOUT_LIMIT)
+        return TextFormatter::Text();
+
+    text.resize((size_t)(line.line_next - line.line_begin) * 3 + 1);
+    return TextFormatter::Text(text.data(), m_pTextDoc->getline(line, text.data(), (uint32_t)text.size()));
 }
 
 //
