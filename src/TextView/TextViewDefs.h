@@ -41,6 +41,8 @@
 
 // What TextView::Format does to the selected lines (TXM_FORMAT, neatpad_text_view_format)
 #define TVF_TOGGLECOMMENT 1             // comment them out, or back in
+#define TVF_INDENT 2                    // indent them by a tab, or a tab's width of spaces
+#define TVF_OUTDENT 3                   // take an indent off them
 
 //
 //	TextView colours

@@ -156,6 +156,18 @@
             <property name="action-target">'toggle-comment'</property>
           </object>
         </child>
+        <child>
+          <object class="AdwShortcutsItem">
+            <property name="title">Indent Lines</property>
+            <property name="accelerator">&lt;Ctrl&gt;bracketright Tab</property>
+          </object>
+        </child>
+        <child>
+          <object class="AdwShortcutsItem">
+            <property name="title">Outdent Lines</property>
+            <property name="accelerator">&lt;Ctrl&gt;bracketleft &lt;Shift&gt;Tab</property>
+          </object>
+        </child>
       </object>
     </child>
     <child>

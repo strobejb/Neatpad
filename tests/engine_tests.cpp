@@ -760,6 +760,42 @@ void engine_toggles_comments()
     CHECK(v.text() == TSTR("int a;\n  b();\nc;\n"));
 }
 
+//
+//	Tab over several lines indents them, and Shift+Tab outdents them, or the
+//	caret's line; Tab within a line still types a tab
+//
+void engine_tab_indents_lines()
+{
+    EngineView         v(U"a\n  b\nc\n");
+    TextViewCursorInfo info;
+
+    // the first two lines selected
+    v.key(TVK_DOWN, TextViewHost::TVMOD_SHIFT);
+    v.key(TVK_DOWN, TextViewHost::TVMOD_SHIFT);
+    v.view->OnChar('\t', 0);
+    CHECK(v.text() == TSTR("\ta\n\t  b\nc\n"));
+
+    v.host.modifiers = TextViewHost::TVMOD_SHIFT;
+    v.view->OnChar('\t', 0);
+    v.view->OnChar('\t', 0);
+    v.host.modifiers = 0;
+    CHECK(v.text() == TSTR("a\nb\nc\n"));
+
+    // the caret's line: the caret moving with its text
+    v.key(TVK_HOME, TextViewHost::TVMOD_CTRL);
+    v.key(TVK_DOWN);
+    v.key(TVK_RIGHT);
+    v.view->SetStyle(TXS_INSERTSPACES, TXS_INSERTSPACES);
+    CHECK(v.view->Format(TVF_INDENT));
+    CHECK(v.text() == TSTR("a\n    b\nc\n"));
+    v.view->FillCursorInfo(&info);
+    CHECK(info.nColumnNo == 5);
+
+    // Tab with nothing selected types as before: spaces to the next tab stop
+    v.view->OnChar('\t', 0);
+    CHECK(v.text() == TSTR("a\n    b   \nc\n"));
+}
+
 // Unsaved edits saved as recovery state, and restored into a new view: the
 // text, the file it's for, and the caret
 //
@@ -996,6 +1032,7 @@ const test_case tests[] =
     { "engine_colours_syntax_across_lines", engine_colours_syntax_across_lines },
     { "engine_matches_brackets", engine_matches_brackets },
     { "engine_toggles_comments", engine_toggles_comments },
+    { "engine_tab_indents_lines", engine_tab_indents_lines },
 };
 }
 

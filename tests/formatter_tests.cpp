@@ -76,12 +76,44 @@ void formatter_does_nothing_without_a_comment_or_text()
     CHECK(toggled(line_comment("#"), U"") == TSTR("-"));
 }
 
+// The lines indented or outdented, or "-" where there was nothing to do
+tstring dented(bool spaces, bool in, const char32_t *lines)
+{
+    TextFormatOptions   options;
+    TextFormatter::Text result;
+
+    options.tabWidth     = 4;
+    options.insertSpaces = spaces;
+
+    TextFormatter formatter(options);
+
+    if (!(in ? formatter.Indent(tstr(lines), &result) : formatter.Outdent(tstr(lines), &result)))
+        return TSTR("-");
+
+    return result;
+}
+
+void formatter_indents_by_a_tab_or_spaces()
+{
+    CHECK(dented(false, true, U"a\n\n  b\r\n") == TSTR("\ta\n\n\t  b\r\n"));
+    CHECK(dented(true, true, U"a\n  b") == TSTR("    a\n      b"));
+    CHECK(dented(true, true, U"\n  \n") == TSTR("-"));
+}
+
+void formatter_outdents_a_tab_or_a_tabs_width_of_spaces()
+{
+    CHECK(dented(false, false, U"\t\ta\n      b\n  c\nd\n") == TSTR("\ta\n  b\nc\nd\n"));
+    CHECK(dented(true, false, U"a\nb\n") == TSTR("-"));
+}
+
 const test_case tests[] =
 {
     { "formatter_comments_lines_at_their_least_indent", formatter_comments_lines_at_their_least_indent },
     { "formatter_uncomments_only_when_every_line_is_commented", formatter_uncomments_only_when_every_line_is_commented },
     { "formatter_comments_blocks_a_line_at_a_time", formatter_comments_blocks_a_line_at_a_time },
     { "formatter_does_nothing_without_a_comment_or_text", formatter_does_nothing_without_a_comment_or_text },
+    { "formatter_indents_by_a_tab_or_spaces", formatter_indents_by_a_tab_or_spaces },
+    { "formatter_outdents_a_tab_or_a_tabs_width_of_spaces", formatter_outdents_a_tab_or_a_tabs_width_of_spaces },
 };
 }
 

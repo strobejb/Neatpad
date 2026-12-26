@@ -134,6 +134,8 @@ static void on_startup(GApplication *app, gpointer data)
         {"win.go-to-line", {"<Ctrl>g", "<Ctrl>i", 0}},
         {"win.matching-bracket", {"<Ctrl>b", 0}},
         {"win.format('toggle-comment')", {"<Ctrl>slash", 0}},
+        {"win.format('indent')", {"<Ctrl>bracketright", 0}},
+        {"win.format('outdent')", {"<Ctrl>bracketleft", 0}},
         {"win.match-case", {"<Alt>c", 0}},
         {"win.whole-word", {"<Alt>w", 0}},
         {"win.regex", {"<Alt>r", 0}},

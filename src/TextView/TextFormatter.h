@@ -4,7 +4,8 @@
 //
 //	MODULE:		TextFormatter.h
 //
-//	PURPOSE:	Edits that reshape whole lines, such as commenting them out.
+//	PURPOSE:	Edits that reshape whole lines: commenting them out, and
+//				indenting and outdenting them.
 //				Each takes the lines' text, line breaks and all, and gives the
 //				text to put in their place: it knows nothing of the document or
 //				the view, which reads the lines, replaces them as one undo step
@@ -24,6 +25,8 @@ struct TextFormatOptions
     std::string commentLine;  // a line comment's marker, as "//" (ASCII)
     std::string commentStart; // or a block comment's, as "/*" and "*/"
     std::string commentEnd;
+    int         tabWidth     = 4;     // an indent's width, in spaces
+    bool        insertSpaces = false; // an indent is spaces, not a tab
 };
 
 class TextFormatter
@@ -44,7 +47,17 @@ class TextFormatter
     //
     bool ToggleComment(const Text &lines, Text *result) const;
 
+    // An indent - a tab, or tabWidth spaces - at the start of each line but
+    // blank ones; false if they're all blank
+    bool Indent(const Text &lines, Text *result) const;
+
+    // An indent off the start of each line: a tab, or up to tabWidth spaces;
+    // false if no line has one
+    bool Outdent(const Text &lines, Text *result) const;
+
   private:
+    Text m_indent;
+    int  m_tabWidth;
     Text m_line;
     Text m_start;
     Text m_end;

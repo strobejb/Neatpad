@@ -286,6 +286,7 @@ public:
 	size_w		ReplaceText(const TextViewFind *find, bool fAll);
 	bool		JumpToBracket();
 	bool		Format(uint32_t action);
+	bool		TabFormats();
 	TEXT_RESULT	CursorOffset(size_w *chars);
 	TEXT_RESULT	CursorLine(size_w *lineno);
 	size_w		CursorColumn();

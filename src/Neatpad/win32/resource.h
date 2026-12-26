@@ -122,6 +122,8 @@
 #define IDM_STYLE_SYSTEM                40086
 #define IDM_EDIT_MATCHBRACKET           40106
 #define IDM_EDIT_TOGGLECOMMENT          40107
+#define IDM_EDIT_INDENT                 40108
+#define IDM_EDIT_OUTDENT                40109
 #define IDM_STYLE_LIGHT                 40087
 #define IDM_STYLE_DARK                  40088
 #define IDM_PALETTE_FIRST               40200
@@ -199,7 +201,7 @@
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NEXT_RESOURCE_VALUE        169
-#define _APS_NEXT_COMMAND_VALUE         40108
+#define _APS_NEXT_COMMAND_VALUE         40110
 #define _APS_NEXT_CONTROL_VALUE         1090
 #define _APS_NEXT_SYMED_VALUE           101
 #endif

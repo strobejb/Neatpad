@@ -331,6 +331,10 @@ int32_t TextView::OnChar(uint32_t nChar, uint32_t nFlags)
     if (m_nEditMode == MODE_READONLY || (nChar < 32 && nChar != '\t' && nChar != '\r' && nChar != '\n'))
         return 0;
 
+    // Tab over several lines, and Shift+Tab, indent and outdent them (TextFormatter.cpp)
+    if (nChar == '\t' && TabFormats())
+        return 0;
+
     if (nChar == '\t' && CheckStyle(TXS_INSERTSPACES))
     {
         TextCoord start, end;

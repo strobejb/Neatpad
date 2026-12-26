@@ -173,7 +173,8 @@ static gboolean on_key_pressed(GtkEventControllerKey *controller, guint keyval, 
         return TRUE;
     }
 
-    if (keyval == GDK_KEY_Tab && (state & GDK_CONTROL_MASK) == 0)
+    // Shift+Tab too, which outdents, rather than moving the focus
+    if ((keyval == GDK_KEY_Tab || keyval == GDK_KEY_ISO_Left_Tab) && (state & GDK_CONTROL_MASK) == 0)
     {
         view->OnChar('\t', 0);
         return TRUE;

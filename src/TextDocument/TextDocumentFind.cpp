@@ -38,7 +38,7 @@ bool TextDocument::find_text_nocase(const tchar_t *text, uint32_t length, size_w
 	uint32_t  ch32;
 	UTF16     units[2];
 	size_t    unitCount;
-	
+
 	uint32_t  slot = 0;
 	uint32_t  used = 0;
 	bool   matched = false;

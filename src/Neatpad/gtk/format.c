@@ -5,7 +5,9 @@
 //	MODULE:		format.c
 //
 //	PURPOSE:	The format action (win.format), which reshapes the selected
-//				lines by a TVF_* action, named: win.format('toggle-comment').
+//				lines by a TVF_* action, named: win.format('toggle-comment'),
+//				'indent' or 'outdent'. Tab and Shift+Tab indent and outdent in
+//				the view itself.
 //				A new one needs only its name here, its accelerator in
 //				neatpad.c and its row in the shortcuts dialog.
 //
@@ -18,6 +20,8 @@ static const struct
     guint       action;
 } formats[] = {
     {"toggle-comment", TVF_TOGGLECOMMENT},
+    {"indent", TVF_INDENT},
+    {"outdent", TVF_OUTDENT},
 };
 
 void action_format(GSimpleAction *action, GVariant *parameter, gpointer data)

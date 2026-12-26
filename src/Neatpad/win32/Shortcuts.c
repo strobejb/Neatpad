@@ -73,6 +73,8 @@ static const SHORTCUT g_shortcuts[] = {
     {_T("Select All"), _T("Ctrl+A")},
     {_T("Insert or Overwrite"), _T("Insert")},
     {_T("Toggle Comment"), _T("Ctrl+/")},
+    {_T("Indent Lines"), _T("Ctrl+]|Tab")},
+    {_T("Outdent Lines"), _T("Ctrl+[|Shift+Tab")},
 
     {_T("Find"), 0},
     {_T("Find"), _T("Ctrl+F")},

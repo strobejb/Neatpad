@@ -63,7 +63,7 @@ std::vector<Line> Split(const Text &text)
 }
 
 // How much of a line is spaces and tabs at its start: all of it, if it's blank
-size_t Indent(const Text &text)
+size_t IndentLength(const Text &text)
 {
     size_t indent = 0;
 
@@ -75,7 +75,7 @@ size_t Indent(const Text &text)
 
 bool IsBlank(const Text &text)
 {
-    return Indent(text) == text.size();
+    return IndentLength(text) == text.size();
 }
 
 bool StartsWith(const Text &text, size_t at, const Text &prefix)
@@ -101,7 +101,9 @@ size_t TrimmedEnd(const Text &text)
 }
 
 TextFormatter::TextFormatter(const TextFormatOptions &options)
-    : m_line(Units(options.commentLine)), m_start(Units(options.commentStart)), m_end(Units(options.commentEnd))
+    : m_indent(options.insertSpaces ? Text(std::max(options.tabWidth, 1), ' ') : Units("\t")),
+      m_tabWidth(std::max(options.tabWidth, 1)), m_line(Units(options.commentLine)),
+      m_start(Units(options.commentStart)), m_end(Units(options.commentEnd))
 {
 }
 
@@ -133,7 +135,7 @@ bool TextFormatter::ToggleComment(const Text &text, Text *result) const
     // the least indent, and whether every line is commented already
     for (const Line &line : lines)
     {
-        size_t at = Indent(line.text);
+        size_t at = IndentLength(line.text);
 
         if (IsBlank(line.text))
             continue;
@@ -161,7 +163,7 @@ bool TextFormatter::ToggleComment(const Text &text, Text *result) const
 
     for (Line &line : lines)
     {
-        size_t at = Indent(line.text);
+        size_t at = IndentLength(line.text);
 
         if (!IsBlank(line.text))
         {
@@ -203,11 +205,59 @@ bool TextFormatter::ToggleComment(const Text &text, Text *result) const
     return true;
 }
 
+bool TextFormatter::Indent(const Text &text, Text *result) const
+{
+    std::vector<Line> lines = Split(text);
+    bool              any   = false;
+
+    result->clear();
+
+    for (const Line &line : lines)
+    {
+        if (!IsBlank(line.text))
+        {
+            *result += m_indent;
+            any = true;
+        }
+
+        *result += line.text + line.lineBreak;
+    }
+
+    return any;
+}
+
+bool TextFormatter::Outdent(const Text &text, Text *result) const
+{
+    std::vector<Line> lines = Split(text);
+    bool              any   = false;
+
+    result->clear();
+
+    for (Line &line : lines)
+    {
+        size_t length = 0;
+
+        if (!line.text.empty() && line.text[0] == '\t')
+            length = 1;
+
+        while (length < line.text.size() && length < (size_t)m_tabWidth && line.text[length] == ' ')
+            length++;
+
+        line.text.erase(0, length);
+        any = any || length > 0;
+
+        *result += line.text + line.lineBreak;
+    }
+
+    return any;
+}
+
 //
 //	The view's side: the lines the selection is on (or the caret's) are read,
 //	reshaped by a TVF_* action, and put back as one undo step, the new lines
 //	selected, or the caret kept where it was in its line
 //
+
 // The most text an action reshapes at once
 #define FORMAT_BYTE_LIMIT (16 << 20)
 
@@ -215,7 +265,7 @@ bool TextView::Format(uint32_t action)
 {
     TextCoord             start, end, first, last;
     TextChange            change;
-    TextFormatter         formatter(m_formatOptions);
+    TextFormatOptions     options = m_formatOptions;
     TextFormatter::Text   result;
     bool                  selected = GetSelection(&start, &end);
     size_w                caretLine;
@@ -223,6 +273,11 @@ bool TextView::Format(uint32_t action)
 
     if (m_nEditMode == MODE_READONLY || !LineFromPos(m_cursorPos, &caretLine))
         return false;
+
+    options.tabWidth     = m_nTabWidthChars;
+    options.insertSpaces = CheckStyle(TXS_INSERTSPACES);
+
+    TextFormatter formatter(options);
 
     if (!selected)
         start = end = m_cursorPos;
@@ -245,8 +300,20 @@ bool TextView::Format(uint32_t action)
     TextFormatter::Text  lines(buffer.data(), reader.read(buffer.data(), (uint32_t)buffer.size()));
     bool                 done   = false;
 
-    if (action == TVF_TOGGLECOMMENT)
+    switch (action)
+    {
+    case TVF_TOGGLECOMMENT:
         done = formatter.ToggleComment(lines, &result);
+        break;
+
+    case TVF_INDENT:
+        done = formatter.Indent(lines, &result);
+        break;
+
+    case TVF_OUTDENT:
+        done = formatter.Outdent(lines, &result);
+        break;
+    }
 
     if (!done || result == lines)
         return false;
@@ -267,19 +334,20 @@ bool TextView::Format(uint32_t action)
     }
     else
     {
-        // the caret where it was in its line, moved along with the text after
-        // the line's indent
+        // the caret where it was in its line: moved along with the text, if
+        // it's at or after where the line changed
         TextCoord line;
-        size_w    before = lines.size();
-        size_w    after  = result.size();
-        size_w    indent = 0;
+        size_w    same = 0;
 
-        while (indent < before && (lines[indent] == ' ' || lines[indent] == '\t'))
-            indent++;
+        while (same < lines.size() && same < result.size() && lines[same] == result[same])
+            same++;
 
-        if (caretColumn > indent)
-            caretColumn = after >= before ? caretColumn + (after - before)
-                                          : caretColumn - min_of(caretColumn - indent, before - after);
+        if (caretColumn >= same)
+        {
+            int64_t moved = (int64_t)caretColumn + (int64_t)result.size() - (int64_t)lines.size();
+
+            caretColumn = (size_w)std::max<int64_t>(moved, (int64_t)same);
+        }
 
         if (LineStart(caretLine, &line))
             m_pTextDoc->coord_from_line_pos(&line, caretColumn, &m_cursorPos);
@@ -293,4 +361,29 @@ bool TextView::Format(uint32_t action)
     UpdateViewState(true);
     NotifyParent(TVNOTIFY_CHANGED);
     return true;
+}
+
+//
+//	Tab over several lines indents them, and Shift+Tab outdents the lines the
+//	selection is on, or the caret's, as other editors do: true if it did,
+//	or false for Tab to be typed as before
+//
+bool TextView::TabFormats()
+{
+    TextCoord start, end;
+    bool      shift = (m_pHost->Modifiers() & TextViewHost::TVMOD_SHIFT) != 0;
+
+    if (shift)
+    {
+        Format(TVF_OUTDENT);
+        return true;
+    }
+
+    if (GetSelection(&start, &end) && start.line_begin != end.line_begin)
+    {
+        Format(TVF_INDENT);
+        return true;
+    }
+
+    return false;
 }
