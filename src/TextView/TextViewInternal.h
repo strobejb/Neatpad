@@ -287,6 +287,11 @@ public:
 	bool		JumpToBracket();
 	bool		Format(uint32_t action);
 	bool		TabFormats();
+	bool		CutLine();
+	bool		PasteLines(const tchar_t *text, size_t length);
+	TextChange	ReplaceLines(TextPos from, TextPos to, const tchar_t *text, size_t length);
+	void		PlaceCaret(size_w anchorLine, size_w anchorColumn, size_w caretLine, size_w caretColumn);
+	void		PlaceCaret();
 	TEXT_RESULT	CursorOffset(size_w *chars);
 	TEXT_RESULT	CursorLine(size_w *lineno);
 	size_w		CursorColumn();

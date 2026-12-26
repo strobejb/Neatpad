@@ -43,6 +43,9 @@
 #define TVF_TOGGLECOMMENT 1             // comment them out, or back in
 #define TVF_INDENT 2                    // indent them by a tab, or a tab's width of spaces
 #define TVF_OUTDENT 3                   // take an indent off them
+#define TVF_MOVEUP 4                    // swap them with the line above
+#define TVF_MOVEDOWN 5                  // swap them with the line below
+#define TVF_DUPLICATE 6                 // a copy of them below them, which the caret goes to
 
 //
 //	TextView colours

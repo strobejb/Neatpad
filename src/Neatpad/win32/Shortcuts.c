@@ -75,6 +75,9 @@ static const SHORTCUT g_shortcuts[] = {
     {_T("Toggle Comment"), _T("Ctrl+/")},
     {_T("Indent Lines"), _T("Ctrl+]|Tab")},
     {_T("Outdent Lines"), _T("Ctrl+[|Shift+Tab")},
+    {_T("Move Lines Up"), _T("Alt+Up")},
+    {_T("Move Lines Down"), _T("Alt+Down")},
+    {_T("Duplicate Lines"), _T("Ctrl+Shift+D")},
 
     {_T("Find"), 0},
     {_T("Find"), _T("Ctrl+F")},

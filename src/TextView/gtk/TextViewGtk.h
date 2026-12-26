@@ -14,6 +14,10 @@
 #include "../TextPalette.h"
 #include "../TextViewHost.h"
 
+// What the clipboard offers beside the text when it's whole lines, which a
+// paste puts above the caret's line (TextViewClipboard.cpp)
+#define NEATPAD_CLIPBOARD_LINES "application/x-neatpad-lines"
+
 class TextView;
 
 //
@@ -82,7 +86,7 @@ class TextViewGtk : public TextViewHost
 
     void SetModifiers(GdkModifierType state);
     void SetMousePosition(int x, int y);
-    void Paste(const char *text);
+    void Paste(const char *text, bool lines);
 
     //
     //	TextViewHost
@@ -125,8 +129,8 @@ class TextViewGtk : public TextViewHost
     bool        MarginImageSize(int *width, int *height) override;
     TextLayout *CreateLayout() override;
 
-    bool ReadClipboard(const std::function<void(const tchar_t *text, size_t length)> &use) override;
-    bool WriteClipboard(size_t length, const std::function<size_t(tchar_t *buffer)> &fill) override;
+    bool ReadClipboard(const std::function<void(const tchar_t *text, size_t length, bool lines)> &use) override;
+    bool WriteClipboard(size_t length, const std::function<size_t(tchar_t *buffer)> &fill, bool lines) override;
 
     intptr_t Notify(unsigned code, void *info) override;
 
@@ -208,7 +212,8 @@ class TextViewGtk : public TextViewHost
     unsigned    m_modifiers;
     int         m_mouseX;
     int         m_mouseY;
-    std::string m_paste; // the clipboard's text while a paste reads it
+    std::string m_paste;              // the clipboard's text while a paste reads it
+    bool        m_pasteLines = false; // and whether it's whole lines
 };
 
 // Emit the widget's signal for a TVNOTIFY_* code (NeatpadTextView.cpp)

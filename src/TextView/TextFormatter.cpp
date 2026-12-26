@@ -102,6 +102,7 @@ size_t TrimmedEnd(const Text &text)
 
 TextFormatter::TextFormatter(const TextFormatOptions &options)
     : m_indent(options.insertSpaces ? Text(std::max(options.tabWidth, 1), ' ') : Units("\t")),
+      m_lineBreak(Units(options.lineBreak)),
       m_tabWidth(std::max(options.tabWidth, 1)), m_line(Units(options.commentLine)),
       m_start(Units(options.commentStart)), m_end(Units(options.commentEnd))
 {
@@ -253,9 +254,73 @@ bool TextFormatter::Outdent(const Text &text, Text *result) const
 }
 
 //
+//	The lines' text in another order: each line's text moves, and the line
+//	breaks stay where they were, so a last line without one stays without
+//
+static Text Reorder(const std::vector<Line> &lines, const std::vector<size_t> &order)
+{
+    Text result;
+
+    for (size_t i = 0; i < lines.size(); i++)
+        result += lines[order[i]].text + lines[i].lineBreak;
+
+    return result;
+}
+
+bool TextFormatter::MoveUp(const Text &text, Text *result) const
+{
+    std::vector<Line>   lines = Split(text);
+    std::vector<size_t> order;
+
+    if (lines.size() < 2)
+        return false;
+
+    // the first line, the one above, goes below the rest
+    for (size_t i = 1; i < lines.size(); i++)
+        order.push_back(i);
+
+    order.push_back(0);
+    *result = Reorder(lines, order);
+    return true;
+}
+
+bool TextFormatter::MoveDown(const Text &text, Text *result) const
+{
+    std::vector<Line>   lines = Split(text);
+    std::vector<size_t> order;
+
+    if (lines.size() < 2)
+        return false;
+
+    // the last line, the one below, goes above the rest
+    order.push_back(lines.size() - 1);
+
+    for (size_t i = 0; i + 1 < lines.size(); i++)
+        order.push_back(i);
+
+    *result = Reorder(lines, order);
+    return true;
+}
+
+bool TextFormatter::Duplicate(const Text &text, Text *result) const
+{
+    if (text.empty())
+        return false;
+
+    // a last line without a line break gets one, before its copy
+    if (text.back() != '\n' && text.back() != '\r')
+        *result = text + m_lineBreak + text;
+    else
+        *result = text + text;
+
+    return true;
+}
+
+//
 //	The view's side: the lines the selection is on (or the caret's) are read,
 //	reshaped by a TVF_* action, and put back as one undo step, the new lines
-//	selected, or the caret kept where it was in its line
+//	selected, or the caret kept where it was in its line. Moving takes in the
+//	line above or below as well, which the lines swap with.
 //
 
 // The most text an action reshapes at once
@@ -263,19 +328,21 @@ bool TextFormatter::Outdent(const Text &text, Text *result) const
 
 bool TextView::Format(uint32_t action)
 {
-    TextCoord             start, end, first, last;
-    TextChange            change;
-    TextFormatOptions     options = m_formatOptions;
-    TextFormatter::Text   result;
-    bool                  selected = GetSelection(&start, &end);
-    size_w                caretLine;
-    size_w                caretColumn = m_cursorPos.column;
+    TextCoord           start, end, first, last;
+    TextFormatOptions   options  = m_formatOptions;
+    TextFormatter::Text result;
+    bool                selected = GetSelection(&start, &end);
+    bool                byLine   = action == TVF_MOVEUP || action == TVF_MOVEDOWN || action == TVF_DUPLICATE;
+    size_w              caretLine, anchorLine, firstLine, lastLine;
+    size_w              caretColumn  = m_cursorPos.column;
+    size_w              anchorColumn = m_selAnchor.column;
 
-    if (m_nEditMode == MODE_READONLY || !LineFromPos(m_cursorPos, &caretLine))
+    if (m_nEditMode == MODE_READONLY || !LineFromPos(m_cursorPos, &caretLine) || !LineFromPos(m_selAnchor, &anchorLine))
         return false;
 
     options.tabWidth     = m_nTabWidthChars;
     options.insertSpaces = CheckStyle(TXS_INSERTSPACES);
+    options.lineBreak    = m_nCRLFMode == TXL_LF ? "\n" : m_nCRLFMode == TXL_CR ? "\r" : "\r\n";
 
     TextFormatter formatter(options);
 
@@ -286,11 +353,33 @@ bool TextView::Format(uint32_t action)
     if (selected && end.column == 0 && end.line_begin > start.line_begin)
         m_pTextDoc->coord_from_pos(TextPos(end.line_begin.byte_offset - 1), &end);
 
-    if (!m_pTextDoc->coord_from_pos(start.line_begin, &first) || !m_pTextDoc->coord_from_pos(end.line_begin, &last))
+    if (!m_pTextDoc->coord_from_pos(start.line_begin, &first) || !m_pTextDoc->coord_from_pos(end.line_begin, &last) ||
+        !LineFromPos(first, &firstLine) || !LineFromPos(last, &lastLine))
         return false;
 
     TextPos from = first.line_begin;
     TextPos to   = last.line_next;
+
+    // the line above, or below, but not the empty one after a last line break
+    if (action == TVF_MOVEUP)
+    {
+        TextCoord above;
+
+        if (from.byte_offset == 0 || !m_pTextDoc->coord_from_pos(TextPos(from.byte_offset - 1), &above))
+            return false;
+
+        from = above.line_begin;
+    }
+
+    if (action == TVF_MOVEDOWN)
+    {
+        TextCoord below;
+
+        if (!m_pTextDoc->coord_from_pos(to, &below) || below.line_begin != to || below.line_next == below.line_begin)
+            return false;
+
+        to = below.line_next;
+    }
 
     if (to.byte_offset - from.byte_offset > FORMAT_BYTE_LIMIT)
         return false;
@@ -313,54 +402,109 @@ bool TextView::Format(uint32_t action)
     case TVF_OUTDENT:
         done = formatter.Outdent(lines, &result);
         break;
+
+    case TVF_MOVEUP:
+        done = formatter.MoveUp(lines, &result);
+        break;
+
+    case TVF_MOVEDOWN:
+        done = formatter.MoveDown(lines, &result);
+        break;
+
+    case TVF_DUPLICATE:
+        done = formatter.Duplicate(lines, &result);
+        break;
     }
 
     if (!done || result == lines)
         return false;
 
-    m_pTextDoc->undo_group_begin();
-    m_pTextDoc->replace_text(from, to, result.data(), (uint32_t)result.size(), &change);
-    m_pTextDoc->undo_group_end();
-    m_pTextDoc->undo_group_break();
+    TextChange change = ReplaceLines(from, to, result.data(), result.size());
 
-    AdjustCoordsForChange(&change);
-    ResetLineCache();
+    if (byLine)
+    {
+        // the selection, or the caret, with its lines: a line up or down, or
+        // onto the copy
+        int64_t shift = action == TVF_MOVEUP ? -1 : action == TVF_MOVEDOWN ? 1 : (int64_t)(lastLine - firstLine + 1);
+
+        PlaceCaret(anchorLine + shift, anchorColumn, caretLine + shift, caretColumn);
+        return true;
+    }
 
     if (selected)
     {
         // the new lines selected, as a whole
         m_pTextDoc->coord_from_pos(change.at, &m_selAnchor);
         m_pTextDoc->coord_from_pos(TextPos(change.at.byte_offset + change.inserted), &m_cursorPos);
+        PlaceCaret();
+        return true;
     }
-    else
+
+    // the caret where it was in its line: moved along with the text, if it's
+    // at or after where the line changed
+    size_w same = 0;
+
+    while (same < lines.size() && same < result.size() && lines[same] == result[same])
+        same++;
+
+    if (caretColumn >= same)
     {
-        // the caret where it was in its line: moved along with the text, if
-        // it's at or after where the line changed
-        TextCoord line;
-        size_w    same = 0;
+        int64_t moved = (int64_t)caretColumn + (int64_t)result.size() - (int64_t)lines.size();
 
-        while (same < lines.size() && same < result.size() && lines[same] == result[same])
-            same++;
-
-        if (caretColumn >= same)
-        {
-            int64_t moved = (int64_t)caretColumn + (int64_t)result.size() - (int64_t)lines.size();
-
-            caretColumn = (size_w)std::max<int64_t>(moved, (int64_t)same);
-        }
-
-        if (LineStart(caretLine, &line))
-            m_pTextDoc->coord_from_line_pos(&line, caretColumn, &m_cursorPos);
-
-        m_selAnchor = m_cursorPos;
+        caretColumn = (size_w)std::max<int64_t>(moved, (int64_t)same);
     }
 
+    PlaceCaret(caretLine, caretColumn, caretLine, caretColumn);
+    return true;
+}
+
+//
+//	Text in place of whole lines, as one undo step, for Format and for cutting
+//	and pasting lines (TextViewClipboard.cpp). The caret is placed afterwards.
+//
+TextChange TextView::ReplaceLines(TextPos from, TextPos to, const tchar_t *text, size_t length)
+{
+    TextChange change;
+
+    m_pTextDoc->undo_group_begin();
+
+    if (length == 0)
+        m_pTextDoc->erase_text(from, to, &change);
+    else if (to.byte_offset > from.byte_offset)
+        m_pTextDoc->replace_text(from, to, text, (uint32_t)length, &change);
+    else
+        m_pTextDoc->insert_text(from, text, (uint32_t)length, &change);
+
+    m_pTextDoc->undo_group_end();
+    m_pTextDoc->undo_group_break();
+
+    AdjustCoordsForChange(&change);
+    ResetLineCache();
+    return change;
+}
+
+// The selection from a line and column to another, after ReplaceLines
+void TextView::PlaceCaret(size_w anchorLine, size_w anchorColumn, size_w caretLine, size_w caretColumn)
+{
+    TextCoord line;
+
+    if (LineStart(anchorLine, &line))
+        m_pTextDoc->coord_from_line_pos(&line, anchorColumn, &m_selAnchor);
+
+    if (LineStart(caretLine, &line))
+        m_pTextDoc->coord_from_line_pos(&line, caretColumn, &m_cursorPos);
+
+    PlaceCaret();
+}
+
+// The selection as m_selAnchor and m_cursorPos have it, after ReplaceLines
+void TextView::PlaceCaret()
+{
     m_nSelectionType = SEL_NORMAL;
 
     RefreshWindow();
     UpdateViewState(true);
     NotifyParent(TVNOTIFY_CHANGED);
-    return true;
 }
 
 //

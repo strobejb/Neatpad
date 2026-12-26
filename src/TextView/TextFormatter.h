@@ -4,8 +4,8 @@
 //
 //	MODULE:		TextFormatter.h
 //
-//	PURPOSE:	Edits that reshape whole lines: commenting them out, and
-//				indenting and outdenting them.
+//	PURPOSE:	Edits that reshape whole lines: commenting them out,
+//				indenting and outdenting them, moving and duplicating them.
 //				Each takes the lines' text, line breaks and all, and gives the
 //				text to put in their place: it knows nothing of the document or
 //				the view, which reads the lines, replaces them as one undo step
@@ -27,6 +27,7 @@ struct TextFormatOptions
     std::string commentEnd;
     int         tabWidth     = 4;     // an indent's width, in spaces
     bool        insertSpaces = false; // an indent is spaces, not a tab
+    std::string lineBreak    = "\n";   // the document's, for Duplicate
 };
 
 class TextFormatter
@@ -55,8 +56,17 @@ class TextFormatter
     // false if no line has one
     bool Outdent(const Text &lines, Text *result) const;
 
+    // The lines' text in another order, their line breaks where they were: the
+    // first line below the others, or the last above them. False for one line.
+    bool MoveUp(const Text &lines, Text *result) const;
+    bool MoveDown(const Text &lines, Text *result) const;
+
+    // The lines and a copy after them
+    bool Duplicate(const Text &lines, Text *result) const;
+
   private:
     Text m_indent;
+    Text m_lineBreak;
     int  m_tabWidth;
     Text m_line;
     Text m_start;

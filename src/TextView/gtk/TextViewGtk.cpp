@@ -292,9 +292,10 @@ void TextViewGtk::SetMousePosition(int x, int y)
 }
 
 // The clipboard's text, read: the engine pastes it as if it read it itself
-void TextViewGtk::Paste(const char *text)
+void TextViewGtk::Paste(const char *text, bool lines)
 {
-    m_paste = text ? text : "";
+    m_paste      = text ? text : "";
+    m_pasteLines = lines;
     m_view->OnPaste();
     m_paste.clear();
 }
@@ -704,21 +705,41 @@ TextLayout *TextViewGtk::CreateLayout()
 //	The clipboard. GTK reads it asynchronously, so the widget reads it first
 //	and Paste hands the text to the engine; writing it is immediate.
 //
-bool TextViewGtk::ReadClipboard(const std::function<void(const tchar_t *text, size_t length)> &use)
+bool TextViewGtk::ReadClipboard(const std::function<void(const tchar_t *text, size_t length, bool lines)> &use)
 {
     if (m_paste.empty())
         return false;
 
-    use(m_paste.data(), m_paste.size());
+    use(m_paste.data(), m_paste.size(), m_pasteLines);
     return true;
 }
 
-bool TextViewGtk::WriteClipboard(size_t length, const std::function<size_t(tchar_t *buffer)> &fill)
+//
+//	Whole lines are the text and NEATPAD_CLIPBOARD_LINES, which other programs
+//	leave alone, as Linux has no convention for them
+//
+bool TextViewGtk::WriteClipboard(size_t length, const std::function<size_t(tchar_t *buffer)> &fill, bool lines)
 {
     std::vector<tchar_t> buffer(length + 1);
     std::string          text(buffer.data(), fill(buffer.data()));
+    GdkClipboard        *clipboard = gtk_widget_get_clipboard(m_widget);
 
-    gdk_clipboard_set_text(gtk_widget_get_clipboard(m_widget), text.c_str());
+    if (lines)
+    {
+        GBytes             *mark       = g_bytes_new_static("1", 1);
+        GdkContentProvider *parts[]    = {gdk_content_provider_new_typed(G_TYPE_STRING, text.c_str()),
+                                          gdk_content_provider_new_for_bytes(NEATPAD_CLIPBOARD_LINES, mark)};
+        GdkContentProvider *provider   = gdk_content_provider_new_union(parts, G_N_ELEMENTS(parts));
+
+        gdk_clipboard_set_content(clipboard, provider);
+        g_object_unref(provider);
+        g_bytes_unref(mark);
+    }
+    else
+    {
+        gdk_clipboard_set_text(clipboard, text.c_str());
+    }
+
     return true;
 }
 

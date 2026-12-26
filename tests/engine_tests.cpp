@@ -224,6 +224,7 @@ class FakeHost : public TextViewHost
   public:
     unsigned              modifiers = 0;
     tstring               clipboard;
+    bool                  clipboardLines = false;
     std::vector<unsigned> notified;
 
     void Invalidate() override
@@ -372,20 +373,21 @@ class FakeHost : public TextViewHost
         return new FakeLayout;
     }
 
-    bool ReadClipboard(const std::function<void(const tchar_t *text, size_t length)> &use) override
+    bool ReadClipboard(const std::function<void(const tchar_t *text, size_t length, bool lines)> &use) override
     {
         if (clipboard.empty())
             return false;
 
-        use(clipboard.data(), clipboard.size());
+        use(clipboard.data(), clipboard.size(), clipboardLines);
         return true;
     }
 
-    bool WriteClipboard(size_t length, const std::function<size_t(tchar_t *buffer)> &fill) override
+    bool WriteClipboard(size_t length, const std::function<size_t(tchar_t *buffer)> &fill, bool lines) override
     {
         std::vector<tchar_t> buffer(length + 1);
 
         clipboard.assign(buffer.data(), fill(buffer.data()));
+        clipboardLines = lines;
         return true;
     }
 
@@ -796,6 +798,84 @@ void engine_tab_indents_lines()
     CHECK(v.text() == TSTR("a\n    b   \nc\n"));
 }
 
+//
+//	Moving lines up and down with the caret or the selection on them, never
+//	past the empty line after the last line break; duplicating them, the caret
+//	going onto the copy
+//
+void engine_moves_and_duplicates_lines()
+{
+    EngineView         v(U"a\nb\nc\n");
+    TextViewCursorInfo info;
+
+    // the caret on b, its column kept
+    v.key(TVK_DOWN);
+    v.key(TVK_RIGHT);
+    CHECK(v.view->Format(TVF_MOVEUP));
+    CHECK(v.text() == TSTR("b\na\nc\n"));
+    CHECK(!v.view->Format(TVF_MOVEUP));
+
+    CHECK(v.view->Format(TVF_MOVEDOWN));
+    CHECK(v.view->Format(TVF_MOVEDOWN));
+    CHECK(v.text() == TSTR("a\nc\nb\n"));
+    CHECK(!v.view->Format(TVF_MOVEDOWN));
+    v.view->FillCursorInfo(&info);
+    CHECK(info.nLineNo == 2 && info.nColumnNo == 1);
+
+    // the first two lines selected move together, and stay selected, so
+    // they're what's duplicated
+    v.key(TVK_HOME, TextViewHost::TVMOD_CTRL);
+    v.key(TVK_DOWN, TextViewHost::TVMOD_SHIFT);
+    v.key(TVK_DOWN, TextViewHost::TVMOD_SHIFT);
+    CHECK(v.view->Format(TVF_MOVEDOWN));
+    CHECK(v.text() == TSTR("b\na\nc\n"));
+    CHECK(v.view->Format(TVF_DUPLICATE));
+    CHECK(v.text() == TSTR("b\na\nc\na\nc\n"));
+    v.view->FillCursorInfo(&info);
+    CHECK(info.nLineNo == 5 && info.nColumnNo == 0);
+
+    // each an undo step
+    CHECK(v.view->Undo());
+    CHECK(v.text() == TSTR("b\na\nc\n"));
+}
+
+//
+//	Cut and copy with nothing selected take the caret's line, as whole lines,
+//	which paste above the caret's line, the caret staying with its text
+//
+void engine_cuts_copies_and_pastes_lines()
+{
+    EngineView         v(U"one\ntwo\nthree");
+    TextViewCursorInfo info;
+
+    // copy two, paste it above three
+    v.key(TVK_DOWN);
+    v.key(TVK_RIGHT);
+    CHECK(v.view->OnCopy());
+    CHECK(v.host.clipboard == TSTR("two\n") && v.host.clipboardLines);
+    v.key(TVK_DOWN);
+    CHECK(v.view->OnPaste());
+    CHECK(v.text() == TSTR("one\ntwo\ntwo\nthree"));
+    v.view->FillCursorInfo(&info);
+    CHECK(info.nLineNo == 3 && info.nColumnNo == 1);
+
+    // cut the last line, without a line break: it goes with the one before it,
+    // and copies with one
+    CHECK(v.view->OnCut());
+    CHECK(v.text() == TSTR("one\ntwo\ntwo"));
+    CHECK(v.host.clipboard == TSTR("three\n"));
+
+    // pasted above the first line
+    v.key(TVK_HOME, TextViewHost::TVMOD_CTRL);
+    CHECK(v.view->OnPaste());
+    CHECK(v.text() == TSTR("three\none\ntwo\ntwo"));
+
+    // text that isn't lines pastes at the caret, as ever
+    v.host.clipboardLines = false;
+    CHECK(v.view->OnPaste());
+    CHECK(v.text() == TSTR("three\nthree\none\ntwo\ntwo"));
+}
+
 // Unsaved edits saved as recovery state, and restored into a new view: the
 // text, the file it's for, and the caret
 //
@@ -1033,6 +1113,8 @@ const test_case tests[] =
     { "engine_matches_brackets", engine_matches_brackets },
     { "engine_toggles_comments", engine_toggles_comments },
     { "engine_tab_indents_lines", engine_tab_indents_lines },
+    { "engine_moves_and_duplicates_lines", engine_moves_and_duplicates_lines },
+    { "engine_cuts_copies_and_pastes_lines", engine_cuts_copies_and_pastes_lines },
 };
 }
 

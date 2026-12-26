@@ -107,8 +107,8 @@ class TextViewWin32 : public TextViewHost
     bool        MarginImageSize(int *width, int *height) override;
     TextLayout *CreateLayout() override;
 
-    bool ReadClipboard(const std::function<void(const tchar_t *text, size_t length)> &use) override;
-    bool WriteClipboard(size_t length, const std::function<size_t(tchar_t *buffer)> &fill) override;
+    bool ReadClipboard(const std::function<void(const tchar_t *text, size_t length, bool lines)> &use) override;
+    bool WriteClipboard(size_t length, const std::function<size_t(tchar_t *buffer)> &fill, bool lines) override;
 
     intptr_t Notify(unsigned code, void *info) override;
 

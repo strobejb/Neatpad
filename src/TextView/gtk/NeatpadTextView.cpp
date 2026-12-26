@@ -1337,7 +1337,9 @@ static void on_clipboard_text(GObject *source, GAsyncResult *result, gpointer da
 
     if (text && view->host)
     {
-        view->host->Paste(text);
+        GdkContentFormats *formats = gdk_clipboard_get_formats(GDK_CLIPBOARD(source));
+
+        view->host->Paste(text, gdk_content_formats_contain_mime_type(formats, NEATPAD_CLIPBOARD_LINES));
         NeatpadTextViewNotify(GTK_WIDGET(view), TVNOTIFY_CHANGED);
     }
 

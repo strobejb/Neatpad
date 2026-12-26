@@ -567,7 +567,14 @@ TextLayout *TextViewWin32::CreateLayout()
     return new UspTextLayout(*this);
 }
 
-bool TextViewWin32::ReadClipboard(const std::function<void(const tchar_t *text, size_t length)> &use)
+//
+//	Whole lines are marked as Visual Studio marks them, and Scintilla's editors
+//	(Notepad++) too: formats of their names with nothing in them, so lines copy
+//	between them all
+//
+static const TCHAR *const LINE_FORMATS[] = {_T("MSDEVLineSelect"), _T("VisualStudioEditorOperationsLineCutCopyClipboardTag")};
+
+bool TextViewWin32::ReadClipboard(const std::function<void(const tchar_t *text, size_t length, bool lines)> &use)
 {
     bool success = false;
 
@@ -578,7 +585,12 @@ bool TextViewWin32::ReadClipboard(const std::function<void(const tchar_t *text, 
 
         if (szText)
         {
-            use(szText, (size_t)lstrlenW(szText));
+            bool lines = false;
+
+            for (const TCHAR *name : LINE_FORMATS)
+                lines = lines || IsClipboardFormatAvailable(RegisterClipboardFormat(name));
+
+            use(szText, (size_t)lstrlenW(szText), lines);
             GlobalUnlock(hMem);
 
             success = true;
@@ -590,7 +602,7 @@ bool TextViewWin32::ReadClipboard(const std::function<void(const tchar_t *text, 
     return success;
 }
 
-bool TextViewWin32::WriteClipboard(size_t length, const std::function<size_t(tchar_t *buffer)> &fill)
+bool TextViewWin32::WriteClipboard(size_t length, const std::function<size_t(tchar_t *buffer)> &fill, bool lines)
 {
     bool success = false;
 
@@ -609,6 +621,14 @@ bool TextViewWin32::WriteClipboard(size_t length, const std::function<size_t(tch
 
                 SetClipboardData(CF_UNICODETEXT, hMem);
                 success = true;
+
+                for (const TCHAR *name : LINE_FORMATS)
+                {
+                    HGLOBAL hMark = lines ? GlobalAlloc(GMEM_MOVEABLE, 1) : 0;
+
+                    if (hMark && !SetClipboardData(RegisterClipboardFormat(name), hMark))
+                        GlobalFree(hMark);
+                }
 
                 GlobalUnlock(hMem);
             }

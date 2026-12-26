@@ -177,12 +177,14 @@ class TextViewHost
     //	more than the platform needs to
     //
 
-    // Call use with the clipboard's text; false if it holds none
-    virtual bool ReadClipboard(const std::function<void(const tchar_t *text, size_t length)> &use) = 0;
+    // Call use with the clipboard's text, and whether it's whole lines, as
+    // WriteClipboard marks them; false if it holds none
+    virtual bool ReadClipboard(const std::function<void(const tchar_t *text, size_t length, bool lines)> &use) = 0;
 
     // Put length units of text on the clipboard: fill writes them into the
-    // buffer it's given and returns how many it wrote
-    virtual bool WriteClipboard(size_t length, const std::function<size_t(tchar_t *buffer)> &fill) = 0;
+    // buffer it's given and returns how many it wrote. lines marks them as
+    // whole lines, as the platform has other programs do.
+    virtual bool WriteClipboard(size_t length, const std::function<size_t(tchar_t *buffer)> &fill, bool lines) = 0;
 
     //
     //	Notifications: tell whoever holds the view that code (a

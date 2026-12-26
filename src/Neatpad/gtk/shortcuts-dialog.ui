@@ -168,6 +168,27 @@
             <property name="accelerator">&lt;Ctrl&gt;bracketleft &lt;Shift&gt;Tab</property>
           </object>
         </child>
+        <child>
+          <object class="AdwShortcutsItem">
+            <property name="title">Move Lines Up</property>
+            <property name="action-name">win.format</property>
+            <property name="action-target">'move-up'</property>
+          </object>
+        </child>
+        <child>
+          <object class="AdwShortcutsItem">
+            <property name="title">Move Lines Down</property>
+            <property name="action-name">win.format</property>
+            <property name="action-target">'move-down'</property>
+          </object>
+        </child>
+        <child>
+          <object class="AdwShortcutsItem">
+            <property name="title">Duplicate Lines</property>
+            <property name="action-name">win.format</property>
+            <property name="action-target">'duplicate'</property>
+          </object>
+        </child>
       </object>
     </child>
     <child>

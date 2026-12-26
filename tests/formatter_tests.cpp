@@ -106,6 +106,29 @@ void formatter_outdents_a_tab_or_a_tabs_width_of_spaces()
     CHECK(dented(true, false, U"a\nb\n") == TSTR("-"));
 }
 
+void formatter_moves_and_duplicates_lines()
+{
+    TextFormatOptions   options;
+    TextFormatter::Text result;
+
+    options.lineBreak = "\n";
+
+    TextFormatter formatter(options);
+
+    // the lines move; the line breaks stay where they were
+    CHECK(formatter.MoveUp(tstr(U"above\na\r\nb"), &result));
+    CHECK(result == TSTR("a\nb\r\nabove"));
+    CHECK(formatter.MoveDown(tstr(U"a\nb\nbelow\n"), &result));
+    CHECK(result == TSTR("below\na\nb\n"));
+    CHECK(!formatter.MoveUp(tstr(U"a\n"), &result));
+
+    // a copy below, a last line given a line break first
+    CHECK(formatter.Duplicate(tstr(U"a\nb\n"), &result));
+    CHECK(result == TSTR("a\nb\na\nb\n"));
+    CHECK(formatter.Duplicate(tstr(U"x"), &result));
+    CHECK(result == TSTR("x\nx"));
+}
+
 const test_case tests[] =
 {
     { "formatter_comments_lines_at_their_least_indent", formatter_comments_lines_at_their_least_indent },
@@ -114,6 +137,7 @@ const test_case tests[] =
     { "formatter_does_nothing_without_a_comment_or_text", formatter_does_nothing_without_a_comment_or_text },
     { "formatter_indents_by_a_tab_or_spaces", formatter_indents_by_a_tab_or_spaces },
     { "formatter_outdents_a_tab_or_a_tabs_width_of_spaces", formatter_outdents_a_tab_or_a_tabs_width_of_spaces },
+    { "formatter_moves_and_duplicates_lines", formatter_moves_and_duplicates_lines },
 };
 }
 
