@@ -101,9 +101,9 @@ size_t TrimmedEnd(const Text &text)
 }
 
 TextFormatter::TextFormatter(const TextFormatOptions &options)
-    : m_indent(options.insertSpaces ? Text(std::max(options.tabWidth, 1), ' ') : Units("\t")),
+    : m_indent(options.insertSpaces ? Text(max_of(options.tabWidth, 1), ' ') : Units("\t")),
       m_lineBreak(Units(options.lineBreak)),
-      m_tabWidth(std::max(options.tabWidth, 1)), m_line(Units(options.commentLine)),
+      m_tabWidth(max_of(options.tabWidth, 1)), m_line(Units(options.commentLine)),
       m_start(Units(options.commentStart)), m_end(Units(options.commentEnd))
 {
 }
@@ -142,7 +142,7 @@ bool TextFormatter::ToggleComment(const Text &text, Text *result, const Text &ab
             continue;
 
         any    = true;
-        indent = std::min(indent, at);
+        indent = min_of(indent, at);
 
         if (block)
         {
