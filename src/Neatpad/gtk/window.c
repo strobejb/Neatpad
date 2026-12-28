@@ -4,8 +4,9 @@
 //
 //	MODULE:		window.c
 //
-//	PURPOSE:	A window: the header bar and its menu, the text, the banner, the
-//				folder panel beside the text (sidebar.c) and the window's actions
+//	PURPOSE:	A window: the header bar and its menu, the text, the banner
+//				(banner.c), the folder panel beside the text (sidebar.c) and the
+//				window's actions
 //
 #include "editor.h"
 
@@ -53,70 +54,6 @@ static void editor_free(gpointer data)
 void toast(Editor *editor, const char *message)
 {
     adw_toast_overlay_add_toast(editor->toasts, adw_toast_new(message));
-}
-
-void show_notice(Editor *editor, int notice)
-{
-    const char *title  = "";
-    const char *button = 0;
-
-    switch (notice)
-    {
-    case NOTICE_RECOVERED:
-        title  = "Unsaved changes have been recovered";
-        button = "_Revert to Saved";
-        break;
-
-    case NOTICE_RECOVERED_UNTITLED:
-        title  = "An unsaved document has been recovered";
-        button = "_Discard Document";
-        break;
-
-    case NOTICE_RESTORED:
-        title  = "Previous session restored";
-        button = "_Revert to Saved";
-        break;
-
-    case NOTICE_RESTORED_UNTITLED:
-        title  = "Previous session restored";
-        button = "_Discard Document";
-        break;
-
-    case NOTICE_RECOVERY_FAILED:
-        title = "Unable to save recovery data. Please save your work.";
-        break;
-
-    case NOTICE_CHANGED:
-        title  = "This file has been changed by another program";
-        button = "_Reload";
-        break;
-
-    case NOTICE_GREW:
-        title  = "Another program is adding to this file";
-        button = "_Follow";
-        break;
-
-    case NOTICE_DELETED:
-        title = "This file has been deleted or moved by another program";
-        break;
-
-    case NOTICE_FOLLOWING:
-        title  = "Following the end of this file as it grows";
-        button = "_Stop";
-        break;
-    }
-
-    editor->notice = notice;
-    adw_banner_set_title(editor->banner, title);
-    adw_banner_set_button_label(editor->banner, button);
-    adw_banner_set_revealed(editor->banner, notice != NOTICE_NONE);
-}
-
-// The document was saved, reverted or replaced: what the banner said is past
-void hide_notice(Editor *editor)
-{
-    if (editor->notice != NOTICE_NONE)
-        show_notice(editor, NOTICE_NONE);
 }
 
 void apply_settings(Editor *editor)
@@ -264,28 +201,6 @@ static void on_cursor_changed(NeatpadTextView *view, gpointer data)
     (void)view;
     update_status(data);
     palette_editor_follow_caret(data);
-}
-
-//
-//	The banner's button. For recovered changes: back to the file as saved, or,
-//	without a file, an empty document, either dropping the changes. For
-//	another program's change, reload, or follow a file it's adding to; for a
-//	followed file, stop following.
-//
-static void on_banner_clicked(AdwBanner *banner, gpointer data)
-{
-    Editor *editor = data;
-
-    (void)banner;
-
-    if (editor->notice == NOTICE_CHANGED)
-        unless_discarding(editor, "Reload File?", "_Reload", reload_now);
-    else if (editor->notice == NOTICE_GREW)
-        unless_discarding(editor, "Follow File?", "_Follow", follow_now);
-    else if (editor->notice == NOTICE_FOLLOWING)
-        reload_now(editor);
-    else
-        discard_now(editor);
 }
 
 // The status bar has a line above it when the find or go-to bar is open
@@ -739,15 +654,10 @@ GtkWindow *editor_window_new(GtkApplication *app, GFile *file)
     g_signal_connect(drop, "drop", G_CALLBACK(on_drop), editor);
     gtk_widget_add_controller(window, GTK_EVENT_CONTROLLER(drop));
 
-    // the banner is below the header bar; the find and go-to-line bars are
-    // below the text, above the status bar
-    editor->banner = ADW_BANNER(adw_banner_new(""));
-    adw_banner_set_use_markup(editor->banner, FALSE);
-    gtk_widget_add_css_class(GTK_WIDGET(editor->banner), "neatpad-banner");
-    g_signal_connect(editor->banner, "button-clicked", G_CALLBACK(on_banner_clicked), editor);
-
+    // the banner (banner.c) is below the header bar; the find and go-to-line
+    // bars are below the text, above the status bar
     adw_toolbar_view_add_top_bar(ADW_TOOLBAR_VIEW(toolbar), header_bar(editor));
-    adw_toolbar_view_add_top_bar(ADW_TOOLBAR_VIEW(toolbar), GTK_WIDGET(editor->banner));
+    adw_toolbar_view_add_top_bar(ADW_TOOLBAR_VIEW(toolbar), banner_new(editor));
     adw_toolbar_view_add_bottom_bar(ADW_TOOLBAR_VIEW(toolbar), search_bar(editor));
     adw_toolbar_view_add_bottom_bar(ADW_TOOLBAR_VIEW(toolbar), goto_bar(editor));
     adw_toolbar_view_add_bottom_bar(ADW_TOOLBAR_VIEW(toolbar), files_bar(editor));

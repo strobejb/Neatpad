@@ -32,8 +32,11 @@ typedef struct
     NeatpadTextView *view;
     AdwWindowTitle  *title;
     AdwToastOverlay *toasts;
-    AdwBanner       *banner;
-    int              notice; // what the banner says: NOTICE_*
+    GtkWidget       *banner; // below the header bar (banner.c)
+    GtkWidget       *banner_title;
+    GtkWidget       *banner_buttons[2];
+    int              notice;         // what the banner says: NOTICE_*
+    gboolean         changes_let_be; // its close button let another program's changes be, until the file opens again
     GtkWidget       *recent_popover; // the Open button's recent files
     GtkListBox      *recent_list;
     char            *recent_uri;   // the recent file being opened
@@ -139,11 +142,14 @@ extern GSettings *desktop;
 // The application's own CSS (appearance.c)
 extern const char app_css[];
 
+// The banner below the header bar (banner.c)
+GtkWidget *banner_new(Editor *editor);
+void       show_notice(Editor *editor, int notice);
+void       hide_notice(Editor *editor);
+
 // The window, and what its parts share (window.c)
 Editor    *editor_of(gpointer window);
 void       toast(Editor *editor, const char *message);
-void       show_notice(Editor *editor, int notice);
-void       hide_notice(Editor *editor);
 void       apply_settings(Editor *editor);
 void       apply_settings_everywhere(void);
 char      *display_path(GFile *file);

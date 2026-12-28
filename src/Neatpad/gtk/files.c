@@ -89,6 +89,11 @@ static void check_file(Editor *editor)
     editor->on_disk  = on_disk;
     editor->size     = size;
     editor->modified = modified;
+
+    // the banner closed on a change before: this one is let be too
+    if (editor->changes_let_be)
+        return;
+
     set_following(editor, FALSE);
     show_notice(editor, notice);
 }
@@ -114,6 +119,8 @@ void watch_file(Editor *editor)
         g_file_monitor_cancel(editor->monitor);
         g_clear_object(&editor->monitor);
     }
+
+    editor->changes_let_be = FALSE;
 
     if (editor->file)
     {

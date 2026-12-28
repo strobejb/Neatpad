@@ -266,9 +266,10 @@ const char app_css[] = ".style-switcher { margin: 6px 0; }"
                                 ".recent-files row { padding: 4px 4px 4px 10px; }"
                                 // the banner in the warning colour, as Text Editor's info bar,
                                 // paler in the background, as libadwaita's banner is
-                                ".neatpad-banner > revealer > widget {"
-                                "  background-color: mix(@window_bg_color, @warning_bg_color, 0.3); }"
-                                ".neatpad-banner > revealer > widget:backdrop {"
+                                ".neatpad-banner > box {"
+                                "  background-color: mix(@window_bg_color, @warning_bg_color, 0.3);"
+                                "  min-height: 38px; padding: 4px 6px 4px 12px; }"
+                                ".neatpad-banner > box:backdrop {"
                                 "  background-color: mix(@window_bg_color, @warning_bg_color, 0.15); }";
 
 GtkWidget *style_switcher(void)

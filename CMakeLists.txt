@@ -206,7 +206,7 @@ if(GTK4_FOUND)
                     ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/mermaid.syntax)
 
         add_executable(neatpad src/Neatpad/gtk/neatpad.c src/Neatpad/gtk/window.c src/Neatpad/gtk/files.c
-                               src/Neatpad/gtk/recent.c src/Neatpad/gtk/search.c src/Neatpad/gtk/searchfiles.c
+                               src/Neatpad/gtk/banner.c src/Neatpad/gtk/recent.c src/Neatpad/gtk/search.c src/Neatpad/gtk/searchfiles.c
                                src/Neatpad/gtk/format.c
                                src/Neatpad/gtk/statusbar.c src/Neatpad/gtk/info.c
                                src/Neatpad/gtk/appearance.c src/Neatpad/gtk/syntax.c src/Neatpad/gtk/palette.c
