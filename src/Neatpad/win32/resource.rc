@@ -30,16 +30,10 @@ BEGIN
     BEGIN
         MENUITEM "&New\tCtrl+N",                IDM_FILE_NEW
         MENUITEM "New &Window\tCtrl+Shift+N",   IDM_FILE_NEWWINDOW
+        MENUITEM SEPARATOR
         MENUITEM "&Open...\tCtrl+O",            IDM_FILE_OPEN
         MENUITEM "Open &Folder...\tCtrl+Shift+O", IDM_FILE_OPENFOLDER
         MENUITEM "&Go to File...\tCtrl+P",      IDM_FILE_GOTOFILE
-        MENUITEM SEPARATOR
-        MENUITEM "&Save\tCtrl+S",               IDM_FILE_SAVE
-        MENUITEM "Save &As...\tCtrl+Shift+S",   IDM_FILE_SAVEAS
-        MENUITEM "&Discard Changes...",         IDM_FILE_DISCARD
-        MENUITEM "&Follow File",                IDM_FILE_FOLLOW
-        MENUITEM "&Close\tCtrl+W",              IDM_FILE_CLOSE
-        MENUITEM SEPARATOR
         POPUP "&Recent"
         BEGIN
             MENUITEM "(Empty)",                     IDM_RECENT_EMPTY, GRAYED
@@ -47,6 +41,13 @@ BEGIN
             MENUITEM "&Clear",                      IDM_RECENT_CLEAR
         END
         MENUITEM SEPARATOR
+        MENUITEM "&Save\tCtrl+S",               IDM_FILE_SAVE
+        MENUITEM "Save &As...\tCtrl+Shift+S",   IDM_FILE_SAVEAS
+        MENUITEM "&Discard Changes...",         IDM_FILE_DISCARD
+        MENUITEM SEPARATOR
+        MENUITEM "&Follow File",                IDM_FILE_FOLLOW
+        MENUITEM SEPARATOR
+        MENUITEM "&Close\tCtrl+W",              IDM_FILE_CLOSE
         MENUITEM "E&xit\tCtrl+Q",               IDM_FILE_EXIT
     END
     POPUP "&Edit"
@@ -63,11 +64,13 @@ BEGIN
         MENUITEM "Find in F&iles...\tCtrl+Shift+F", IDM_EDIT_FINDINFILES
         MENUITEM "&Replace...\tCtrl+H",         IDM_EDIT_REPLACE
         MENUITEM "&Go to Line...\tCtrl+G",      IDM_EDIT_GOTO
-        MENUITEM "Go to Matching &Bracket\tCtrl+B", IDM_EDIT_MATCHBRACKET
         MENUITEM SEPARATOR
-        MENUITEM "Toggle Co&mment\tCtrl+/",      IDM_EDIT_TOGGLECOMMENT
-        MENUITEM "I&ndent\tCtrl+]",              IDM_EDIT_INDENT
-        MENUITEM "&Outdent\tCtrl+[",             IDM_EDIT_OUTDENT
+        POPUP "F&ormat"
+        BEGIN
+            MENUITEM "Toggle &Comment\tCtrl+/",      IDM_EDIT_TOGGLECOMMENT
+            MENUITEM "&Indent\tCtrl+]",              IDM_EDIT_INDENT
+            MENUITEM "&Outdent\tCtrl+[",             IDM_EDIT_OUTDENT
+        END
         MENUITEM SEPARATOR
         MENUITEM "Select &All\tCtrl+A",         IDM_EDIT_SELECTALL
     END
@@ -122,6 +125,13 @@ BEGIN
         MENUITEM SEPARATOR
         MENUITEM "&Undo\tCtrl+Z",               IDM_EDIT_UNDO
         MENUITEM "&Redo\tCtrl+Y",               IDM_EDIT_REDO
+        MENUITEM SEPARATOR
+        POPUP "F&ormat"
+        BEGIN
+            MENUITEM "Toggle &Comment\tCtrl+/",      IDM_EDIT_TOGGLECOMMENT
+            MENUITEM "&Indent\tCtrl+]",              IDM_EDIT_INDENT
+            MENUITEM "&Outdent\tCtrl+[",             IDM_EDIT_OUTDENT
+        END
         MENUITEM SEPARATOR
         MENUITEM "Select &All\tCtrl+A",         IDM_EDIT_SELECTALL
     END

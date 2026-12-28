@@ -1023,6 +1023,8 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 		EnableMenuCommand((HMENU)wParam, IDM_EDIT_COPY,		TextView_GetSelSize(g_hwndTextView) != 0);
 		EnableMenuCommand((HMENU)wParam, IDM_EDIT_CUT,		TextView_GetSelSize(g_hwndTextView) != 0);
 		EnableMenuCommand((HMENU)wParam, IDM_EDIT_DELETE,	TextView_GetSelSize(g_hwndTextView) != 0);
+		// how to comment is the language's to say
+		EnableMenuCommand((HMENU)wParam, IDM_EDIT_TOGGLECOMMENT, TextView_GetSyntax(g_hwndTextView) >= 0);
 		UpdateRecentMenu((HMENU)wParam);
 
 		return 0;
