@@ -32,6 +32,7 @@ bool starts_character(const tstring &text, size_t i)
 static std::vector<uint32_t> last_backgrounds;
 static std::vector<uint32_t> last_foregrounds;
 static std::vector<bool>     last_bolds;
+static std::vector<TextRect> fills; // what FakeCanvas filled, as x, y, width, height
 
 //
 //	A line laid out a character to a cell, with tab stops every tabWidth cells.
@@ -193,8 +194,9 @@ class FakeCanvas : public TextCanvas
     {
     }
 
-    void FillRect(int, int, int, int, uint32_t) override
+    void FillRect(int x, int y, int width, int height, uint32_t) override
     {
+        fills.push_back({x, y, width, height});
     }
 
     void FillChecked(int, int, int, int, uint32_t, uint32_t) override
@@ -668,6 +670,68 @@ void engine_colours_syntax_across_lines()
 }
 
 //
+//	Whitespace marks: what painting a row with a style adds to it, on 16-pixel
+//	rows of 8-pixel cells, a tab's width 4 cells
+//
+static size_t whitespace_marks(EngineView &v, uint32_t style, int row)
+{
+    FakeCanvas canvas;
+    TextRect   rect = {0, row * 16, 640, row * 16 + 15};
+    size_t     plain;
+
+    v.view->SetStyle(TXS_MISMATCHEDWHITESPACE | TXS_SELECTEDWHITESPACE, 0);
+    fills.clear();
+    v.view->Paint(canvas, &rect);
+    plain = fills.size();
+
+    v.view->SetStyle(TXS_MISMATCHEDWHITESPACE | TXS_SELECTEDWHITESPACE, style);
+    fills.clear();
+    v.view->Paint(canvas, &rect);
+    return fills.size() - plain;
+}
+
+//
+//	Whitespace out of place, as the document indents (mostly), is marked: a
+//	dot for a space, an arrow for a tab, each with a tint behind it; at a
+//	line's end, but on the caret's line. Selected whitespace is marked too, with its own
+//	style.
+//
+void engine_shows_whitespace()
+{
+    // indented with tabs: four spaces could be a tab, and a space ends the line
+    EngineView tabs(U"\ta\n\tb\n    c \nd\n");
+
+    CHECK(whitespace_marks(tabs, TXS_MISMATCHEDWHITESPACE, 0) == 0);
+    CHECK(whitespace_marks(tabs, TXS_MISMATCHEDWHITESPACE, 2) == 4 * 2 + 2);
+
+    // the first space (0 to 8) tinted, and the dot in its middle
+    CHECK(fills.size() > 2 && fills[1].left == 0 && fills[1].right == 8 && fills[1].bottom == 16);
+    CHECK(fills[2].left == 3 && fills[2].top == 7 && fills[2].right == 2);
+
+    // the caret on the line: its end is being typed
+    tabs.key(TVK_DOWN);
+    tabs.key(TVK_DOWN);
+    CHECK(whitespace_marks(tabs, TXS_MISMATCHEDWHITESPACE, 2) == 4 * 2);
+
+    // indented with spaces: a tab tinted, and an arrow (a line and four squares)
+    // across its first cell and a half
+    EngineView spaces(U"  a\n  b\n\tc\n");
+
+    CHECK(whitespace_marks(spaces, TXS_MISMATCHEDWHITESPACE, 0) == 0);
+    CHECK(whitespace_marks(spaces, TXS_MISMATCHEDWHITESPACE, 2) == 1 + 5);
+    CHECK(fills.size() > 2 && fills[1].right == 32 && fills[2].left == 2 && fills[2].right == 8 &&
+          fills[2].bottom == 1);
+
+    // selected: the space marked, the line ending not
+    EngineView selected(U"a b\n");
+
+    CHECK(whitespace_marks(selected, TXS_SELECTEDWHITESPACE, 0) == 0);
+    selected.key(TVK_END, TextViewHost::TVMOD_SHIFT);
+    CHECK(whitespace_marks(selected, TXS_SELECTEDWHITESPACE, 0) == 1);
+    CHECK(whitespace_marks(selected, 0, 0) == 0);
+}
+
+//
 //	Matching brackets: the caret's bracket and its pair, across lines, not
 //	counting those in comments; painted bold in the bracket colour; and Ctrl+B
 //	goes from one to the other and back
@@ -1138,6 +1202,7 @@ const test_case tests[] =
     { "engine_restores_its_recovery_state", engine_restores_its_recovery_state },
     { "engine_highlights_matches_regardless_of_case", engine_highlights_matches_regardless_of_case },
     { "engine_colours_syntax_across_lines", engine_colours_syntax_across_lines },
+    { "engine_shows_whitespace", engine_shows_whitespace },
     { "engine_matches_brackets", engine_matches_brackets },
     { "engine_toggles_comments", engine_toggles_comments },
     { "engine_comments_in_line_with_comments_nearby", engine_comments_in_line_with_comments_nearby },

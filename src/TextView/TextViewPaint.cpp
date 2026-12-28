@@ -569,6 +569,9 @@ void TextView::PaintText(TextCanvas &canvas, TextCoord *coord, int xpos, int ypo
 	// draw the text!
 	layout->Draw(canvas, xpos, ypos, m_nLineHeight, m_nHeightAbove, bounds->left, bounds->top, bounds->right,
 				 bounds->bottom);
+
+	// spaces and tabs shown, over it (TextViewPaintWhitespace.cpp)
+	PaintWhitespace(canvas, coord, layout, xpos, ypos);
 }
 
 int	TextView::ApplySelection(TextLayout *layout, TextCoord *line, uint32_t nTextLen)

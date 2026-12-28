@@ -65,6 +65,8 @@ static const Entry ENTRIES[] = {
     {"current-line", "Current Line", "Highlighting", "text"},
     {"match", "Search Match", "Highlighting", "match-text"},
     {"bracket", "Matching Brackets", "Highlighting", "text"},
+    {"whitespace", "Selected Whitespace", "Highlighting", "selection"},
+    {"whitespace-mismatch", "Mismatched Whitespace", "Highlighting", "background"},
     {"long-line", "Long Line", "Highlighting", "text"},
     {"changed-text", "Changed Text", "Highlighting", "background"},
     {"sidebar", "Folder Panel", "Folder Panel", "sidebar-text"},

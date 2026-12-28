@@ -29,6 +29,8 @@ typedef struct
     gboolean current_line;
     gboolean highlight_changes;
     gboolean match_brackets;
+    gboolean mismatched_whitespace; // indentation unlike the file's, and at line ends
+    gboolean selected_whitespace;   // a dot for each space and an arrow for each tab selected
     gboolean change_markers;    // outlines and deletion marks, in a margin of their own
     gboolean long_lines;        // lines beyond long_line_column highlighted
     int      long_line_column;

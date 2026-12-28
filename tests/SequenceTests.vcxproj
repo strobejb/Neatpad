@@ -180,6 +180,7 @@
     <ClCompile Include="..\src\TextView\TextViewSyntax.cpp" />
     <ClCompile Include="..\src\TextView\BracketMatcher.cpp" />
     <ClCompile Include="..\src\TextView\TextFormatter.cpp" />
+    <ClCompile Include="..\src\TextView\TextViewPaintWhitespace.cpp" />
     <ClCompile Include="..\src\TextView\SyntaxLexer.cpp" />
     <ClCompile Include="..\src\TextView\SyntaxParser.cpp" />
     <ClCompile Include="..\src\TextView\TextPalette.cpp" />

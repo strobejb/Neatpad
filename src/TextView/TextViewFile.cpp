@@ -42,6 +42,7 @@ int32_t TextView::OpenFile(const seqfilechar *szFileName, int nEncoding, bool fR
 			m_nCRLFMode = linebreak;
 
 		m_nLineCount   = m_pTextDoc->linecount();
+		m_fIndentFound = false;
 
 		m_nHScrollPos  = 0;
 
@@ -211,6 +212,7 @@ int32_t TextView::ClearFile()
 	m_nLongestLine		= 0;	// grows as lines are laid out
 	m_fTailing			= false;
 	m_nCRLFMode			= DEFAULT_LINE_FORMAT;
+	m_fIndentFound		= false;
 
 	m_nHScrollPos		= 0;
 

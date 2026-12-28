@@ -38,6 +38,8 @@
 #define TXS_CHANGEMARKERS 256           // show change outlines and deletion triangles in the selection margin
 #define TXS_HIGHLIGHTCHANGES 512        // colour inserted and replaced text
 #define TXS_MATCHBRACKETS 1024          // the bracket at the caret and its pair in the bracket colour, bold
+#define TXS_MISMATCHEDWHITESPACE 2048   // indentation unlike the file's, and whitespace at line ends, marked
+#define TXS_SELECTEDWHITESPACE 4096     // a dot for each space and an arrow for each tab in the selection
 
 // What TextView::Format does to the selected lines (TXM_FORMAT, neatpad_text_view_format)
 #define TVF_TOGGLECOMMENT 1             // comment them out, or back in

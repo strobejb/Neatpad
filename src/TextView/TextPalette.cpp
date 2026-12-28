@@ -320,8 +320,10 @@ void ResolvePalette(const std::vector<std::string> &palettes, bool dark, uint32_
     for (const auto &colour : COLOURS)
         palette->colours[colour.index] = resolve.Named(colour.key);
 
-    palette->caret   = resolve.Named("caret");
-    palette->bracket = resolve.Named("bracket");
+    palette->caret      = resolve.Named("caret");
+    palette->bracket    = resolve.Named("bracket");
+    palette->whitespace = resolve.Named("whitespace");
+    palette->mismatched = resolve.Named("whitespace-mismatch");
     palette->window.clear();
 
     for (const char *key : WINDOW_COLOURS)
@@ -366,6 +368,18 @@ bool PaletteKeyColour(const TextPalette &palette, const std::string &key, uint32
     if (key == "bracket")
     {
         *colour = palette.bracket;
+        return true;
+    }
+
+    if (key == "whitespace")
+    {
+        *colour = palette.whitespace;
+        return true;
+    }
+
+    if (key == "whitespace-mismatch")
+    {
+        *colour = palette.mismatched;
         return true;
     }
 

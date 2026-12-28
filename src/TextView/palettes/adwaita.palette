@@ -15,6 +15,8 @@ long-line=current-line
 current-line-text=text
 changed-line-background=current-line
 bracket=text 15%
+whitespace=selection-text
+whitespace-mismatch=changed-text
 
 [light]
 text=#504e55

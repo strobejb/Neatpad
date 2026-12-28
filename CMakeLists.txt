@@ -68,6 +68,7 @@ add_library(TextViewEngine STATIC
     src/TextView/TextViewSyntax.cpp
     src/TextView/BracketMatcher.cpp
     src/TextView/TextFormatter.cpp
+    src/TextView/TextViewPaintWhitespace.cpp
     src/TextView/SyntaxLexer.cpp
     src/TextView/SyntaxParser.cpp
     src/TextView/TextPalette.cpp

@@ -135,6 +135,9 @@
     <ClCompile Include="..\src\TextView\TextFormatter.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\TextView\TextViewPaintWhitespace.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\TextView\SyntaxLexer.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

@@ -41,6 +41,8 @@ BOOL  g_fLongLines;
 BOOL  g_fChangeIndicators;
 BOOL  g_fHighlightChanges;
 BOOL  g_fMatchBrackets;
+BOOL  g_fMismatchedWhitespace;
+BOOL  g_fSelectedWhitespace;
 int	  g_nLongLineLimit;
 BOOL  g_nHLCurLine;
 BOOL  g_fShowLineEndings;
@@ -116,6 +118,8 @@ static const struct
     {_T("ChangeIndicators"), L"editor", L"change-markers", KEY_BOOL},
     {_T("HighlightChanges"), L"editor", L"highlight-changes", KEY_BOOL},
     {_T("MatchBrackets"), L"editor", L"match-brackets", KEY_BOOL},
+    {_T("MismatchedWhitespace"), L"editor", L"mismatched-whitespace", KEY_BOOL},
+    {_T("SelectedWhitespace"), L"editor", L"selected-whitespace", KEY_BOOL},
     {_T("LineNumbers"), L"editor", L"line-numbers", KEY_BOOL},
     {_T("LongLines"), L"editor", L"long-lines", KEY_BOOL},
     {_T("LongLineLimit"), L"editor", L"long-line-column", KEY_INT},
@@ -998,6 +1002,8 @@ static void LoadEditorSettings(INIFILE *hKey)
     GetSettingInt(hKey, _T("ChangeIndicators"), &g_fChangeIndicators, TRUE);
     GetSettingInt(hKey, _T("HighlightChanges"), &g_fHighlightChanges, FALSE);
     GetSettingInt(hKey, _T("MatchBrackets"), &g_fMatchBrackets, FALSE);
+    GetSettingInt(hKey, _T("MismatchedWhitespace"), &g_fMismatchedWhitespace, TRUE);
+    GetSettingInt(hKey, _T("SelectedWhitespace"), &g_fSelectedWhitespace, FALSE);
     GetSettingInt(hKey, _T("LineNumbers"), &g_fLineNumbers, FALSE);
     GetSettingInt(hKey, _T("LongLines"), &g_fLongLines, FALSE);
     GetSettingInt(hKey, _T("LongLineLimit"), &g_nLongLineLimit, 80);
@@ -1069,6 +1075,8 @@ void SaveRegSettings()
     WriteSettingInt(hKey, _T("ChangeIndicators"), g_fChangeIndicators);
     WriteSettingInt(hKey, _T("HighlightChanges"), g_fHighlightChanges);
     WriteSettingInt(hKey, _T("MatchBrackets"), g_fMatchBrackets);
+    WriteSettingInt(hKey, _T("MismatchedWhitespace"), g_fMismatchedWhitespace);
+    WriteSettingInt(hKey, _T("SelectedWhitespace"), g_fSelectedWhitespace);
     WriteSettingInt(hKey, _T("LineNumbers"), g_fLineNumbers);
     WriteSettingInt(hKey, _T("LongLines"), g_fLongLines);
     WriteSettingInt(hKey, _T("RestoreSession"), g_fRestoreSession);
@@ -1257,6 +1265,8 @@ void ApplyRegSettings()
     TextView_SetStyleBool(g_hwndTextView, TXS_CHANGEMARKERS, g_fChangeIndicators);
     TextView_SetStyleBool(g_hwndTextView, TXS_HIGHLIGHTCHANGES, g_fHighlightChanges);
     TextView_SetStyleBool(g_hwndTextView, TXS_MATCHBRACKETS, g_fMatchBrackets);
+    TextView_SetStyleBool(g_hwndTextView, TXS_MISMATCHEDWHITESPACE, g_fMismatchedWhitespace);
+    TextView_SetStyleBool(g_hwndTextView, TXS_SELECTEDWHITESPACE, g_fSelectedWhitespace);
 	TextView_SetStyleBool(g_hwndTextView, TXS_LINENUMBERS,	g_fLineNumbers);
 	TextView_SetStyleBool(g_hwndTextView, TXS_LONGLINES,	g_fLongLines);
 

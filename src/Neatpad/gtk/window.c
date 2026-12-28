@@ -128,6 +128,8 @@ void apply_settings(Editor *editor)
                    (settings.current_line ? TXS_HIGHLIGHTCURLINE : 0) |
                    (settings.highlight_changes ? TXS_HIGHLIGHTCHANGES : 0) | (settings.long_lines ? TXS_LONGLINES : 0) |
                    (settings.match_brackets ? TXS_MATCHBRACKETS : 0) |
+                   (settings.mismatched_whitespace ? TXS_MISMATCHEDWHITESPACE : 0) |
+                   (settings.selected_whitespace ? TXS_SELECTEDWHITESPACE : 0) |
                    (settings.show_line_endings ? TXS_SHOWLINEENDINGS : 0) |
                    (settings.insert_spaces ? TXS_INSERTSPACES : 0) | (settings.auto_indent ? TXS_AUTOINDENT : 0);
 
@@ -154,7 +156,8 @@ void apply_settings(Editor *editor)
     neatpad_text_view_set_style(editor->view,
                                 TXS_LINENUMBERS | TXS_SELMARGIN | TXS_HIGHLIGHTCURLINE | TXS_HIGHLIGHTCHANGES |
                                     TXS_CHANGEMARKERS | TXS_LONGLINES | TXS_SHOWLINEENDINGS | TXS_INSERTSPACES |
-                                    TXS_AUTOINDENT | TXS_MATCHBRACKETS,
+                                    TXS_AUTOINDENT | TXS_MATCHBRACKETS | TXS_MISMATCHEDWHITESPACE |
+                                    TXS_SELECTEDWHITESPACE,
                                 styles);
 }
 

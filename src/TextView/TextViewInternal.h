@@ -350,6 +350,13 @@ private:
 	// Reshaping the selected lines (TextFormatter.cpp)
 	TextFormatOptions m_formatOptions;
 
+	// Spaces and tabs shown (TextViewPaintWhitespace.cpp): those out of place,
+	// and those selected
+	void		PaintWhitespace(TextCanvas &canvas, TextCoord *coord, TextLayout *layout, int x, int y);
+	void		MismatchedWhitespace(TextCoord *line, const tchar_t *text, int units, std::vector<bool> *mismatched);
+	bool		IndentsWithTabs();
+	void		UpdateWhitespace();
+
 	// Matching brackets (BracketMatcher.cpp): the pair at
 	// the caret, found again as it moves
 	BracketMatcher Brackets();
@@ -564,6 +571,17 @@ private:
 	// The matching brackets shown, and their colour, the palette's bracket
 	BracketPair	m_brackets;
 	uint32_t	m_rgbBracket  = TV_RGB(0xe0, 0xe0, 0xe0);
+
+	// The marks for spaces and tabs (TextViewPaintWhitespace.cpp): selected ones
+	// halfway from the palette's whitespace to the selection's background, those
+	// out of place in its whitespace-mismatch.
+	// The document's indentation is found once it's needed, and again for the
+	// next document. Trailing whitespace isn't marked on the caret's line.
+	uint32_t	m_rgbWhitespace  = TV_RGB(0xc0, 0xc0, 0xc0);
+	uint32_t	m_rgbMismatched  = TV_RGB(0xc0, 0x1c, 0x28);
+	bool		m_fIndentFound   = false;
+	TextFormatter::Indentation m_indentation = TextFormatter::Indentation::None;
+	TextPos		m_whitespaceLine;
 
 	// Showing only the lines holding a match: they're written to a temp file
 	// as they're found, which m_pTextDoc shows, read-only, while m_pSourceDoc

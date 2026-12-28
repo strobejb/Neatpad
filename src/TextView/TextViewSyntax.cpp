@@ -121,7 +121,9 @@ void TextView::SetPalette(const TextPalette &palette)
     for (int i = 0; i < SYNTAX_KINDS; i++)
         m_syntaxStyles[i] = palette.syntax[i];
 
-    m_rgbBracket = palette.bracket;
+    m_rgbBracket    = palette.bracket;
+    m_rgbWhitespace = palette.whitespace;
+    m_rgbMismatched = palette.mismatched;
 
     ResetLineCache();
     if (m_pSyntax)
@@ -270,6 +272,16 @@ const char *TextView::PaletteKeyAt(int x, int y)
 
     if (CheckStyle(TXS_HIGHLIGHTCHANGES) && runs[at].fg == GetColour(TXC_CHANGEDTEXT))
         return "changed-text";
+
+    if (CheckStyle(TXS_MISMATCHEDWHITESPACE) && at < ending)
+    {
+        std::vector<bool> mismatched;
+
+        MismatchedWhitespace(&line, text.data(), ending, &mismatched);
+
+        if (mismatched[at])
+            return "whitespace-mismatch";
+    }
 
     if (m_pSyntax)
     {

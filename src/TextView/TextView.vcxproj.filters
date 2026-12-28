@@ -54,6 +54,9 @@
     <ClCompile Include="TextFormatter.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="TextViewPaintWhitespace.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="SyntaxLexer.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
