@@ -82,7 +82,8 @@ void ChromeStatusBarClickable(UINT parts);
 
 #if CHROME_MENU
 // A menu bar item drawn as a glyph of the icon font in its text's place (the
-// (i) at its right, 0xE946); its text stays for screen readers
+// (i) at its right, 0xE946); its text stays for screen readers. Two at most,
+// before ChromeInit, which measures the bar
 void ChromeMenuBarIcon(UINT id, WCHAR glyph);
 #else
 #define ChromeMenuBarIcon(id, glyph)

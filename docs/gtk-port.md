@@ -523,7 +523,8 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
   path), a card of the language, encoding and line endings (each opens the status bar pane's menu, below it), and a
   card of the size, the lines (with the index link) and the characters. Escape, a click outside or another window
   taking the activation closes it; Tab and the arrows move between what can be clicked, and Enter or Space clicks
-  it. It's drawn rather than made of controls, so screen readers don't read its rows yet.
+  it. It's drawn rather than made of controls, so screen readers don't read its rows yet. A cog at the (i)'s right opens
+  Preferences, drawn the same way.
 - **Done:** Help > About on Win32 (`About.c`), as the GTK app's `AdwAboutDialog`: the icon at 128px, the name, the
   developer and the version (the version resource's) as a pill, then rows: Website, and Credits and Legal, pages of
   their own with a back button. It's a dialog of real controls (statics in the palette's colours, owner-drawn

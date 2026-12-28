@@ -108,6 +108,7 @@ BEGIN
         MENUITEM "&About Neatpad",              IDM_HELP_ABOUT
     END
     MENUITEM "&Info",                       IDM_DOCINFO, HELP
+    MENUITEM "&Preferences",                IDM_VIEW_OPTIONS, HELP
 END
 
 IDR_EDITCONTEXT MENU

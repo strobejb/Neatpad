@@ -918,8 +918,9 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 		SetWindowIcons(hwnd);
 		g_hwndTextView  = CreateTextView(hwnd);
 		g_hwndStatusbar = CreateStatusBar(hwnd);
-		ChromeInit(hwnd, g_hwndStatusbar);
 		ChromeMenuBarIcon(IDM_DOCINFO, 0xE946);
+		ChromeMenuBarIcon(IDM_VIEW_OPTIONS, 0xE713);
+		ChromeInit(hwnd, g_hwndStatusbar);
 		ChromeStatusBarClickable(1 << STATUS_PART_ZOOM | 1 << STATUS_PART_LINEFMT | 1 << STATUS_PART_ENCODING | 1 << STATUS_PART_LANGUAGE);
 		g_hwndSearchBar = CreateSearchBar(hwnd);
 		g_hwndNotifyBar = CreateNotifyBar(hwnd);

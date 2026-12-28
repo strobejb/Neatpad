@@ -111,8 +111,9 @@ static CHROMECOLOURS g_menuColours;
 static HFONT         g_hMenuFont;
 static UINT          g_nMenuFontDpi;
 static int           g_nMenuCap; // the font's capital letters' height, in px
-static UINT          g_nIconId;  // the bar's item drawn as an icon (ChromeMenuBarIcon)
-static WCHAR         g_wIcon;
+static UINT          g_nIconIds[2]; // the bar's items drawn as icons (ChromeMenuBarIcon)
+static WCHAR         g_wIcons[2];
+static int           g_nIcons;
 static HFONT         g_hIconFont; // the icon font, at the menu font's size
 
 //
@@ -166,7 +167,7 @@ static HFONT MenuFont(HWND hwnd)
     return g_hMenuFont;
 }
 
-// The icon font for the bar's icon: 16px, as libadwaita's, Windows 11's font
+// The icon font for the bar's icons: 16px, as libadwaita's, Windows 11's font
 // or Windows 10's
 static HFONT IconFont(HWND hwnd)
 {
@@ -197,8 +198,26 @@ static HFONT IconFont(HWND hwnd)
 
 void ChromeMenuBarIcon(UINT id, WCHAR glyph)
 {
-    g_nIconId = id;
-    g_wIcon   = glyph;
+    if (g_nIcons < 2)
+    {
+        g_nIconIds[g_nIcons] = id;
+        g_wIcons[g_nIcons++] = glyph;
+    }
+}
+
+// The glyph an item of the bar is drawn as, or 0 for its text
+static WCHAR ItemIcon(HMENU hMenu, int position)
+{
+    UINT id = GetMenuItemID(hMenu, position);
+    int  i;
+
+    for (i = 0; i < g_nIcons; i++)
+    {
+        if (g_nIconIds[i] == id)
+            return g_wIcons[i];
+    }
+
+    return 0;
 }
 
 // libadwaita's px, for its text's 9.7px capital letters, in proportion to the
@@ -234,6 +253,7 @@ static void DrawItem(HWND hwnd, UAHDRAWMENUITEM *item)
     UINT         flags = DT_CENTER | DT_SINGLELINE | DT_VCENTER;
     COLORREF     fill  = g_menuColours.back;
     COLORREF     ink   = g_menuColours.text;
+    WCHAR        icon  = ItemIcon(item->um.hmenu, item->umi.iPosition);
     HANDLE       oldFont;
 
     mii.fMask      = MIIM_STRING;
@@ -279,10 +299,10 @@ static void DrawItem(HWND hwnd, UAHDRAWMENUITEM *item)
 
     // an icon in its text's place: its text stays, for screen readers and the
     // access key
-    if (g_wIcon && GetMenuItemID(item->um.hmenu, item->umi.iPosition) == g_nIconId)
+    if (icon)
     {
         SelectObject(item->um.hdc, IconFont(hwnd));
-        DrawTextW(item->um.hdc, &g_wIcon, 1, &item->dis.rcItem, DT_CENTER | DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX);
+        DrawTextW(item->um.hdc, &icon, 1, &item->dis.rcItem, DT_CENTER | DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX);
     }
     else
     {
@@ -343,6 +363,13 @@ static LRESULT CALLBACK MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
 
         if (item->um.hmenu == GetMenu(hwnd))
         {
+            // an icon's width, not its text's: a square highlight
+            if (ItemIcon(item->um.hmenu, item->umi.iPosition))
+            {
+                MenuFont(hwnd);
+                item->mis.itemWidth = Adw(28);
+            }
+
             item->mis.itemWidth  += MulDiv(MENU_PAD_X * 2, dpi, 96);
             item->mis.itemHeight += MulDiv(MENU_PAD_Y * 2, dpi, 96);
         }
