@@ -41,6 +41,7 @@ extern LONG     g_nSidebarWidth;
 extern BOOL     g_fSidebarShown;
 extern BOOL     g_fSidebarHidden;
 extern BOOL     g_fRememberFolder;
+extern BOOL     g_fDiscoverSettings;
 extern BOOL     g_fSidebarKept;
 extern BOOL     g_fSidebarUsed;
 extern BOOL     g_fInsertSpaces;

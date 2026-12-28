@@ -48,6 +48,7 @@ target_include_directories(TextDocument PUBLIC src/TextDocument)
 # How a file says it's laid out: its indentation and line breaks
 add_library(TextConfig STATIC
     src/TextConfig/TextConfig.cpp
+    src/TextConfig/EditorConfig.cpp
 )
 
 target_link_libraries(TextConfig PUBLIC TextDocument)

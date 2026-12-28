@@ -37,7 +37,7 @@ int32_t TextView::OpenFile(const seqfilechar *szFileName, int nEncoding, bool fR
 		m_pTextDoc->coord_from_pos(TextPos(0), &start);
 
 		// how the file is laid out (TextConfig.h): its line breaks set the line format
-		m_textConfig = GetTextConfig(*m_pTextDoc);
+		m_textConfig = GetTextConfig(*m_pTextDoc, szFileName, CheckStyle(TXS_DISCOVERSETTINGS));
 
 		if(m_textConfig.lineBreak != 0)
 			m_nCRLFMode = m_textConfig.lineBreak;

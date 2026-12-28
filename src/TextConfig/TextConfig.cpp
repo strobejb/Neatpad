@@ -57,19 +57,26 @@ int DetectIndent(const tchar_t *text, size_t length)
 }
 }
 
-TextConfig GetTextConfig(TextDocument &document)
+TextConfig GetTextConfig(TextDocument &document, const seqfilechar *filename, bool discover)
 {
-    TextConfig           config = {TEXTCONFIG_UNKNOWN, 0};
-    TextCoord            first;
-    size_w               length = std::min(document.byte_length(), (size_w)INDENT_SAMPLE);
-    std::vector<tchar_t> sample((size_t)length * (TCHAR_UTF8 ? 3 : 1) + 1);
-    TextReader           reader = document.text_from_range(TextPos(0), TextPos(length));
-    uint32_t             units  = reader.read(sample.data(), (uint32_t)sample.size());
+    TextConfig config = {};
+    TextCoord  first;
 
-    config.indent = DetectIndent(sample.data(), units);
+    if (discover && filename)
+        config = ReadEditorConfig(filename);
 
-    if (document.coord_from_pos(TextPos(0), &first))
+    if (config.lineBreak == 0 && document.coord_from_pos(TextPos(0), &first))
         config.lineBreak = document.linebreak_from_coord(&first);
+
+    if (discover && config.indent == TEXTCONFIG_UNKNOWN)
+    {
+        size_w               length = std::min(document.byte_length(), (size_w)INDENT_SAMPLE);
+        std::vector<tchar_t> sample((size_t)length * (TCHAR_UTF8 ? 3 : 1) + 1);
+        TextReader           reader = document.text_from_range(TextPos(0), TextPos(length));
+        uint32_t             units  = reader.read(sample.data(), (uint32_t)sample.size());
+
+        config.indent = DetectIndent(sample.data(), units);
+    }
 
     return config;
 }

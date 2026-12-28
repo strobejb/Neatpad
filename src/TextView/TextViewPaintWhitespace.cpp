@@ -44,9 +44,9 @@ bool IsWhite(tchar_t ch)
 //	Which of a line's units are whitespace out of place: in a document
 //	indented with spaces, every tab; in one indented with tabs, spaces before
 //	a tab in the indent, or a tab's width of them after; and whitespace at the
-//	line's end, but on the caret's line, where it's being typed. Where the
-//	document doesn't say what it's indented with (TextConfig.h), no indent is
-//	out of place.
+//	line's end, but on the caret's line, where it's being typed, or where the
+//	document keeps it. Where the document doesn't say what it's indented with
+//	(TextConfig.h), no indent is out of place.
 //
 void TextView::MismatchedWhitespace(TextCoord *line, const tchar_t *text, int units, std::vector<bool> *mismatched)
 {
@@ -74,7 +74,7 @@ void TextView::MismatchedWhitespace(TextCoord *line, const tchar_t *text, int un
             continue;
 
         if (i >= trailing)
-            (*mismatched)[i] = !caret;
+            (*mismatched)[i] = !caret && m_textConfig.trailing != TEXTCONFIG_KEEP;
         else if (m_textConfig.indent == TEXTCONFIG_SPACES)
             (*mismatched)[i] = text[i] == '\t';
         else if (m_textConfig.indent == TEXTCONFIG_TABS && i < indent && text[i] == ' ')

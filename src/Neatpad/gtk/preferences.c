@@ -52,6 +52,7 @@ static void read_settings(GKeyFile *file)
     settings.system_font       = read_boolean(file, "use-system-font", TRUE);
     settings.font              = read_string(file, "font", "Monospace 11");
     settings.restore_session   = read_boolean(file, "restore-session", TRUE);
+    settings.discover_settings = read_boolean(file, "discover-settings", TRUE);
     settings.status_bar        = read_boolean(file, "status-bar", TRUE);
     settings.line_numbers      = read_boolean(file, "line-numbers", FALSE);
     settings.filter_context    = g_key_file_has_key(file, "editor", "filter-context", 0)
@@ -116,6 +117,7 @@ void save_settings(void)
     g_key_file_set_boolean(file, "editor", "use-system-font", settings.system_font);
     g_key_file_set_string(file, "editor", "font", settings.font);
     g_key_file_set_boolean(file, "editor", "restore-session", settings.restore_session);
+    g_key_file_set_boolean(file, "editor", "discover-settings", settings.discover_settings);
     g_key_file_set_boolean(file, "editor", "status-bar", settings.status_bar);
     g_key_file_set_boolean(file, "editor", "line-numbers", settings.line_numbers);
     g_key_file_set_integer(file, "editor", "line-spacing", settings.line_spacing);
@@ -479,12 +481,14 @@ static GtkWidget *editor_page(void)
     g_signal_connect(context, "notify::value", G_CALLBACK(on_spin_row), &settings.filter_context);
     adw_preferences_group_add(ADW_PREFERENCES_GROUP(filtering), context);
 
-    // what's kept between runs
+    // what's kept between runs, and what files say
     adw_preferences_group_set_title(ADW_PREFERENCES_GROUP(behaviour), "Behavior");
     switch_row(behaviour, "Restore Session", "Keep unsaved changes when a window closes, to come back as the file opens",
                &settings.restore_session);
     switch_row(behaviour, "Remember Last Folder", "Show the folder last opened as Neatpad starts",
                &settings.remember_folder);
+    switch_row(behaviour, "Discover Settings", "From .editorconfig, or how a file is indented, as it opens",
+               &settings.discover_settings);
 
     // last, on its own: every setting back as it was
     gtk_widget_add_css_class(restore, "destructive-action");

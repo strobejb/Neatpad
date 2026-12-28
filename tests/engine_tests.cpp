@@ -416,6 +416,7 @@ struct EngineView
 
         view = new TextView(&host);
         view->OnSize(0, 640, 480);
+        view->SetStyle(TXS_DISCOVERSETTINGS, TXS_DISCOVERSETTINGS);
 
         CHECK(write_temp_file(bytes.data(), bytes.size(), path));
         CHECK(view->OpenFile(path, -1, false));

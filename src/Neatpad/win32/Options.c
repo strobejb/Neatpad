@@ -63,6 +63,7 @@ BOOL  g_fSidebarHidden;
 // plain start's window, or a file's, keeps its folder for it (not a new
 // window's), and only once it has had one
 BOOL  g_fRememberFolder;
+BOOL  g_fDiscoverSettings = TRUE;
 BOOL  g_fSidebarKept;
 BOOL  g_fSidebarUsed;
 BOOL  g_fInsertSpaces  = TRUE;
@@ -140,6 +141,7 @@ static const struct
     {_T("SearchWholeWord"), L"editor", L"whole-word", KEY_BOOL},
     {_T("SearchRegex"), L"editor", L"regex", KEY_BOOL},
     {_T("RememberFolder"), L"editor", L"remember-folder", KEY_BOOL},
+    {_T("DiscoverSettings"), L"editor", L"discover-settings", KEY_BOOL},
 
     // the Custom palette: the colours Options once kept for each display item
     {_T("Foreground"), L"colours", L"foreground", KEY_COLOUR},
@@ -1021,6 +1023,7 @@ static void LoadEditorSettings(INIFILE *hKey)
 
     GetSettingInt(hKey, _T("ShowStatusbar"), &g_fShowStatusbar, TRUE);
     GetSettingInt(hKey, _T("RememberFolder"), &g_fRememberFolder, FALSE);
+    GetSettingInt(hKey, _T("DiscoverSettings"), &g_fDiscoverSettings, TRUE);
 }
 
 void LoadRegSettings()
@@ -1094,6 +1097,7 @@ void SaveRegSettings()
     WriteSettingInt(hKey, _T("ShowStatusbar"), g_fShowStatusbar);
     WriteSettingInt(hKey, _T("SidebarWidth"), g_nSidebarWidth);
     WriteSettingInt(hKey, _T("RememberFolder"), g_fRememberFolder);
+    WriteSettingInt(hKey, _T("DiscoverSettings"), g_fDiscoverSettings);
 
     if (g_fSidebarKept && g_fSidebarUsed)
         WriteSettingStr(hKey, _T("SidebarFolder"), g_fSidebarShown ? g_szSidebarFolder : _T(""));
@@ -1267,6 +1271,7 @@ void ApplyRegSettings()
     TextView_SetStyleBool(g_hwndTextView, TXS_MATCHBRACKETS, g_fMatchBrackets);
     TextView_SetStyleBool(g_hwndTextView, TXS_MISMATCHEDWHITESPACE, g_fMismatchedWhitespace);
     TextView_SetStyleBool(g_hwndTextView, TXS_SELECTEDWHITESPACE, g_fSelectedWhitespace);
+    TextView_SetStyleBool(g_hwndTextView, TXS_DISCOVERSETTINGS, g_fDiscoverSettings);
 	TextView_SetStyleBool(g_hwndTextView, TXS_LINENUMBERS,	g_fLineNumbers);
 	TextView_SetStyleBool(g_hwndTextView, TXS_LONGLINES,	g_fLongLines);
 

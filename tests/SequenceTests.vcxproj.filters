@@ -141,6 +141,9 @@
     <ClCompile Include="..\src\TextConfig\TextConfig.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\TextConfig\EditorConfig.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\TextView\TextViewPaintWhitespace.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

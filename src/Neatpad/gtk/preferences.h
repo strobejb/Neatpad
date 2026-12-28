@@ -22,6 +22,7 @@ typedef struct
     gboolean system_font;
     char    *font;
     gboolean restore_session;
+    gboolean discover_settings; // a file's .editorconfig, or its own indentation, says how it's laid out
     gboolean status_bar;
     gboolean line_numbers;
     int      line_spacing;   // extra pixels between lines

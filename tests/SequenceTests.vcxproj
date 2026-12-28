@@ -182,6 +182,7 @@
     <ClCompile Include="..\src\TextView\BracketMatcher.cpp" />
     <ClCompile Include="..\src\TextView\TextFormatter.cpp" />
     <ClCompile Include="..\src\TextConfig\TextConfig.cpp" />
+    <ClCompile Include="..\src\TextConfig\EditorConfig.cpp" />
     <ClCompile Include="..\src\TextView\TextViewPaintWhitespace.cpp" />
     <ClCompile Include="..\src\TextView\SyntaxLexer.cpp" />
     <ClCompile Include="..\src\TextView\SyntaxParser.cpp" />

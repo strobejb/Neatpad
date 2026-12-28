@@ -95,6 +95,8 @@ static const ROW g_rows[] = {
      (LONG *)&g_fRestoreSession},
     {ROW_SWITCH, _T("Remember Last Folder"), _T("Show the folder last opened as Neatpad starts"),
      (LONG *)&g_fRememberFolder},
+    {ROW_SWITCH, _T("Discover Settings"), _T("From .editorconfig, or how a file is indented, as it opens"),
+     (LONG *)&g_fDiscoverSettings},
 
     {ROW_HEADING, _T("Windows")},
     {ROW_EXPLORER, _T("Open with Neatpad"), _T("In Explorer's menu for every file, for your account only")},
