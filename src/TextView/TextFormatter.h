@@ -35,26 +35,10 @@ class TextFormatter
   public:
     typedef std::basic_string<tchar_t> Text;
 
-    // What a text's lines are indented with, mostly: None where no line is,
-    // or as many with tabs as with spaces
-    enum class Indentation
-    {
-        None,
-        Tabs,
-        Spaces
-    };
-
     explicit TextFormatter(const TextFormatOptions &options);
 
     // The options a language gives: none for plain text (0)
     static TextFormatOptions Options(const SyntaxDefinition *definition);
-
-    //
-    //	How the lines are indented, by how many start with a tab and how many
-    //	with two spaces or more: one space is a block comment's " * ", say,
-    //	not an indent. Blank lines don't count.
-    //
-    static Indentation DetectIndentation(const Text &lines);
 
     //
     //	Comments the lines out, each at the least indent of them, or takes the

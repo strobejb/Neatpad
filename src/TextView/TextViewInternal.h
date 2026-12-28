@@ -40,6 +40,7 @@ HRESULT (WINAPI * DrawThemeBackground_Proc)(HTHEME hTheme, HDC hdc, int, int, co
 
 #include "../TextDocument/TextDocument.h"
 #include "../TextDocument/SaveFile.h"
+#include "../TextConfig/TextConfig.h"
 #include "TextViewDefs.h"
 #include "TextViewHost.h"
 #include "TextLayout.h"
@@ -354,7 +355,6 @@ private:
 	// and those selected
 	void		PaintWhitespace(TextCanvas &canvas, TextCoord *coord, TextLayout *layout, int x, int y);
 	void		MismatchedWhitespace(TextCoord *line, const tchar_t *text, int units, std::vector<bool> *mismatched);
-	bool		IndentsWithTabs();
 	void		UpdateWhitespace();
 
 	// Matching brackets (BracketMatcher.cpp): the pair at
@@ -574,14 +574,15 @@ private:
 
 	// The marks for spaces and tabs (TextViewPaintWhitespace.cpp): selected ones
 	// halfway from the palette's whitespace to the selection's background, those
-	// out of place in its whitespace-mismatch.
-	// The document's indentation is found once it's needed, and again for the
-	// next document. Trailing whitespace isn't marked on the caret's line.
+	// out of place in its whitespace-mismatch. Trailing whitespace isn't marked
+	// on the caret's line.
 	uint32_t	m_rgbWhitespace  = TV_RGB(0xc0, 0xc0, 0xc0);
 	uint32_t	m_rgbMismatched  = TV_RGB(0xc0, 0x1c, 0x28);
-	bool		m_fIndentFound   = false;
-	TextFormatter::Indentation m_indentation = TextFormatter::Indentation::None;
 	TextPos		m_whitespaceLine;
+
+	// How the document is laid out, as it says itself (TextConfig.h), taken as
+	// it opens
+	TextConfig	m_textConfig = {};
 
 	// Showing only the lines holding a match: they're written to a temp file
 	// as they're found, which m_pTextDoc shows, read-only, while m_pSourceDoc

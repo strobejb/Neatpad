@@ -722,6 +722,11 @@ void engine_shows_whitespace()
     CHECK(fills.size() > 2 && fills[1].right == 32 && fills[2].left == 2 && fills[2].right == 8 &&
           fills[2].bottom == 1);
 
+    // as many lines indented each way: no indent is out of place, but the end of a line still is
+    EngineView either(U"\ta\n    b \n");
+
+    CHECK(whitespace_marks(either, TXS_MISMATCHEDWHITESPACE, 1) == 2);
+
     // selected: the space marked, the line ending not
     EngineView selected(U"a b\n");
 

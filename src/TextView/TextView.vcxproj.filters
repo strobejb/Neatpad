@@ -54,6 +54,9 @@
     <ClCompile Include="TextFormatter.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\TextConfig\TextConfig.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="TextViewPaintWhitespace.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -117,6 +120,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="TextFormatter.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\TextConfig\TextConfig.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="win32\UspTextLayout.h">

@@ -45,6 +45,13 @@ target_include_directories(TextDocument PUBLIC src/TextDocument)
 
 # Finding a folder's files by name, and searching them: portable, for the
 # apps' Go to File and Find in Files
+# How a file says it's laid out: its indentation and line breaks
+add_library(TextConfig STATIC
+    src/TextConfig/TextConfig.cpp
+)
+
+target_link_libraries(TextConfig PUBLIC TextDocument)
+
 add_library(FileSearch STATIC
     src/FileSearch/FileFinder.cpp
     src/FileSearch/FileSearch.cpp
@@ -74,7 +81,7 @@ add_library(TextViewEngine STATIC
     src/TextView/TextPalette.cpp
 )
 
-target_link_libraries(TextViewEngine PUBLIC TextDocument)
+target_link_libraries(TextViewEngine PUBLIC TextDocument TextConfig)
 
 # The GTK view, NeatpadTextView, and a window to try it in: where GTK 4 is
 find_package(PkgConfig QUIET)
@@ -253,6 +260,7 @@ add_executable(CoreTests
     tests/syntax_tests.cpp
     tests/palette_tests.cpp
     tests/formatter_tests.cpp
+    tests/textconfig_tests.cpp
     tests/filefinder_tests.cpp
     tests/filesearch_tests.cpp
 )

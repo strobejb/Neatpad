@@ -144,6 +144,7 @@
     <ClCompile Include="syntax_tests.cpp" />
     <ClCompile Include="palette_tests.cpp" />
     <ClCompile Include="formatter_tests.cpp" />
+    <ClCompile Include="textconfig_tests.cpp" />
     <ClCompile Include="filefinder_tests.cpp" />
     <ClCompile Include="filesearch_tests.cpp" />
     <ClCompile Include="textview_tests.cpp" />
@@ -180,6 +181,7 @@
     <ClCompile Include="..\src\TextView\TextViewSyntax.cpp" />
     <ClCompile Include="..\src\TextView\BracketMatcher.cpp" />
     <ClCompile Include="..\src\TextView\TextFormatter.cpp" />
+    <ClCompile Include="..\src\TextConfig\TextConfig.cpp" />
     <ClCompile Include="..\src\TextView\TextViewPaintWhitespace.cpp" />
     <ClCompile Include="..\src\TextView\SyntaxLexer.cpp" />
     <ClCompile Include="..\src\TextView\SyntaxParser.cpp" />

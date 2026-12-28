@@ -16,9 +16,6 @@
 
 #include "TextViewInternal.h"
 
-// Bytes of the document read to find how it's indented
-#define INDENT_SAMPLE (64 * 1024)
-
 namespace
 {
 // A colour a part of the way over another
@@ -44,37 +41,15 @@ bool IsWhite(tchar_t ch)
 }
 
 //
-//	Whether the document indents with tabs: as most of its first lines do,
-//	or, where they don't say, as typing Tab would
-//
-bool TextView::IndentsWithTabs()
-{
-    if (!m_fIndentFound)
-    {
-        size_w               length = min_of(m_pTextDoc->byte_length(), (size_w)INDENT_SAMPLE);
-        std::vector<tchar_t> sample((size_t)length * (TCHAR_UTF8 ? 3 : 1) + 1);
-        TextReader           reader = m_pTextDoc->text_from_range(TextPos(0), TextPos(length));
-        uint32_t             units  = reader.read(sample.data(), (uint32_t)sample.size());
-
-        m_indentation  = TextFormatter::DetectIndentation(TextFormatter::Text(sample.data(), units));
-        m_fIndentFound = true;
-    }
-
-    if (m_indentation == TextFormatter::Indentation::None)
-        return !CheckStyle(TXS_INSERTSPACES);
-
-    return m_indentation == TextFormatter::Indentation::Tabs;
-}
-
-//
 //	Which of a line's units are whitespace out of place: in a document
 //	indented with spaces, every tab; in one indented with tabs, spaces before
 //	a tab in the indent, or a tab's width of them after; and whitespace at the
-//	line's end, but on the caret's line, where it's being typed
+//	line's end, but on the caret's line, where it's being typed. Where the
+//	document doesn't say what it's indented with (TextConfig.h), no indent is
+//	out of place.
 //
 void TextView::MismatchedWhitespace(TextCoord *line, const tchar_t *text, int units, std::vector<bool> *mismatched)
 {
-    bool tabs     = IndentsWithTabs();
     bool caret    = line->line_begin == m_cursorPos.line_begin;
     int  indent   = 0;
     int  trailing = units;
@@ -100,9 +75,9 @@ void TextView::MismatchedWhitespace(TextCoord *line, const tchar_t *text, int un
 
         if (i >= trailing)
             (*mismatched)[i] = !caret;
-        else if (!tabs)
+        else if (m_textConfig.indent == TEXTCONFIG_SPACES)
             (*mismatched)[i] = text[i] == '\t';
-        else if (i < indent && text[i] == ' ')
+        else if (m_textConfig.indent == TEXTCONFIG_TABS && i < indent && text[i] == ' ')
             (*mismatched)[i] = i < lastTab || indent - (lastTab + 1) >= m_nTabWidthChars;
     }
 }

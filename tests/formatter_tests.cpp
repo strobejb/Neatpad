@@ -153,20 +153,6 @@ void formatter_moves_and_duplicates_lines()
     CHECK(result == TSTR("x\nx"));
 }
 
-void formatter_detects_indentation()
-{
-    typedef TextFormatter::Indentation Indentation;
-
-    // most lines, not counting one space (a block comment's) or blank lines
-    CHECK(TextFormatter::DetectIndentation(tstr(U"\ta\n\tb\n    c\n")) == Indentation::Tabs);
-    CHECK(TextFormatter::DetectIndentation(tstr(U"  a\n  b\n\tc\n \t \n")) == Indentation::Spaces);
-    CHECK(TextFormatter::DetectIndentation(tstr(U"/*\n * a\n */\n\tb\n")) == Indentation::Tabs);
-
-    // nothing to go by
-    CHECK(TextFormatter::DetectIndentation(tstr(U"a\nb\n")) == Indentation::None);
-    CHECK(TextFormatter::DetectIndentation(tstr(U"\ta\n  b\n")) == Indentation::None);
-}
-
 const test_case tests[] =
 {
     { "formatter_comments_lines_at_their_least_indent", formatter_comments_lines_at_their_least_indent },
@@ -177,7 +163,6 @@ const test_case tests[] =
     { "formatter_indents_by_a_tab_or_spaces", formatter_indents_by_a_tab_or_spaces },
     { "formatter_outdents_a_tab_or_a_tabs_width_of_spaces", formatter_outdents_a_tab_or_a_tabs_width_of_spaces },
     { "formatter_moves_and_duplicates_lines", formatter_moves_and_duplicates_lines },
-    { "formatter_detects_indentation", formatter_detects_indentation },
 };
 }
 

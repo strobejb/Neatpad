@@ -122,28 +122,6 @@ TextFormatOptions TextFormatter::Options(const SyntaxDefinition *definition)
     return options;
 }
 
-TextFormatter::Indentation TextFormatter::DetectIndentation(const Text &text)
-{
-    int tabs   = 0;
-    int spaces = 0;
-
-    for (const Line &line : Split(text))
-    {
-        if (IsBlank(line.text))
-            continue;
-
-        if (line.text[0] == '\t')
-            tabs++;
-        else if (StartsWith(line.text, 0, Units("  ")))
-            spaces++;
-    }
-
-    if (tabs == spaces)
-        return Indentation::None;
-
-    return tabs > spaces ? Indentation::Tabs : Indentation::Spaces;
-}
-
 bool TextFormatter::ToggleComment(const Text &text, Text *result, const Text &above, const Text &below) const
 {
     std::vector<Line> lines     = Split(text);

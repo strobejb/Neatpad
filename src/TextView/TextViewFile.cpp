@@ -33,16 +33,16 @@ int32_t TextView::OpenFile(const seqfilechar *szFileName, int nEncoding, bool fR
         delete m_pTextDoc;
         m_pTextDoc = document.release();
         TextCoord start;
-		uint32_t linebreak;
 
-		// the first line's ending sets the line format
 		m_pTextDoc->coord_from_pos(TextPos(0), &start);
 
-		if((linebreak = m_pTextDoc->linebreak_from_coord(&start)) != 0)
-			m_nCRLFMode = linebreak;
+		// how the file is laid out (TextConfig.h): its line breaks set the line format
+		m_textConfig = GetTextConfig(*m_pTextDoc);
+
+		if(m_textConfig.lineBreak != 0)
+			m_nCRLFMode = m_textConfig.lineBreak;
 
 		m_nLineCount   = m_pTextDoc->linecount();
-		m_fIndentFound = false;
 
 		m_nHScrollPos  = 0;
 
@@ -212,7 +212,7 @@ int32_t TextView::ClearFile()
 	m_nLongestLine		= 0;	// grows as lines are laid out
 	m_fTailing			= false;
 	m_nCRLFMode			= DEFAULT_LINE_FORMAT;
-	m_fIndentFound		= false;
+	m_textConfig		= TextConfig();
 
 	m_nHScrollPos		= 0;
 
