@@ -6,8 +6,8 @@
 //
 //	PURPOSE:	The format action (win.format), which reshapes the selected
 //				lines by a TVF_* action, named: win.format('toggle-comment'),
-//				'indent', 'outdent', 'align', 'align-left', 'align-right',
-//				'move-up', 'move-down' or 'duplicate'. Tab
+//				'indent', 'outdent', 'tidy-whitespace', 'align', 'align-left',
+//				'align-right', 'move-up', 'move-down' or 'duplicate'. Tab
 //				and Shift+Tab indent and outdent in the view itself.
 //				A new one needs only its name here, its accelerator in
 //				neatpad.c and its row in the shortcuts dialog.
@@ -23,6 +23,7 @@ static const struct
     {"toggle-comment", TVF_TOGGLECOMMENT},
     {"indent", TVF_INDENT},
     {"outdent", TVF_OUTDENT},
+    {"tidy-whitespace", TVF_TIDYWHITESPACE},
     {"align", TVF_ALIGN},
     {"align-left", TVF_ALIGNLEFT},
     {"align-right", TVF_ALIGNRIGHT},

@@ -5,8 +5,8 @@
 //	MODULE:		TextFormatter.h
 //
 //	PURPOSE:	Edits that reshape whole lines: commenting them out,
-//				indenting and outdenting them, moving and duplicating them, and
-//				lining them up with each other.
+//				indenting and outdenting them, moving and duplicating them,
+//				lining them up with each other, and tidying their whitespace.
 //				Each takes the lines' text, line breaks and all, and gives the
 //				text to put in their place: it knows nothing of the document or
 //				the view, which reads the lines, replaces them as one undo step
@@ -19,6 +19,7 @@
 #include <string>
 #include <vector>
 
+#include "../TextConfig/TextConfig.h"
 #include "../TextDocument/TextDocument.h"
 #include "Syntax.h"
 
@@ -70,6 +71,13 @@ class TextFormatter
 
     // The lines and a copy after them
     bool Duplicate(const Text &lines, Text *result) const;
+
+    // The whitespace as the file has it (TextConfig.h), as the view marks what
+    // isn't: no tabs anywhere, as spaces to the same columns, or each indent
+    // tabs and fewer than a tab's width of spaces after them; and none at the
+    // lines' ends unless the file keeps it. Indents the file has no rule for
+    // stay as they are.
+    bool TidyWhitespace(const Text &lines, const TextConfig &config, Text *result) const;
 
     //
     //	The lines lined up with each other, by up to four columns in them:

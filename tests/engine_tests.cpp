@@ -930,6 +930,28 @@ void engine_aligns_lines()
 }
 
 //
+//	Tidy Whitespace: the selected lines' whitespace as the file has it
+//
+void engine_tidies_whitespace()
+{
+    EngineView v(U"\ta\n\tb\n    c \n");
+
+    // nothing without a selection
+    CHECK(!v.view->CanFormat(TVF_TIDYWHITESPACE) && !v.view->Format(TVF_TIDYWHITESPACE));
+
+    // indented with tabs, as the file mostly is, and no space at the end
+    v.key(TVK_DOWN, TextViewHost::TVMOD_SHIFT);
+    v.key(TVK_DOWN, TextViewHost::TVMOD_SHIFT);
+    v.key(TVK_DOWN, TextViewHost::TVMOD_SHIFT);
+    CHECK(v.view->CanFormat(TVF_TIDYWHITESPACE));
+    CHECK(v.view->Format(TVF_TIDYWHITESPACE));
+    CHECK(v.text() == TSTR("\ta\n\tb\n\tc\n"));
+
+    // as it is already: nothing to do
+    CHECK(!v.view->Format(TVF_TIDYWHITESPACE));
+}
+
+//
 //	Tab over several lines indents them, and Shift+Tab outdents them, or the
 //	caret's line; Tab within a line still types a tab
 //
@@ -1282,6 +1304,7 @@ const test_case tests[] =
     { "engine_toggles_comments", engine_toggles_comments },
     { "engine_comments_in_line_with_comments_nearby", engine_comments_in_line_with_comments_nearby },
     { "engine_aligns_lines", engine_aligns_lines },
+    { "engine_tidies_whitespace", engine_tidies_whitespace },
     { "engine_tab_indents_lines", engine_tab_indents_lines },
     { "engine_moves_and_duplicates_lines", engine_moves_and_duplicates_lines },
     { "engine_cuts_copies_and_pastes_lines", engine_cuts_copies_and_pastes_lines },

@@ -68,8 +68,11 @@ BEGIN
         POPUP "F&ormat"
         BEGIN
             MENUITEM "Toggle &Comment\tCtrl+/",      IDM_EDIT_TOGGLECOMMENT
+            MENUITEM SEPARATOR
             MENUITEM "&Indent\tCtrl+]",              IDM_EDIT_INDENT
             MENUITEM "&Outdent\tCtrl+[",             IDM_EDIT_OUTDENT
+            MENUITEM SEPARATOR
+            MENUITEM "&Tidy Whitespace\tCtrl+Alt+W", IDM_EDIT_TIDYWHITESPACE
             MENUITEM "&Align\tCtrl+Alt+A",          IDM_EDIT_ALIGN
         END
         MENUITEM SEPARATOR
@@ -130,8 +133,11 @@ BEGIN
         POPUP "F&ormat"
         BEGIN
             MENUITEM "Toggle &Comment\tCtrl+/",      IDM_EDIT_TOGGLECOMMENT
+            MENUITEM SEPARATOR
             MENUITEM "&Indent\tCtrl+]",              IDM_EDIT_INDENT
             MENUITEM "&Outdent\tCtrl+[",             IDM_EDIT_OUTDENT
+            MENUITEM SEPARATOR
+            MENUITEM "&Tidy Whitespace\tCtrl+Alt+W", IDM_EDIT_TIDYWHITESPACE
             MENUITEM "&Align\tCtrl+Alt+A",          IDM_EDIT_ALIGN
         END
         MENUITEM SEPARATOR
@@ -205,6 +211,7 @@ BEGIN
     VK_DOWN,        IDM_EDIT_MOVEDOWN,      VIRTKEY, ALT, NOINVERT
     "D",            IDM_EDIT_DUPLICATE,     VIRTKEY, SHIFT, CONTROL, NOINVERT
     "A",            IDM_EDIT_ALIGN,         VIRTKEY, CONTROL, ALT, NOINVERT
+    "W",            IDM_EDIT_TIDYWHITESPACE, VIRTKEY, CONTROL, ALT, NOINVERT
     VK_OEM_4,       IDM_EDIT_ALIGNLEFT,     VIRTKEY, CONTROL, ALT, NOINVERT
     VK_OEM_6,       IDM_EDIT_ALIGNRIGHT,    VIRTKEY, CONTROL, ALT, NOINVERT
     "I",            IDM_EDIT_GOTO,          VIRTKEY, CONTROL, NOINVERT

@@ -99,6 +99,63 @@ size_t TrimmedEnd(const Text &text)
 
     return end;
 }
+
+// A text unit as a number, whatever the build's units are
+uint32_t Unit(tchar_t c)
+{
+    return (uint32_t)(std::make_unsigned<tchar_t>::type)c;
+}
+
+// Whether a text unit continues a character rather than starting one
+bool Continues(tchar_t c)
+{
+    if (sizeof(tchar_t) == 1)
+        return (Unit(c) & 0xC0) == 0x80;
+
+    return Unit(c) >= 0xDC00 && Unit(c) <= 0xDFFF;
+}
+
+// How wide text is, in characters, a tab reaching the next tab stop
+size_t Columns(const Text &text, size_t tabWidth)
+{
+    size_t column = 0;
+
+    for (tchar_t c : text)
+    {
+        if (c == '\t')
+            column = (column / tabWidth + 1) * tabWidth;
+        else if (!Continues(c))
+            column++;
+    }
+
+    return column;
+}
+
+// A line with its tabs as spaces, its text in the same columns
+Text Expanded(const Text &text, size_t tabWidth)
+{
+    Text   result;
+    size_t column = 0;
+
+    for (tchar_t c : text)
+    {
+        if (c == '\t')
+        {
+            size_t next = (column / tabWidth + 1) * tabWidth;
+
+            result.append(next - column, ' ');
+            column = next;
+            continue;
+        }
+
+        result += c;
+
+        if (!Continues(c))
+            column++;
+    }
+
+    return result;
+}
 }
 
 TextFormatter::TextFormatter(const TextFormatOptions &options)
@@ -328,6 +385,34 @@ bool TextFormatter::MoveDown(const Text &text, Text *result) const
     return true;
 }
 
+bool TextFormatter::TidyWhitespace(const Text &text, const TextConfig &config, Text *result) const
+{
+    std::vector<Line> lines = Split(text);
+    size_t            tab   = (size_t)m_tabWidth;
+
+    result->clear();
+
+    for (Line &line : lines)
+    {
+        size_t indent = IndentLength(line.text);
+        size_t width  = Columns(line.text.substr(0, indent), tab);
+
+        // as the file has it: no tabs at all, or an indent of tabs and fewer
+        // than a tab's width of spaces after them
+        if (config.indent == TEXTCONFIG_SPACES)
+            line.text = Expanded(line.text, tab);
+        else if (config.indent == TEXTCONFIG_TABS)
+            line.text.replace(0, indent, Text(width / tab, '\t') + Text(width % tab, ' '));
+
+        if (config.trailing != TEXTCONFIG_KEEP)
+            line.text.erase(TrimmedEnd(line.text));
+
+        *result += line.text + line.lineBreak;
+    }
+
+    return true;
+}
+
 bool TextFormatter::Duplicate(const Text &text, Text *result) const
 {
     if (text.empty())
@@ -354,37 +439,6 @@ size_t TrimmedEnd(const Text &text, size_t end)
         end--;
 
     return end;
-}
-
-// A text unit as a number, whatever the build's units are
-uint32_t Unit(tchar_t c)
-{
-    return (uint32_t)(std::make_unsigned<tchar_t>::type)c;
-}
-
-// Whether a text unit continues a character rather than starting one
-bool Continues(tchar_t c)
-{
-    if (sizeof(tchar_t) == 1)
-        return (Unit(c) & 0xC0) == 0x80;
-
-    return Unit(c) >= 0xDC00 && Unit(c) <= 0xDFFF;
-}
-
-// How wide text is, in characters, a tab reaching the next tab stop
-size_t Columns(const Text &text, size_t tabWidth)
-{
-    size_t column = 0;
-
-    for (tchar_t c : text)
-    {
-        if (c == '\t')
-            column = (column / tabWidth + 1) * tabWidth;
-        else if (!Continues(c))
-            column++;
-    }
-
-    return column;
 }
 
 // How many round and square brackets text leaves open, given how many were
@@ -852,6 +906,10 @@ bool TextView::Format(uint32_t action)
     case TVF_DUPLICATE:
         done = formatter.Duplicate(lines, &result);
         break;
+
+    case TVF_TIDYWHITESPACE:
+        done = selected && formatter.TidyWhitespace(lines, m_textConfig, &result);
+        break;
     }
 
     if (!done || result == lines)
@@ -898,7 +956,8 @@ bool TextView::Format(uint32_t action)
 
 //
 //	Whether an action can do anything: Toggle Comment needs the language's
-//	comment, and Align its separators and a selection
+//	comment, Align its separators and a selection, and Tidy Whitespace a
+//	selection
 //
 bool TextView::CanFormat(uint32_t action)
 {
@@ -912,6 +971,9 @@ bool TextView::CanFormat(uint32_t action)
 
     if (action == TVF_ALIGN || action == TVF_ALIGNLEFT || action == TVF_ALIGNRIGHT)
         return m_pSyntax && !m_formatOptions.align.empty() && GetSelection(&start, &end);
+
+    if (action == TVF_TIDYWHITESPACE)
+        return GetSelection(&start, &end);
 
     return true;
 }

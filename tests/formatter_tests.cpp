@@ -353,6 +353,38 @@ void formatter_moves_an_aligned_column()
     CHECK(stops[1][TextFormatter::ALIGN_COMMENT] == TextFormatter::Text::npos);
 }
 
+// The lines' whitespace tidied, as a file indented and trimmed so has it
+tstring tidied(int indent, int trailing, const char32_t *lines)
+{
+    TextFormatter       formatter{TextFormatOptions()};
+    TextConfig          config = {};
+    TextFormatter::Text result;
+
+    config.indent   = indent;
+    config.trailing = trailing;
+    formatter.TidyWhitespace(tstr(lines), config, &result);
+    return result;
+}
+
+void formatter_tidies_whitespace()
+{
+    // spaces: tabs in an indent become spaces to the same column, and the
+    // lines' ends, blank lines' too, lose theirs
+    CHECK(tidied(TEXTCONFIG_SPACES, TEXTCONFIG_UNKNOWN, U"\ta\n  \t b  \n\n   \r\n") ==
+          TSTR("    a\n     b\n\n\r\n"));
+
+    // and tabs within a line too, to the same columns, counting characters
+    CHECK(tidied(TEXTCONFIG_SPACES, TEXTCONFIG_UNKNOWN, U"int\tx;\ncaf\u00e9\ty\n") ==
+          tstr(U"int x;\ncaf\u00e9    y\n"));
+
+    // tabs: an indent's tabs' worth of spaces become tabs, and fewer stay
+    CHECK(tidied(TEXTCONFIG_TABS, TEXTCONFIG_TRIM, U"      a\n\t  b\n    \tc\n") ==
+          TSTR("\t  a\n\t  b\n\t\tc\n"));
+
+    // no rule for the indent, and the file keeps whitespace at line ends
+    CHECK(tidied(TEXTCONFIG_UNKNOWN, TEXTCONFIG_KEEP, U"  \ta  \n") == TSTR("  \ta  \n"));
+}
+
 const test_case tests[] =
 {
     { "formatter_comments_lines_at_their_least_indent", formatter_comments_lines_at_their_least_indent },
@@ -367,6 +399,7 @@ const test_case tests[] =
     { "formatter_aligns_only_what_lines_have", formatter_aligns_only_what_lines_have },
     { "formatter_aligns_by_the_languages_separators", formatter_aligns_by_the_languages_separators },
     { "formatter_moves_an_aligned_column", formatter_moves_an_aligned_column },
+    { "formatter_tidies_whitespace", formatter_tidies_whitespace },
 };
 }
 

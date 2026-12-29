@@ -52,6 +52,7 @@
 #define TVF_ALIGN 7                     // line their names, '=' and comments up, the caret on to the next of those
 #define TVF_ALIGNLEFT 8                 // the column the caret is on a tab stop back, lined up
 #define TVF_ALIGNRIGHT 9                // the column the caret is on a tab stop further, lined up
+#define TVF_TIDYWHITESPACE 10           // indents as the file's, and no whitespace at line ends (selection only)
 
 //
 //	TextView colours

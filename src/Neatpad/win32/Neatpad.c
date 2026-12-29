@@ -821,6 +821,10 @@ UINT CommandHandler(HWND hwnd, UINT nCtrlId, UINT nCtrlCode, HWND hwndFrom)
 		TextView_Format(g_hwndTextView, TVF_ALIGNRIGHT);
 		return 0;
 
+	case IDM_EDIT_TIDYWHITESPACE:
+		TextView_Format(g_hwndTextView, TVF_TIDYWHITESPACE);
+		return 0;
+
 	case IDM_EDIT_INDEXFILE:
 		ToggleIndexing();
 		return 0;
@@ -1038,6 +1042,8 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 		// how to comment and what to align is the language's to say
 		EnableMenuCommand((HMENU)wParam, IDM_EDIT_TOGGLECOMMENT, TextView_CanFormat(g_hwndTextView, TVF_TOGGLECOMMENT));
 		EnableMenuCommand((HMENU)wParam, IDM_EDIT_ALIGN, TextView_CanFormat(g_hwndTextView, TVF_ALIGN));
+		EnableMenuCommand((HMENU)wParam, IDM_EDIT_TIDYWHITESPACE,
+						  TextView_CanFormat(g_hwndTextView, TVF_TIDYWHITESPACE));
 		UpdateRecentMenu((HMENU)wParam);
 
 		return 0;

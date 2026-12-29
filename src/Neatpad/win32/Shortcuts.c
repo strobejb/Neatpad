@@ -75,6 +75,7 @@ static const SHORTCUT g_shortcuts[] = {
     {_T("Toggle Comment"), _T("Ctrl+/")},
     {_T("Indent Lines"), _T("Ctrl+]|Tab")},
     {_T("Outdent Lines"), _T("Ctrl+[|Shift+Tab")},
+    {_T("Tidy Whitespace"), _T("Ctrl+Alt+W")},
     {_T("Align Lines"), _T("Ctrl+Alt+A")},
     {_T("Move Aligned Column Left"), _T("Ctrl+Alt+[")},
     {_T("Move Aligned Column Right"), _T("Ctrl+Alt+]")},

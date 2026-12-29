@@ -136,6 +136,7 @@ static void on_startup(GApplication *app, gpointer data)
         {"win.format('toggle-comment')", {"<Ctrl>slash", 0}},
         {"win.format('indent')", {"<Ctrl>bracketright", 0}},
         {"win.format('outdent')", {"<Ctrl>bracketleft", 0}},
+        {"win.format('tidy-whitespace')", {"<Ctrl><Alt>w", 0}},
         {"win.format('align')", {"<Ctrl><Alt>a", 0}},
         {"win.format('align-left')", {"<Ctrl><Alt>bracketleft", 0}},
         {"win.format('align-right')", {"<Ctrl><Alt>bracketright", 0}},

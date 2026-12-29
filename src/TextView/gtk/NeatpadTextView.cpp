@@ -367,6 +367,7 @@ static void show_menu(NeatpadTextView *self, const GdkRectangle *at)
     gtk_widget_action_set_enabled(widget, "text.delete", selection);
     gtk_widget_action_set_enabled(widget, "text.toggle-comment", view->CanFormat(TVF_TOGGLECOMMENT));
     gtk_widget_action_set_enabled(widget, "text.align", view->CanFormat(TVF_ALIGN));
+    gtk_widget_action_set_enabled(widget, "text.tidy-whitespace", view->CanFormat(TVF_TIDYWHITESPACE));
 
     gtk_popover_set_pointing_to(GTK_POPOVER(self->menu), at);
     gtk_popover_popup(GTK_POPOVER(self->menu));
@@ -414,6 +415,8 @@ static void on_menu_action(GtkWidget *widget, const char *action, GVariant *)
         neatpad_text_view_format(self, TVF_OUTDENT);
     else if (g_str_equal(action, "text.align"))
         neatpad_text_view_format(self, TVF_ALIGN);
+    else if (g_str_equal(action, "text.tidy-whitespace"))
+        neatpad_text_view_format(self, TVF_TIDYWHITESPACE);
 }
 
 // Wider than libadwaita's menus (120px, shortcuts 12px from the text), as Win32's is
@@ -454,6 +457,7 @@ static GtkWidget *context_menu(GtkWidget *widget)
     GMenu     *format = g_menu_new();
     GMenu     *lines  = g_menu_new();
     GMenu     *all    = g_menu_new();
+    GMenu     *part[3];
     GMenuItem *item;
     GtkWidget *menu;
 
@@ -475,10 +479,22 @@ static GtkWidget *context_menu(GtkWidget *widget)
     g_menu_append(all, "Select _All", "text.select-all");
 
     // the app's shortcuts for them (win.format)
-    append_with_accel(lines, "Toggle _Comment", "text.toggle-comment", "<Control>slash");
-    append_with_accel(lines, "_Indent", "text.indent", "<Control>bracketright");
-    append_with_accel(lines, "_Outdent", "text.outdent", "<Control>bracketleft");
-    append_with_accel(lines, "_Align", "text.align", "<Control><Alt>a");
+    // in three sections: commenting, indenting, and the rest
+    for (GMenu *&section : part)
+        section = g_menu_new();
+
+    append_with_accel(part[0], "Toggle _Comment", "text.toggle-comment", "<Control>slash");
+    append_with_accel(part[1], "_Indent", "text.indent", "<Control>bracketright");
+    append_with_accel(part[1], "_Outdent", "text.outdent", "<Control>bracketleft");
+    append_with_accel(part[2], "_Tidy Whitespace", "text.tidy-whitespace", "<Control><Alt>w");
+    append_with_accel(part[2], "_Align", "text.align", "<Control><Alt>a");
+
+    for (GMenu *section : part)
+    {
+        g_menu_append_section(lines, 0, G_MENU_MODEL(section));
+        g_object_unref(section);
+    }
+
     g_menu_append_submenu(format, "F_ormat", G_MENU_MODEL(lines));
 
     g_menu_append_section(model, 0, G_MENU_MODEL(edit));
@@ -709,7 +725,7 @@ static void neatpad_text_view_class_init(NeatpadTextViewClass *klass)
 
     const char *actions[] = {"text.undo",      "text.redo",           "text.cut",    "text.copy",    "text.paste",
                              "text.delete",    "text.select-all",     "text.indent", "text.outdent", "text.align",
-                             "text.toggle-comment"};
+                             "text.toggle-comment", "text.tidy-whitespace"};
 
     for (const char *action : actions)
         gtk_widget_class_install_action(widget_class, action, 0, on_menu_action);
