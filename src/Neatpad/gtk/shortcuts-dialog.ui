@@ -170,6 +170,27 @@
         </child>
         <child>
           <object class="AdwShortcutsItem">
+            <property name="title">Align Lines</property>
+            <property name="action-name">win.format</property>
+            <property name="action-target">'align'</property>
+          </object>
+        </child>
+        <child>
+          <object class="AdwShortcutsItem">
+            <property name="title">Move Aligned Column Left</property>
+            <property name="action-name">win.format</property>
+            <property name="action-target">'align-left'</property>
+          </object>
+        </child>
+        <child>
+          <object class="AdwShortcutsItem">
+            <property name="title">Move Aligned Column Right</property>
+            <property name="action-name">win.format</property>
+            <property name="action-target">'align-right'</property>
+          </object>
+        </child>
+        <child>
+          <object class="AdwShortcutsItem">
             <property name="title">Move Lines Up</property>
             <property name="action-name">win.format</property>
             <property name="action-target">'move-up'</property>

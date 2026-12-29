@@ -70,6 +70,7 @@ BEGIN
             MENUITEM "Toggle &Comment\tCtrl+/",      IDM_EDIT_TOGGLECOMMENT
             MENUITEM "&Indent\tCtrl+]",              IDM_EDIT_INDENT
             MENUITEM "&Outdent\tCtrl+[",             IDM_EDIT_OUTDENT
+            MENUITEM "&Align\tCtrl+Alt+A",          IDM_EDIT_ALIGN
         END
         MENUITEM SEPARATOR
         MENUITEM "Select &All\tCtrl+A",         IDM_EDIT_SELECTALL
@@ -131,6 +132,7 @@ BEGIN
             MENUITEM "Toggle &Comment\tCtrl+/",      IDM_EDIT_TOGGLECOMMENT
             MENUITEM "&Indent\tCtrl+]",              IDM_EDIT_INDENT
             MENUITEM "&Outdent\tCtrl+[",             IDM_EDIT_OUTDENT
+            MENUITEM "&Align\tCtrl+Alt+A",          IDM_EDIT_ALIGN
         END
         MENUITEM SEPARATOR
         MENUITEM "Select &All\tCtrl+A",         IDM_EDIT_SELECTALL
@@ -202,6 +204,9 @@ BEGIN
     VK_UP,          IDM_EDIT_MOVEUP,        VIRTKEY, ALT, NOINVERT
     VK_DOWN,        IDM_EDIT_MOVEDOWN,      VIRTKEY, ALT, NOINVERT
     "D",            IDM_EDIT_DUPLICATE,     VIRTKEY, SHIFT, CONTROL, NOINVERT
+    "A",            IDM_EDIT_ALIGN,         VIRTKEY, CONTROL, ALT, NOINVERT
+    VK_OEM_4,       IDM_EDIT_ALIGNLEFT,     VIRTKEY, CONTROL, ALT, NOINVERT
+    VK_OEM_6,       IDM_EDIT_ALIGNRIGHT,    VIRTKEY, CONTROL, ALT, NOINVERT
     "I",            IDM_EDIT_GOTO,          VIRTKEY, CONTROL, NOINVERT
     "H",            IDM_EDIT_REPLACE,       VIRTKEY, CONTROL, NOINVERT
     "N",            IDM_FILE_NEW,           VIRTKEY, CONTROL, NOINVERT

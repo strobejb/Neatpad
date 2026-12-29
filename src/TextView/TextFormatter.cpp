@@ -11,6 +11,7 @@
 //
 
 #include <algorithm>
+#include <type_traits>
 #include <vector>
 
 #include "TextFormatter.h"
@@ -339,6 +340,310 @@ bool TextFormatter::Duplicate(const Text &text, Text *result) const
 }
 
 //
+//	Align, and what it takes a line apart with
+//
+namespace
+{
+// The part of a line before an offset, without the spaces and tabs at its end
+size_t TrimmedEnd(const Text &text, size_t end)
+{
+    while (end > 0 && (text[end - 1] == ' ' || text[end - 1] == '\t'))
+        end--;
+
+    return end;
+}
+
+// A text unit as a number, whatever the build's units are
+uint32_t Unit(tchar_t c)
+{
+    return (uint32_t)(std::make_unsigned<tchar_t>::type)c;
+}
+
+// Whether a text unit continues a character rather than starting one
+bool Continues(tchar_t c)
+{
+    if (sizeof(tchar_t) == 1)
+        return (Unit(c) & 0xC0) == 0x80;
+
+    return Unit(c) >= 0xDC00 && Unit(c) <= 0xDFFF;
+}
+
+// How wide text is, in characters, a tab reaching the next tab stop
+size_t Columns(const Text &text, size_t tabWidth)
+{
+    size_t column = 0;
+
+    for (tchar_t c : text)
+    {
+        if (c == '\t')
+            column = (column / tabWidth + 1) * tabWidth;
+        else if (!Continues(c))
+            column++;
+    }
+
+    return column;
+}
+
+// A line with what's in quotes, "..." or '...', blanked out, so a '=' or a
+// comment's marker in them isn't found; it's as long as the line
+Text Unquoted(const Text &text)
+{
+    Text    plain = text;
+    tchar_t quote = 0;
+
+    for (size_t i = 0; i < plain.size(); i++)
+    {
+        if (quote == 0)
+        {
+            if (plain[i] == '"' || plain[i] == '\'')
+                quote = plain[i];
+        }
+        else if (plain[i] == '\\' && i + 1 < plain.size())
+        {
+            plain[i]     = '_';
+            plain[i + 1] = '_';
+            i++;
+        }
+        else if (plain[i] == quote)
+        {
+            quote = 0;
+        }
+        else
+        {
+            plain[i] = '_';
+        }
+    }
+
+    return plain;
+}
+
+// How many round and square brackets text leaves open, given how many were
+// open before it: never fewer than none
+int Brackets(const Text &plain, size_t end, int open)
+{
+    for (size_t i = 0; i < end; i++)
+    {
+        if (plain[i] == '(' || plain[i] == '[')
+            open++;
+        else if ((plain[i] == ')' || plain[i] == ']') && open > 0)
+            open--;
+    }
+
+    return open;
+}
+
+// The first '=' before end that sets something: not in brackets, as a default
+// argument is, nor part of ==, !=, <=, >=, +=, => and the like
+size_t FindEquals(const Text &plain, size_t end)
+{
+    static const Text before = Units("=!<>+-*/%&|^:~");
+
+    for (size_t i = 0; i < end; i++)
+    {
+        if (plain[i] != '=' || Brackets(plain, i, 0) > 0)
+            continue;
+
+        if (i > 0 && before.find(plain[i - 1]) != Text::npos)
+            continue;
+
+        if (i + 1 < end && (plain[i + 1] == '=' || plain[i + 1] == '>'))
+            continue;
+
+        return i;
+    }
+
+    return Text::npos;
+}
+
+// A line taken apart to be lined up, by its columns (TextFormatter::ALIGN_*)
+struct Parts
+{
+    Text   head;        // what comes before the name, or before the '=' if there's no name
+    Text   part[3];     // the name, with its punctuation; the '=' and what follows it; the comment
+    size_t hang;        // how much of the name is punctuation in front of its letters
+    size_t at[3];       // the columns the name's letters, the '=' and the comment start at now
+    size_t offset[3];   // and where they are in the line: npos where there isn't one
+    bool   aligns;      // false for a blank line, one of only a comment, or one inside brackets
+};
+
+// A line taken apart; open is how many brackets the lines before left open,
+// and what this one leaves. A line inside them goes on from the one before, so
+// it stays as it is.
+Parts TakeApart(const Text &text, const Text &marker, size_t tabWidth, int *open)
+{
+    Parts  parts   = {};
+    Text   plain   = Unquoted(text);
+    size_t indent  = IndentLength(text);
+    size_t comment = marker.empty() ? Text::npos : plain.find(marker);
+
+    if (comment == Text::npos)
+        comment = text.size();
+
+    size_t code   = TrimmedEnd(text, comment);
+    size_t equals = FindEquals(plain, code);
+    size_t end    = equals == Text::npos ? code : TrimmedEnd(text, equals);
+
+    parts.aligns = code > indent && *open == 0;
+    *open        = Brackets(plain, code, *open);
+
+    for (size_t &offset : parts.offset)
+        offset = Text::npos;
+
+    if (!parts.aligns)
+        return parts;
+
+    if (comment < text.size())
+    {
+        parts.part[TextFormatter::ALIGN_COMMENT]   = text.substr(comment, TrimmedEnd(text) - comment);
+        parts.at[TextFormatter::ALIGN_COMMENT]     = Columns(text.substr(0, comment), tabWidth);
+        parts.offset[TextFormatter::ALIGN_COMMENT] = comment;
+    }
+
+    if (equals != Text::npos)
+    {
+        size_t value = equals + 1 + IndentLength(text.substr(equals + 1, code - equals - 1));
+
+        parts.part[TextFormatter::ALIGN_EQUALS] = Units("=");
+
+        if (value < code)
+            parts.part[TextFormatter::ALIGN_EQUALS] += Units(" ") + text.substr(value, code - value);
+
+        parts.at[TextFormatter::ALIGN_EQUALS]     = Columns(text.substr(0, equals), tabWidth);
+        parts.offset[TextFormatter::ALIGN_EQUALS] = equals;
+    }
+
+    // the last word before the '=', or before a '(' ahead of it, after another
+    // word: the name, if it has a letter. A function's parameters follow it.
+    size_t paren = plain.find('(');
+    size_t named = paren < end ? TrimmedEnd(text, paren) : end;
+    size_t word  = named;
+
+    while (word > indent && text[word - 1] != ' ' && text[word - 1] != '\t')
+        word--;
+
+    size_t type    = TrimmedEnd(text, word);
+    size_t letters = word;
+
+    while (letters < named && !TextDocument::is_word_unit(Unit(text[letters])))
+        letters++;
+
+    if (type <= indent || letters == named)
+    {
+        parts.head = text.substr(0, end);
+        return parts;
+    }
+
+    parts.head                              = text.substr(0, type);
+    parts.part[TextFormatter::ALIGN_NAME]   = text.substr(word, end - word);
+    parts.hang                              = letters - word;
+    parts.at[TextFormatter::ALIGN_NAME]     = Columns(text.substr(0, letters), tabWidth);
+    parts.offset[TextFormatter::ALIGN_NAME] = letters;
+    return parts;
+}
+
+// The lines taken apart
+std::vector<Parts> TakeApart(const std::vector<Line> &lines, const Text &marker, size_t tabWidth)
+{
+    std::vector<Parts> parts;
+    int                open = 0;
+
+    for (const Line &line : lines)
+        parts.push_back(TakeApart(line.text, marker, tabWidth, &open));
+
+    return parts;
+}
+}
+
+//
+//	Lining up is done a column at a time, left to right: the names, then the
+//	'=' after the widest of what's before it, then the comments after the
+//	widest code, padded with spaces. Each goes one space after the widest, or
+//	where a line has it furthest along already, so a gap made wider on one
+//	line widens the others to it. A column moved a tab stop takes the ones
+//	after it along.
+//
+bool TextFormatter::Align(const Text &text, Text *result, int column, int shift) const
+{
+    std::vector<Line>  lines  = Split(text);
+    std::vector<Parts> parts  = TakeApart(lines, m_line.empty() ? m_start : m_line, m_tabWidth);
+    std::vector<Text>  built(lines.size());
+    size_t             tab    = (size_t)m_tabWidth;
+    int64_t            moved  = 0;
+    bool               any    = false;
+
+    for (size_t i = 0; i < parts.size(); i++)
+    {
+        built[i] = parts[i].head;
+        any      = any || parts[i].aligns;
+    }
+
+    if (!any)
+        return false;
+
+    for (int k = 0; k < ALIGN_COLUMNS; k++)
+    {
+        size_t needed   = 0;
+        size_t furthest = 0;
+        bool   has      = false;
+
+        // one space after the widest of what comes before, or where a line has it
+        for (size_t i = 0; i < parts.size(); i++)
+        {
+            if (parts[i].part[k].empty())
+                continue;
+
+            has      = true;
+            needed   = max_of(needed, Columns(built[i], tab) + 1 + (k == ALIGN_NAME ? parts[i].hang : 0));
+            furthest = max_of(furthest, parts[i].at[k]);
+        }
+
+        if (!has)
+            continue;
+
+        size_t at     = max_of(needed, (size_t)max_of((int64_t)furthest + moved, (int64_t)0));
+        size_t target = at;
+
+        // a tab stop further, or back, but no closer than fits
+        if (k == column && shift > 0)
+            target = (at / tab + 1) * tab;
+        else if (k == column && shift < 0 && at > 0)
+            target = max_of(needed, (at - 1) / tab * tab);
+
+        moved += (int64_t)target - (int64_t)at;
+
+        for (size_t i = 0; i < parts.size(); i++)
+        {
+            size_t hang = k == ALIGN_NAME ? parts[i].hang : 0;
+
+            if (!parts[i].part[k].empty())
+                built[i] += Text(target - hang - Columns(built[i], tab), ' ') + parts[i].part[k];
+        }
+    }
+
+    result->clear();
+
+    for (size_t i = 0; i < lines.size(); i++)
+        *result += (parts[i].aligns ? built[i] : lines[i].text) + lines[i].lineBreak;
+
+    return true;
+}
+
+std::vector<TextFormatter::AlignStops> TextFormatter::Stops(const Text &text) const
+{
+    std::vector<AlignStops> stops;
+
+    for (const Parts &parts : TakeApart(Split(text), m_line.empty() ? m_start : m_line, m_tabWidth))
+    {
+        AlignStops line;
+
+        std::copy(std::begin(parts.offset), std::end(parts.offset), line.begin());
+        stops.push_back(line);
+    }
+
+    return stops;
+}
+
+//
 //	The view's side: the lines the selection is on (or the caret's) are read,
 //	reshaped by a TVF_* action, and put back as one undo step, the new lines
 //	selected, or the caret kept where it was in its line. Moving takes in the
@@ -348,10 +653,20 @@ bool TextFormatter::Duplicate(const Text &text, Text *result) const
 // The most text an action reshapes at once
 #define FORMAT_BYTE_LIMIT (16 << 20)
 
+// The language's options, with the view's settings
+TextFormatOptions TextView::FormatOptions()
+{
+    TextFormatOptions options = m_formatOptions;
+
+    options.tabWidth     = m_nTabWidthChars;
+    options.insertSpaces = CheckStyle(TXS_INSERTSPACES);
+    options.lineBreak    = m_nCRLFMode == TXL_LF ? "\n" : m_nCRLFMode == TXL_CR ? "\r" : "\r\n";
+    return options;
+}
+
 bool TextView::Format(uint32_t action)
 {
     TextCoord           start, end, first, last;
-    TextFormatOptions   options  = m_formatOptions;
     TextFormatter::Text result;
     bool                selected = GetSelection(&start, &end);
     bool                byLine   = action == TVF_MOVEUP || action == TVF_MOVEDOWN || action == TVF_DUPLICATE;
@@ -359,14 +674,13 @@ bool TextView::Format(uint32_t action)
     size_w              caretColumn  = m_cursorPos.column;
     size_w              anchorColumn = m_selAnchor.column;
 
+    if (action == TVF_ALIGN || action == TVF_ALIGNLEFT || action == TVF_ALIGNRIGHT)
+        return AlignLines(action);
+
     if (m_nEditMode == MODE_READONLY || !LineFromPos(m_cursorPos, &caretLine) || !LineFromPos(m_selAnchor, &anchorLine))
         return false;
 
-    options.tabWidth     = m_nTabWidthChars;
-    options.insertSpaces = CheckStyle(TXS_INSERTSPACES);
-    options.lineBreak    = m_nCRLFMode == TXL_LF ? "\n" : m_nCRLFMode == TXL_CR ? "\r" : "\r\n";
-
-    TextFormatter formatter(options);
+    TextFormatter formatter(FormatOptions());
 
     if (!selected)
         start = end = m_cursorPos;
@@ -477,6 +791,114 @@ bool TextView::Format(uint32_t action)
     }
 
     PlaceCaret(caretLine, caretColumn, caretLine, caretColumn);
+    return true;
+}
+
+//
+//	Align, and moving one of its columns a tab stop (TVF_ALIGN, TVF_ALIGNLEFT
+//	and TVF_ALIGNRIGHT), on the lines the selection is on, or else the lines
+//	round the caret's, up to a blank line. The caret shows the column, on its
+//	own line or the selection's last: Align takes it on to the next column in
+//	that line, round to the first, and the others move the column it's on (or
+//	the first), taking it along.
+//
+static bool IsBlankLine(const TextFormatter::Text &text)
+{
+    return text.find_first_not_of(TextFormatter::Text(TSTR(" \t\r\n"))) == TextFormatter::Text::npos;
+}
+
+bool TextView::AlignLines(uint32_t action)
+{
+    TextCoord start, end, first, last;
+    bool      selected = GetSelection(&start, &end);
+    size_w    firstLine, lastLine, caretLine, row, caretColumn;
+
+    if (m_nEditMode == MODE_READONLY || !LineFromPos(m_cursorPos, &caretLine))
+        return false;
+
+    if (!selected)
+        start = end = m_cursorPos;
+
+    // whole lines: a selection ending at a line's start leaves that line out
+    if (selected && end.column == 0 && end.line_begin > start.line_begin)
+        m_pTextDoc->coord_from_pos(TextPos(end.line_begin.byte_offset - 1), &end);
+
+    if (!m_pTextDoc->coord_from_pos(start.line_begin, &first) || !m_pTextDoc->coord_from_pos(end.line_begin, &last))
+        return false;
+
+    // the lines round the caret's, up to a blank line
+    while (!selected && !IsBlankLine(NearbyLine(first.line_begin, true)) &&
+           last.line_next.byte_offset - first.line_begin.byte_offset < FORMAT_BYTE_LIMIT)
+    {
+        m_pTextDoc->coord_from_pos(TextPos(first.line_begin.byte_offset - 1), &first);
+    }
+
+    while (!selected && !IsBlankLine(NearbyLine(last.line_next, false)) &&
+           last.line_next.byte_offset - first.line_begin.byte_offset < FORMAT_BYTE_LIMIT)
+    {
+        m_pTextDoc->coord_from_pos(last.line_next, &last);
+    }
+
+    TextPos from = first.line_begin;
+    TextPos to   = last.line_next;
+
+    if (!LineFromPos(first, &firstLine) || !LineFromPos(last, &lastLine) ||
+        to.byte_offset - from.byte_offset > FORMAT_BYTE_LIMIT)
+        return false;
+
+    // the line that shows the column, and where the caret is in it
+    row         = selected ? lastLine : caretLine;
+    caretColumn = caretLine == row ? m_cursorPos.column : 0;
+
+    std::vector<tchar_t> buffer((size_t)(to.byte_offset - from.byte_offset) * 3 + 1);
+    TextReader           reader = m_pTextDoc->text_from_range(from, to);
+    TextFormatter::Text  lines(buffer.data(), reader.read(buffer.data(), (uint32_t)buffer.size()));
+    TextFormatter::Text  result;
+    TextFormatter        formatter(FormatOptions());
+
+    if (IsBlankLine(lines))
+        return false;
+
+    TextFormatter::AlignStops stops  = formatter.Stops(lines)[(size_t)(row - firstLine)];
+    int                       column = -1;
+
+    for (int k = 0; k < TextFormatter::ALIGN_COLUMNS; k++)
+    {
+        if (stops[k] == TextFormatter::Text::npos)
+            continue;
+
+        // Align: the first column after the caret; the others: the last at or before it
+        if (action == TVF_ALIGN ? stops[k] > caretColumn && column < 0 : stops[k] <= caretColumn)
+            column = k;
+    }
+
+    // or else the line's first
+    for (int k = 0; k < TextFormatter::ALIGN_COLUMNS && column < 0; k++)
+    {
+        if (stops[k] != TextFormatter::Text::npos)
+            column = k;
+    }
+
+    if (action == TVF_ALIGN)
+        formatter.Align(lines, &result);
+    else
+    {
+        int shift = action == TVF_ALIGNRIGHT ? 1 : -1;
+
+        formatter.Align(lines, &result, column < 0 ? TextFormatter::ALIGN_NAME : column, shift);
+    }
+
+    if (result.empty())
+        return false;
+
+    if (result != lines)
+        ReplaceLines(from, to, result.data(), result.size());
+
+    // the caret on the column, where it is now; the selection's lines kept
+    if (column >= 0)
+        caretColumn = formatter.Stops(result)[(size_t)(row - firstLine)][column];
+
+    PlaceCaret(selected ? firstLine : row, selected ? 0 : caretColumn, row, caretColumn);
     return true;
 }
 

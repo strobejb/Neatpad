@@ -5,7 +5,8 @@
 //	MODULE:		TextFormatter.h
 //
 //	PURPOSE:	Edits that reshape whole lines: commenting them out,
-//				indenting and outdenting them, moving and duplicating them.
+//				indenting and outdenting them, moving and duplicating them, and
+//				lining them up with each other.
 //				Each takes the lines' text, line breaks and all, and gives the
 //				text to put in their place: it knows nothing of the document or
 //				the view, which reads the lines, replaces them as one undo step
@@ -14,7 +15,9 @@
 #ifndef TEXTFORMATTER_INCLUDED
 #define TEXTFORMATTER_INCLUDED
 
+#include <array>
 #include <string>
+#include <vector>
 
 #include "../TextDocument/TextDocument.h"
 #include "Syntax.h"
@@ -66,6 +69,37 @@ class TextFormatter
 
     // The lines and a copy after them
     bool Duplicate(const Text &lines, Text *result) const;
+
+    //
+    //	The lines lined up with each other, by up to three columns in them:
+    //	- the name: the last word before the '=', or before the comment or the
+    //	  line's end, or before a '(' ahead of those, after a word or more, its
+    //	  punctuation such as '*' hanging in front of it;
+    //	- the first '=' outside brackets;
+    //	- a comment at the end of the line.
+    //	Each goes one space after the widest before it, or further where a line
+    //	has it further already. Lines line up only by what they have. Blank
+    //	lines, lines of only a comment and lines inside brackets a line before
+    //	left open stay as they are, and a '=' or a comment's marker in quotes
+    //	isn't one. A column given moves a tab stop further (shift 1) or back
+    //	(-1), no closer than fits, taking the columns after it along. False if
+    //	there's no line to line up.
+    //
+    enum
+    {
+        ALIGN_NAME,
+        ALIGN_EQUALS,
+        ALIGN_COMMENT,
+        ALIGN_COLUMNS
+    };
+
+    bool Align(const Text &lines, Text *result, int column = -1, int shift = 0) const;
+
+    // Where each line's columns start, as offsets in it, as Align sees them:
+    // npos for one a line hasn't, or all of them for a line it leaves as it is
+    typedef std::array<size_t, ALIGN_COLUMNS> AlignStops;
+
+    std::vector<AlignStops> Stops(const Text &lines) const;
 
   private:
     Text m_indent;

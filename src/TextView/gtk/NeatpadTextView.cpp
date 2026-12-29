@@ -39,7 +39,8 @@ struct _NeatpadTextView
     GtkScrollablePolicy hpolicy;
 
     bool   buttonDown;
-    double wheel; // smooth scrolling, until it adds up to a notch
+    double wheel;  // smooth scrolling, until it adds up to a notch
+    bool   syntax; // a language is set, which says how to comment
 };
 
 G_DEFINE_FINAL_TYPE_WITH_CODE(NeatpadTextView, neatpad_text_view, GTK_TYPE_WIDGET,
@@ -180,7 +181,8 @@ static gboolean on_key_pressed(GtkEventControllerKey *controller, guint keyval, 
         return TRUE;
     }
 
-    if (state & GDK_CONTROL_MASK)
+    // not with Alt too, which leaves Ctrl+Alt+A and the like to the app
+    if ((state & GDK_CONTROL_MASK) && !(state & GDK_ALT_MASK))
     {
         switch (gdk_keyval_to_lower(keyval))
         {
@@ -346,8 +348,8 @@ static gboolean on_scroll(GtkEventControllerScroll *controller, double, double d
 }
 
 //
-//	The context menu, as Win32's: the clipboard, undo and redo, and select all,
-//	each only when it would do something
+//	The context menu, as Win32's: the clipboard, undo and redo, Format and
+//	select all, each only when it would do something
 //
 static void show_menu(NeatpadTextView *self, const GdkRectangle *at)
 {
@@ -364,6 +366,7 @@ static void show_menu(NeatpadTextView *self, const GdkRectangle *at)
     gtk_widget_action_set_enabled(widget, "text.copy", selection);
     gtk_widget_action_set_enabled(widget, "text.paste", gdk_content_formats_contain_gtype(formats, G_TYPE_STRING));
     gtk_widget_action_set_enabled(widget, "text.delete", selection);
+    gtk_widget_action_set_enabled(widget, "text.toggle-comment", self->syntax);
 
     gtk_popover_set_pointing_to(GTK_POPOVER(self->menu), at);
     gtk_popover_popup(GTK_POPOVER(self->menu));
@@ -403,6 +406,14 @@ static void on_menu_action(GtkWidget *widget, const char *action, GVariant *)
         NeatpadTextViewNotify(widget, TVNOTIFY_CHANGED);
     else if (g_str_equal(action, "text.select-all"))
         neatpad_text_view_select_all(self);
+    else if (g_str_equal(action, "text.toggle-comment"))
+        neatpad_text_view_format(self, TVF_TOGGLECOMMENT);
+    else if (g_str_equal(action, "text.indent"))
+        neatpad_text_view_format(self, TVF_INDENT);
+    else if (g_str_equal(action, "text.outdent"))
+        neatpad_text_view_format(self, TVF_OUTDENT);
+    else if (g_str_equal(action, "text.align"))
+        neatpad_text_view_format(self, TVF_ALIGN);
 }
 
 // Wider than libadwaita's menus (120px, shortcuts 12px from the text), as Win32's is
@@ -426,12 +437,23 @@ static void add_menu_css(GtkWidget *widget)
     added = TRUE;
 }
 
+static void append_with_accel(GMenu *menu, const char *label, const char *action, const char *accel)
+{
+    GMenuItem *item = g_menu_item_new(label, action);
+
+    g_menu_item_set_attribute(item, "accel", "s", accel);
+    g_menu_append_item(menu, item);
+    g_object_unref(item);
+}
+
 static GtkWidget *context_menu(GtkWidget *widget)
 {
-    GMenu     *model = g_menu_new();
-    GMenu     *undo  = g_menu_new();
-    GMenu     *edit  = g_menu_new();
-    GMenu     *all   = g_menu_new();
+    GMenu     *model  = g_menu_new();
+    GMenu     *undo   = g_menu_new();
+    GMenu     *edit   = g_menu_new();
+    GMenu     *format = g_menu_new();
+    GMenu     *lines  = g_menu_new();
+    GMenu     *all    = g_menu_new();
     GMenuItem *item;
     GtkWidget *menu;
 
@@ -452,8 +474,16 @@ static GtkWidget *context_menu(GtkWidget *widget)
     g_menu_append(edit, "_Delete", "text.delete");
     g_menu_append(all, "Select _All", "text.select-all");
 
+    // the app's shortcuts for them (win.format)
+    append_with_accel(lines, "Toggle _Comment", "text.toggle-comment", "<Control>slash");
+    append_with_accel(lines, "_Indent", "text.indent", "<Control>bracketright");
+    append_with_accel(lines, "_Outdent", "text.outdent", "<Control>bracketleft");
+    append_with_accel(lines, "_Align", "text.align", "<Control><Alt>a");
+    g_menu_append_submenu(format, "F_ormat", G_MENU_MODEL(lines));
+
     g_menu_append_section(model, 0, G_MENU_MODEL(edit));
     g_menu_append_section(model, 0, G_MENU_MODEL(undo));
+    g_menu_append_section(model, 0, G_MENU_MODEL(format));
     g_menu_append_section(model, 0, G_MENU_MODEL(all));
 
     menu = gtk_popover_menu_new_from_model(G_MENU_MODEL(model));
@@ -464,6 +494,8 @@ static GtkWidget *context_menu(GtkWidget *widget)
     gtk_widget_set_parent(menu, widget);
 
     g_object_unref(all);
+    g_object_unref(lines);
+    g_object_unref(format);
     g_object_unref(edit);
     g_object_unref(undo);
     g_object_unref(model);
@@ -675,8 +707,9 @@ static void neatpad_text_view_class_init(NeatpadTextViewClass *klass)
     g_object_class_override_property(object_class, PROP_HSCROLL_POLICY, "hscroll-policy");
     g_object_class_override_property(object_class, PROP_VSCROLL_POLICY, "vscroll-policy");
 
-    const char *actions[] = {"text.undo", "text.redo",   "text.cut",       "text.copy",
-                             "text.paste", "text.delete", "text.select-all"};
+    const char *actions[] = {"text.undo",      "text.redo",           "text.cut",    "text.copy",    "text.paste",
+                             "text.delete",    "text.select-all",     "text.indent", "text.outdent", "text.align",
+                             "text.toggle-comment"};
 
     for (const char *action : actions)
         gtk_widget_class_install_action(widget_class, action, 0, on_menu_action);
@@ -1216,16 +1249,24 @@ void neatpad_text_view_get_colour(NeatpadTextView *view, guint index, GdkRGBA *c
 int neatpad_text_view_choose_syntax(NeatpadTextView *view, const char *const *definitions, int count,
                                     const char *filename)
 {
+    int chosen;
+
     g_return_val_if_fail(NEATPAD_IS_TEXT_VIEW(view), -1);
 
-    return view_of(view)->ChooseSyntax(definitions, count, filename);
+    chosen       = view_of(view)->ChooseSyntax(definitions, count, filename);
+    view->syntax = chosen >= 0;
+    return chosen;
 }
 
 gboolean neatpad_text_view_set_syntax(NeatpadTextView *view, const char *definition)
 {
+    bool set;
+
     g_return_val_if_fail(NEATPAD_IS_TEXT_VIEW(view), FALSE);
 
-    return view_of(view)->SetSyntax(definition);
+    set          = view_of(view)->SetSyntax(definition);
+    view->syntax = set && definition != 0;
+    return set;
 }
 
 char *neatpad_text_view_check_syntax(const char *definition)

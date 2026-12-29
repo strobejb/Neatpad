@@ -49,6 +49,9 @@
 #define TVF_MOVEUP 4                    // swap them with the line above
 #define TVF_MOVEDOWN 5                  // swap them with the line below
 #define TVF_DUPLICATE 6                 // a copy of them below them, which the caret goes to
+#define TVF_ALIGN 7                     // line their names, '=' and comments up, the caret on to the next of those
+#define TVF_ALIGNLEFT 8                 // the column the caret is on a tab stop back, lined up
+#define TVF_ALIGNRIGHT 9                // the column the caret is on a tab stop further, lined up
 
 //
 //	TextView colours

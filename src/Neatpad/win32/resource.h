@@ -127,6 +127,9 @@
 #define IDM_EDIT_MOVEUP                 40110
 #define IDM_EDIT_MOVEDOWN               40111
 #define IDM_EDIT_DUPLICATE              40112
+#define IDM_EDIT_ALIGN                  40113
+#define IDM_EDIT_ALIGNLEFT              40114
+#define IDM_EDIT_ALIGNRIGHT             40115
 #define IDM_STYLE_LIGHT                 40087
 #define IDM_STYLE_DARK                  40088
 #define IDM_PALETTE_FIRST               40200
@@ -204,7 +207,7 @@
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NEXT_RESOURCE_VALUE        169
-#define _APS_NEXT_COMMAND_VALUE         40113
+#define _APS_NEXT_COMMAND_VALUE         40116
 #define _APS_NEXT_CONTROL_VALUE         1090
 #define _APS_NEXT_SYMED_VALUE           101
 #endif

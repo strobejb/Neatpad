@@ -861,6 +861,60 @@ void engine_comments_in_line_with_comments_nearby()
 }
 
 //
+//	Align: the lines round the caret up to a blank line, or the selected ones,
+//	the caret going on to each column in turn, and the column it's on moved a
+//	tab stop either way
+//
+void engine_aligns_lines()
+{
+    EngineView         v(U"int a = 1; // x\nlong bbbb = 2;\n\nint c;\n");
+    TextViewCursorInfo info;
+    const char        *c = "# neatpad-syntax-v1\n"
+                           "language C\n"
+                           "files *.c\n"
+                           "comment \"//\"\n"
+                           "context main\n";
+
+    CHECK(v.view->ChooseSyntax(&c, 1, "x.c") == 0);
+
+    // the first two lines, the caret on to the name
+    CHECK(v.view->Format(TVF_ALIGN));
+    CHECK(v.text() == TSTR("int  a    = 1; // x\nlong bbbb = 2;\n\nint c;\n"));
+    v.view->FillCursorInfo(&info);
+    CHECK(info.nLineNo == 0 && info.nColumnNo == 5);
+
+    // on to the '=', which goes a tab stop further, the comment with it, and back
+    CHECK(v.view->Format(TVF_ALIGN));
+    v.view->FillCursorInfo(&info);
+    CHECK(info.nColumnNo == 10);
+    CHECK(v.view->Format(TVF_ALIGNRIGHT));
+    CHECK(v.text() == TSTR("int  a      = 1; // x\nlong bbbb   = 2;\n\nint c;\n"));
+    v.view->FillCursorInfo(&info);
+    CHECK(info.nColumnNo == 12);
+    CHECK(v.view->Format(TVF_ALIGNLEFT));
+    CHECK(v.text() == TSTR("int  a    = 1; // x\nlong bbbb = 2;\n\nint c;\n"));
+
+    // on to the comment, then round to the name
+    CHECK(v.view->Format(TVF_ALIGN));
+    v.view->FillCursorInfo(&info);
+    CHECK(info.nColumnNo == 15);
+    CHECK(v.view->Format(TVF_ALIGN));
+    v.view->FillCursorInfo(&info);
+    CHECK(info.nColumnNo == 5);
+
+    // selected lines stay selected, the caret on the last of them
+    EngineView w(U"int a = 1;\nlong bbbb = 2;\nint c = 3;\n");
+
+    w.key(TVK_DOWN, TextViewHost::TVMOD_SHIFT);
+    w.key(TVK_DOWN, TextViewHost::TVMOD_SHIFT);
+    CHECK(w.view->Format(TVF_ALIGN));
+    CHECK(w.text() == TSTR("int  a    = 1;\nlong bbbb = 2;\nint c = 3;\n"));
+    w.view->FillCursorInfo(&info);
+    CHECK(info.nLineNo == 1 && info.nColumnNo == 5);
+    CHECK(w.view->SelectionSize() > 0);
+}
+
+//
 //	Tab over several lines indents them, and Shift+Tab outdents them, or the
 //	caret's line; Tab within a line still types a tab
 //
@@ -1212,6 +1266,7 @@ const test_case tests[] =
     { "engine_matches_brackets", engine_matches_brackets },
     { "engine_toggles_comments", engine_toggles_comments },
     { "engine_comments_in_line_with_comments_nearby", engine_comments_in_line_with_comments_nearby },
+    { "engine_aligns_lines", engine_aligns_lines },
     { "engine_tab_indents_lines", engine_tab_indents_lines },
     { "engine_moves_and_duplicates_lines", engine_moves_and_duplicates_lines },
     { "engine_cuts_copies_and_pastes_lines", engine_cuts_copies_and_pastes_lines },

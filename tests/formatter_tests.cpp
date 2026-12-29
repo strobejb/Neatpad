@@ -153,6 +153,98 @@ void formatter_moves_and_duplicates_lines()
     CHECK(result == TSTR("x\nx"));
 }
 
+// The lines lined up, or "-" where there was nothing to do
+tstring aligned(const char *marker, const char32_t *lines)
+{
+    TextFormatter       formatter(line_comment(marker));
+    TextFormatter::Text result;
+
+    if (!formatter.Align(tstr(lines), &result))
+        return TSTR("-");
+
+    return result;
+}
+
+void formatter_aligns_names_equals_and_comments()
+{
+    CHECK(aligned("//", U"int a = 4; // x\nlong bbbb = 234; // y\n") ==
+          TSTR("int  a    = 4;   // x\nlong bbbb = 234; // y\n"));
+
+    // a name's punctuation hangs in front of it, and what comes before it can
+    // be more than one word
+    CHECK(aligned("//", U"int *p = 0;\nlong bbbb = 1;\nunsigned int c = 1;\n") ==
+          TSTR("int         *p    = 0;\nlong         bbbb = 1;\nunsigned int c    = 1;\n"));
+
+    // a gap made wider on one line widens the others to it
+    CHECK(aligned("//", U"int     count = 0;      // x\nlong bbbb = 234; // y\n") ==
+          TSTR("int     count = 0;      // x\nlong    bbbb  = 234;    // y\n"));
+
+    // a function's name, its parameters after it; a call has no name
+    CHECK(aligned("//", U"int32_t SetSpacing(int nAbove, int nBelow);\nint *Colour(uint32_t idx);\n") ==
+          TSTR("int32_t SetSpacing(int nAbove, int nBelow);\nint    *Colour(uint32_t idx);\n"));
+    CHECK(aligned("//", U"foo(a, b); // x\nint n = f(a, b); // y\n") ==
+          TSTR("foo(a, b);       // x\nint n = f(a, b); // y\n"));
+
+    // a '=' in brackets isn't one, and a line inside brackets the line before
+    // left open goes on from it, as it is
+    CHECK(aligned("//", U"void Paint(int x);\nuint32_t Diff(int a = 0,\n                   int columns = 1);\nbool Joins();\n") ==
+          TSTR("void     Paint(int x);\nuint32_t Diff(int a = 0,\n                   int columns = 1);\nbool     Joins();\n"));
+
+    // aligned already, it stays as it is
+    CHECK(aligned("//", U"int *p = 0;\nlong b = 1;\n") == TSTR("int *p = 0;\nlong b = 1;\n"));
+
+    // == isn't a '=', nor is one in quotes, nor a comment's marker
+    CHECK(aligned("//", U"bool same = a == b;\nint n = 1;\n") == TSTR("bool same = a == b;\nint  n    = 1;\n"));
+    CHECK(aligned("//", U"char *s = \"=//\"; // x\nint n = 1; // y\n") ==
+          TSTR("char *s = \"=//\"; // x\nint   n = 1;     // y\n"));
+}
+
+void formatter_aligns_only_what_lines_have()
+{
+    // no names here, a word alone before the '='; and one line has no comment
+    CHECK(aligned("#", U"a = 1 # x\nbbb = 22 # y\ncc = 3\n") == TSTR("a   = 1  # x\nbbb = 22 # y\ncc  = 3\n"));
+
+    // blank lines and lines of only a comment stay as they are
+    CHECK(aligned("//", U"// a\nint a = 1;\n\n  \nlong b = 2;\n") ==
+          TSTR("// a\nint  a = 1;\n\n  \nlong b = 2;\n"));
+    CHECK(aligned("//", U"\n  // a\n") == TSTR("-"));
+
+    // widths in characters, a tab to its tab stop
+    CHECK(aligned("//", U"\tint a = 1;\n\tlong b = 2;\n") == TSTR("\tint  a = 1;\n\tlong b = 2;\n"));
+    CHECK(aligned("//", U"int caf\u00e9 = 1; // x\nint b = 2; // y") ==
+          tstr(U"int caf\u00e9 = 1; // x\nint b    = 2; // y"));
+}
+
+// A column moved a tab stop and the lines lined up
+tstring shifted(const char32_t *lines, int column, int shift)
+{
+    TextFormatter       formatter(line_comment("//"));
+    TextFormatter::Text result;
+
+    formatter.Align(tstr(lines), &result, column, shift);
+    return result;
+}
+
+void formatter_moves_an_aligned_column()
+{
+    // a tab stop further, taking the '=' along
+    CHECK(shifted(U"int a = 1;\nlong bbbb = 2;\n", TextFormatter::ALIGN_NAME, 1) ==
+          TSTR("int     a    = 1;\nlong    bbbb = 2;\n"));
+
+    // back a tab stop, taking it back, but no closer than fits
+    CHECK(shifted(U"int         a = 1;\nlong bbbb = 2;\n", TextFormatter::ALIGN_NAME, -1) ==
+          TSTR("int     a    = 1;\nlong    bbbb = 2;\n"));
+    CHECK(shifted(U"int  a = 1;\nlong b = 2;\n", TextFormatter::ALIGN_NAME, -1) == TSTR("int  a = 1;\nlong b = 2;\n"));
+
+    // where each line's columns are
+    TextFormatter formatter(line_comment("//"));
+    auto          stops = formatter.Stops(tstr(U"int  a    = 1; // x\nfoo();\n"));
+
+    CHECK(stops.size() == 2);
+    CHECK(stops[0][0] == 5 && stops[0][1] == 10 && stops[0][2] == 15);
+    CHECK(stops[1][0] == TextFormatter::Text::npos && stops[1][2] == TextFormatter::Text::npos);
+}
+
 const test_case tests[] =
 {
     { "formatter_comments_lines_at_their_least_indent", formatter_comments_lines_at_their_least_indent },
@@ -163,6 +255,9 @@ const test_case tests[] =
     { "formatter_indents_by_a_tab_or_spaces", formatter_indents_by_a_tab_or_spaces },
     { "formatter_outdents_a_tab_or_a_tabs_width_of_spaces", formatter_outdents_a_tab_or_a_tabs_width_of_spaces },
     { "formatter_moves_and_duplicates_lines", formatter_moves_and_duplicates_lines },
+    { "formatter_aligns_names_equals_and_comments", formatter_aligns_names_equals_and_comments },
+    { "formatter_aligns_only_what_lines_have", formatter_aligns_only_what_lines_have },
+    { "formatter_moves_an_aligned_column", formatter_moves_an_aligned_column },
 };
 }
 
