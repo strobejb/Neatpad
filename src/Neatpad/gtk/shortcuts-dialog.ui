@@ -110,37 +110,37 @@
         <child>
           <object class="AdwShortcutsItem">
             <property name="title">Undo</property>
-            <property name="accelerator">&lt;Ctrl&gt;z</property>
+            <property name="accelerator">&lt;Primary&gt;z</property>
           </object>
         </child>
         <child>
           <object class="AdwShortcutsItem">
             <property name="title">Redo</property>
-            <property name="accelerator">&lt;Ctrl&gt;y &lt;Shift&gt;&lt;Ctrl&gt;z</property>
+            <property name="accelerator">&lt;Primary&gt;y &lt;Shift&gt;&lt;Primary&gt;z</property>
           </object>
         </child>
         <child>
           <object class="AdwShortcutsItem">
             <property name="title">Cut</property>
-            <property name="accelerator">&lt;Ctrl&gt;x</property>
+            <property name="accelerator">&lt;Primary&gt;x</property>
           </object>
         </child>
         <child>
           <object class="AdwShortcutsItem">
             <property name="title">Copy</property>
-            <property name="accelerator">&lt;Ctrl&gt;c</property>
+            <property name="accelerator">&lt;Primary&gt;c</property>
           </object>
         </child>
         <child>
           <object class="AdwShortcutsItem">
             <property name="title">Paste</property>
-            <property name="accelerator">&lt;Ctrl&gt;v</property>
+            <property name="accelerator">&lt;Primary&gt;v</property>
           </object>
         </child>
         <child>
           <object class="AdwShortcutsItem">
             <property name="title">Select All</property>
-            <property name="accelerator">&lt;Ctrl&gt;a</property>
+            <property name="accelerator">&lt;Primary&gt;a</property>
           </object>
         </child>
         <child>
@@ -159,13 +159,13 @@
         <child>
           <object class="AdwShortcutsItem">
             <property name="title">Indent Lines</property>
-            <property name="accelerator">&lt;Ctrl&gt;bracketright Tab</property>
+            <property name="accelerator">&lt;Primary&gt;bracketright Tab</property>
           </object>
         </child>
         <child>
           <object class="AdwShortcutsItem">
             <property name="title">Outdent Lines</property>
-            <property name="accelerator">&lt;Ctrl&gt;bracketleft &lt;Shift&gt;Tab</property>
+            <property name="accelerator">&lt;Primary&gt;bracketleft &lt;Shift&gt;Tab</property>
           </object>
         </child>
         <child>

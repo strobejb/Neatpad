@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "preferences.h"
+#include "primary.h"
 #include "sidebar.h"
 
 // What the tree needs to know of each file
@@ -311,11 +312,11 @@ static void on_row_clicked(GtkGestureClick *gesture, int presses, double x, doub
 
     // each click on a folder opens or closes it, a double click's second too;
     // a file opens on the first only
-    if (presses != 1 && !(gtk_tree_list_row_is_expandable(row) && !(state & GDK_CONTROL_MASK)))
+    if (presses != 1 && !(gtk_tree_list_row_is_expandable(row) && !(state & PRIMARY_MASK)))
         return;
 
     if (is_new_press(sidebar, row, presses))
-        activate_row(sidebar, row, (state & GDK_CONTROL_MASK) != 0);
+        activate_row(sidebar, row, (state & PRIMARY_MASK) != 0);
 }
 
 // Enter, or a double click. On a folder, a double click's second press opens
@@ -410,7 +411,7 @@ static void append_show_in_files(GMenu *menu, const char *label)
 {
     GMenuItem *item = g_menu_item_new(label, "sidebar.show-in-files");
 
-    g_menu_item_set_attribute(item, "accel", "s", "<Ctrl><Alt>r");
+    g_menu_item_set_attribute(item, "accel", "s", "<Primary><Alt>r");
     g_menu_append_item(menu, item);
     g_object_unref(item);
 }
@@ -784,7 +785,7 @@ static GtkWidget *header(Sidebar *sidebar)
     g_menu_append(finding, "Find in F_iles\xe2\x80\xa6", "win.find-in-files");
 
     // Ctrl+H is the panel's own key, not the application's, so it's given
-    g_menu_item_set_attribute(item, "accel", "s", "<Ctrl>h");
+    g_menu_item_set_attribute(item, "accel", "s", "<Primary>h");
     g_menu_append(panel, "Op_en Folder\xe2\x80\xa6", "win.open-folder");
     g_menu_append_item(panel, item);
     g_menu_append(panel, "Clo_se Folder", "sidebar.close");
@@ -820,7 +821,7 @@ Sidebar *sidebar_new(const SidebarClient *client)
     GtkWidget          *panel   = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
     GtkWidget          *scroll  = gtk_scrolled_window_new();
     GtkEventController *keys    = gtk_shortcut_controller_new();
-    GtkShortcutTrigger *trigger = gtk_shortcut_trigger_parse_string("<Control>h");
+    GtkShortcutTrigger *trigger = gtk_shortcut_trigger_parse_string(PRIMARY_TRIGGER("h"));
 
     sidebar->client = *client;
     sidebar->filter = GTK_FILTER(gtk_custom_filter_new(is_shown, sidebar, 0));

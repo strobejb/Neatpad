@@ -8,6 +8,8 @@
 //				given (window.c), its keys and actions, and starting again where
 //				it left off
 //
+#include <string.h>
+
 #include "editor.h"
 
 #ifdef GDK_WINDOWING_MACOS
@@ -109,6 +111,34 @@ static const GActionEntry app_actions[] = {
     {"quit", action_quit, 0, 0, 0, {0}},
 };
 
+//
+//	An action's keys. <Primary> is Command on macOS, where Control works too
+//	(PRIMARY_MASK); elsewhere it's Control.
+//
+static void set_accels(GtkApplication *app, const char *action, const char *const *keys)
+{
+    GPtrArray *all = g_ptr_array_new_with_free_func(g_free);
+
+    for (int i = 0; keys[i]; i++)
+    {
+        g_ptr_array_add(all, g_strdup(keys[i]));
+
+#ifdef __APPLE__
+        if (strstr(keys[i], "<Primary>"))
+        {
+            GString *control = g_string_new(keys[i]);
+
+            g_string_replace(control, "<Primary>", "<Control>", 0);
+            g_ptr_array_add(all, g_string_free(control, FALSE));
+        }
+#endif
+    }
+
+    g_ptr_array_add(all, 0);
+    gtk_application_set_accels_for_action(app, action, (const char *const *)all->pdata);
+    g_ptr_array_unref(all);
+}
+
 static void on_startup(GApplication *app, gpointer data)
 {
     static const struct
@@ -116,42 +146,42 @@ static void on_startup(GApplication *app, gpointer data)
         const char *action;
         const char *keys[4];
     } accels[] = {
-        {"win.new", {"<Ctrl>n", 0}},
-        {"win.new-window", {"<Ctrl><Shift>n", 0}},
-        {"win.open", {"<Ctrl>o", 0}},
-        {"win.open-folder", {"<Ctrl><Shift>o", 0}},
+        {"win.new", {"<Primary>n", 0}},
+        {"win.new-window", {"<Primary><Shift>n", 0}},
+        {"win.open", {"<Primary>o", 0}},
+        {"win.open-folder", {"<Primary><Shift>o", 0}},
         {"win.show-folder", {"F9", 0}},
-        {"win.show-in-files", {"<Ctrl><Alt>r", 0}},
-        {"win.go-to-file", {"<Ctrl>p", 0}},
-        {"win.find-in-files", {"<Ctrl><Shift>f", 0}},
-        {"win.open-previous", {"<Ctrl><Shift>r", 0}},
-        {"win.save", {"<Ctrl>s", 0}},
-        {"win.save-as", {"<Ctrl><Shift>s", 0}},
-        {"win.find", {"<Ctrl>f", 0}},
-        {"win.replace", {"<Ctrl>h", 0}},
+        {"win.show-in-files", {"<Primary><Alt>r", 0}},
+        {"win.go-to-file", {"<Primary>p", 0}},
+        {"win.find-in-files", {"<Primary><Shift>f", 0}},
+        {"win.open-previous", {"<Primary><Shift>r", 0}},
+        {"win.save", {"<Primary>s", 0}},
+        {"win.save-as", {"<Primary><Shift>s", 0}},
+        {"win.find", {"<Primary>f", 0}},
+        {"win.replace", {"<Primary>h", 0}},
         {"win.find-next", {"F3", 0}},
-        {"win.find-previous", {"<Ctrl><Shift>g", "<Shift>F3", 0}},
-        {"win.go-to-line", {"<Ctrl>g", "<Ctrl>i", 0}},
-        {"win.matching-bracket", {"<Ctrl>b", 0}},
-        {"win.format('toggle-comment')", {"<Ctrl>slash", 0}},
-        {"win.format('indent')", {"<Ctrl>bracketright", 0}},
-        {"win.format('outdent')", {"<Ctrl>bracketleft", 0}},
-        {"win.format('tidy-whitespace')", {"<Ctrl><Alt>w", 0}},
-        {"win.format('align')", {"<Ctrl><Alt>a", 0}},
-        {"win.format('align-left')", {"<Ctrl><Alt>bracketleft", 0}},
-        {"win.format('align-right')", {"<Ctrl><Alt>bracketright", 0}},
+        {"win.find-previous", {"<Primary><Shift>g", "<Shift>F3", 0}},
+        {"win.go-to-line", {"<Primary>g", "<Primary>i", 0}},
+        {"win.matching-bracket", {"<Primary>b", 0}},
+        {"win.format('toggle-comment')", {"<Primary>slash", 0}},
+        {"win.format('indent')", {"<Primary>bracketright", 0}},
+        {"win.format('outdent')", {"<Primary>bracketleft", 0}},
+        {"win.format('tidy-whitespace')", {"<Primary><Alt>w", 0}},
+        {"win.format('align')", {"<Primary><Alt>a", 0}},
+        {"win.format('align-left')", {"<Primary><Alt>bracketleft", 0}},
+        {"win.format('align-right')", {"<Primary><Alt>bracketright", 0}},
         {"win.format('move-up')", {"<Alt>Up", 0}},
         {"win.format('move-down')", {"<Alt>Down", 0}},
-        {"win.format('duplicate')", {"<Ctrl><Shift>d", 0}},
+        {"win.format('duplicate')", {"<Primary><Shift>d", 0}},
         {"win.match-case", {"<Alt>c", 0}},
         {"win.whole-word", {"<Alt>w", 0}},
         {"win.regex", {"<Alt>r", 0}},
-        {"win.close", {"<Ctrl>w", 0}},
-        {"app.preferences", {"<Ctrl>comma", 0}},
-        {"win.zoom-in", {"<Ctrl>plus", "<Ctrl>equal", "<Ctrl>KP_Add", 0}},
-        {"win.zoom-out", {"<Ctrl>minus", "<Ctrl>KP_Subtract", 0}},
-        {"win.zoom-reset", {"<Ctrl>0", "<Ctrl>KP_0", 0}},
-        {"app.quit", {"<Ctrl>q", 0}},
+        {"win.close", {"<Primary>w", 0}},
+        {"app.preferences", {"<Primary>comma", 0}},
+        {"win.zoom-in", {"<Primary>plus", "<Primary>equal", "<Primary>KP_Add", 0}},
+        {"win.zoom-out", {"<Primary>minus", "<Primary>KP_Subtract", 0}},
+        {"win.zoom-reset", {"<Primary>0", "<Primary>KP_0", 0}},
+        {"app.quit", {"<Primary>q", 0}},
     };
 
     GtkCssProvider *css = gtk_css_provider_new();
@@ -190,7 +220,7 @@ static void on_startup(GApplication *app, gpointer data)
 #endif
 
     for (size_t i = 0; i < G_N_ELEMENTS(accels); i++)
-        gtk_application_set_accels_for_action(GTK_APPLICATION(app), accels[i].action, accels[i].keys);
+        set_accels(GTK_APPLICATION(app), accels[i].action, accels[i].keys);
 }
 
 //

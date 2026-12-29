@@ -15,6 +15,7 @@
 #include "NeatpadTextView.h"
 #include "palette.h"
 #include "preferences.h"
+#include "primary.h"
 #include "recovery.h"
 #include "sidebar.h"
 

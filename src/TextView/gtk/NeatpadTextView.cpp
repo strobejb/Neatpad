@@ -15,6 +15,14 @@
 
 #include <string.h>
 
+// The modifier the widget's shortcuts take: Command on macOS, as GTK's
+// <Primary> is there, and Control too; Control elsewhere
+#ifdef __APPLE__
+static const GdkModifierType PRIMARY_MASK = (GdkModifierType)(GDK_META_MASK | GDK_CONTROL_MASK);
+#else
+static const GdkModifierType PRIMARY_MASK = GDK_CONTROL_MASK;
+#endif
+
 struct _NeatpadTextView
 {
     GtkWidget parent_instance;
@@ -181,7 +189,7 @@ static gboolean on_key_pressed(GtkEventControllerKey *controller, guint keyval, 
     }
 
     // not with Alt too, which leaves Ctrl+Alt+A and the like to the app
-    if ((state & GDK_CONTROL_MASK) && !(state & GDK_ALT_MASK))
+    if ((state & PRIMARY_MASK) && !(state & GDK_ALT_MASK))
     {
         switch (gdk_keyval_to_lower(keyval))
         {
@@ -463,12 +471,12 @@ static GtkWidget *context_menu(GtkWidget *widget)
 
     // the menu shows each item's "accel"; Redo shows GNOME's, though Ctrl+Y works too
     item = g_menu_item_new("_Undo", "text.undo");
-    g_menu_item_set_attribute(item, "accel", "s", "<Control>z");
+    g_menu_item_set_attribute(item, "accel", "s", "<Primary>z");
     g_menu_append_item(undo, item);
     g_object_unref(item);
 
     item = g_menu_item_new("_Redo", "text.redo");
-    g_menu_item_set_attribute(item, "accel", "s", "<Shift><Control>z");
+    g_menu_item_set_attribute(item, "accel", "s", "<Shift><Primary>z");
     g_menu_append_item(undo, item);
     g_object_unref(item);
 
@@ -483,11 +491,11 @@ static GtkWidget *context_menu(GtkWidget *widget)
     for (GMenu *&section : part)
         section = g_menu_new();
 
-    append_with_accel(part[0], "Toggle _Comment", "text.toggle-comment", "<Control>slash");
-    append_with_accel(part[1], "_Indent", "text.indent", "<Control>bracketright");
-    append_with_accel(part[1], "_Outdent", "text.outdent", "<Control>bracketleft");
-    append_with_accel(part[2], "_Tidy Whitespace", "text.tidy-whitespace", "<Control><Alt>w");
-    append_with_accel(part[2], "_Align", "text.align", "<Control><Alt>a");
+    append_with_accel(part[0], "Toggle _Comment", "text.toggle-comment", "<Primary>slash");
+    append_with_accel(part[1], "_Indent", "text.indent", "<Primary>bracketright");
+    append_with_accel(part[1], "_Outdent", "text.outdent", "<Primary>bracketleft");
+    append_with_accel(part[2], "_Tidy Whitespace", "text.tidy-whitespace", "<Primary><Alt>w");
+    append_with_accel(part[2], "_Align", "text.align", "<Primary><Alt>a");
 
     for (GMenu *section : part)
     {

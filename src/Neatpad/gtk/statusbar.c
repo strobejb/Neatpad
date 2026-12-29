@@ -252,7 +252,7 @@ gboolean on_zoom_scroll(GtkEventControllerScroll *controller, double dx, double 
 
     (void)dx;
 
-    if (!(gtk_event_controller_get_current_event_state(GTK_EVENT_CONTROLLER(controller)) & GDK_CONTROL_MASK))
+    if (!(gtk_event_controller_get_current_event_state(GTK_EVENT_CONTROLLER(controller)) & PRIMARY_MASK))
         return FALSE;
 
     editor->zoom_rest -= dy;
