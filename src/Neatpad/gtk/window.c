@@ -609,6 +609,58 @@ static gboolean on_drop(GtkDropTarget *target, const GValue *value, double x, do
     return TRUE;
 }
 
+#ifdef __APPLE__
+//
+//	A key with Option on macOS: Option makes another character of it (Option+A
+//	is å), so the app's shortcuts with Alt don't match. Look them up by the key
+//	as it is without Option, and run the one there is.
+//
+static gboolean on_option_key(GtkEventControllerKey *controller, guint keyval, guint keycode, GdkModifierType state,
+                              gpointer data)
+{
+    GtkWidget       *window = gtk_event_controller_get_widget(GTK_EVENT_CONTROLLER(controller));
+    GdkModifierType  mods   = state & (GDK_SHIFT_MASK | GDK_CONTROL_MASK | GDK_ALT_MASK | GDK_META_MASK);
+    GdkModifierType  consumed;
+    guint            plain;
+    char            *accel;
+    char           **actions;
+    gboolean         done = FALSE;
+
+    (void)data;
+
+    if (!(state & GDK_ALT_MASK))
+        return FALSE;
+
+    if (!gdk_display_translate_key(gtk_widget_get_display(window), keycode, state & ~GDK_ALT_MASK, 0, &plain, 0, 0,
+                                   &consumed))
+        return FALSE;
+
+    // Option changed nothing (the arrows): the shortcuts match as they are
+    if (plain == keyval)
+        return FALSE;
+
+    accel   = gtk_accelerator_name(plain, mods & ~(consumed & GDK_SHIFT_MASK));
+    actions = gtk_application_get_actions_for_accel(gtk_window_get_application(GTK_WINDOW(window)), accel);
+
+    if (actions[0])
+    {
+        char     *name;
+        GVariant *target;
+
+        if (g_action_parse_detailed_name(actions[0], &name, &target, 0))
+        {
+            done = gtk_widget_activate_action_variant(window, name, target);
+            g_free(name);
+            g_clear_pointer(&target, g_variant_unref);
+        }
+    }
+
+    g_strfreev(actions);
+    g_free(accel);
+    return done;
+}
+#endif
+
 GtkWindow *editor_window_new(GtkApplication *app, GFile *file)
 {
     SidebarClient       folder     = {on_sidebar_open, on_sidebar_close, 0};
@@ -653,6 +705,17 @@ GtkWindow *editor_window_new(GtkApplication *app, GFile *file)
     drop = gtk_drop_target_new(GDK_TYPE_FILE_LIST, GDK_ACTION_COPY);
     g_signal_connect(drop, "drop", G_CALLBACK(on_drop), editor);
     gtk_widget_add_controller(window, GTK_EVENT_CONTROLLER(drop));
+
+#ifdef __APPLE__
+    // shortcuts with Option, before the text takes the character it makes
+    {
+        GtkEventController *option = gtk_event_controller_key_new();
+
+        gtk_event_controller_set_propagation_phase(option, GTK_PHASE_CAPTURE);
+        g_signal_connect(option, "key-pressed", G_CALLBACK(on_option_key), editor);
+        gtk_widget_add_controller(window, option);
+    }
+#endif
 
     // the banner (banner.c) is below the header bar; the find and go-to-line
     // bars are below the text, above the status bar

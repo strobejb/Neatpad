@@ -178,6 +178,7 @@ static void on_startup(GApplication *app, gpointer data)
         {"win.regex", {"<Alt>r", 0}},
         {"win.close", {"<Primary>w", 0}},
         {"app.preferences", {"<Primary>comma", 0}},
+        {"app.shortcuts", {"<Primary>question", 0}},
         {"win.zoom-in", {"<Primary>plus", "<Primary>equal", "<Primary>KP_Add", 0}},
         {"win.zoom-out", {"<Primary>minus", "<Primary>KP_Subtract", 0}},
         {"win.zoom-reset", {"<Primary>0", "<Primary>KP_0", 0}},
