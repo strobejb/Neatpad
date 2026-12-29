@@ -215,6 +215,39 @@ int TextView::SyntaxState(const TextCoord *line)
 }
 
 //
+//	The kind of each unit of the lines from a line on, as they're coloured,
+//	for length units, line breaks included: false without a language, or for
+//	a line too long to colour whole
+//
+bool TextView::SyntaxKinds(const TextCoord *line, size_t length, std::vector<SyntaxKind> *kinds)
+{
+    std::vector<tchar_t> text(LINE_LAYOUT_LIMIT);
+    int                  state;
+
+    if (!m_pSyntax)
+        return false;
+
+    state = SyntaxState(line);
+    kinds->clear();
+
+    LineIterator lines = m_pTextDoc->line_at(line->line_begin);
+
+    while (kinds->size() < length)
+    {
+        uint32_t units = lines.text(text.data(), (uint32_t)text.size());
+        size_t   at    = kinds->size();
+
+        kinds->resize(at + units);
+        state = m_pSyntax->Line(state, text.data(), (int)units, kinds->data() + at);
+
+        if (!lines.next())
+            break;
+    }
+
+    return kinds->size() == length;
+}
+
+//
 //	The palette's key for what's painted at x, y, as the line's colours are
 //	worked out to paint it: the selection over a match, over changed text,
 //	over syntax colouring, over the text and its line's background

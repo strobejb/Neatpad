@@ -8,6 +8,7 @@
 language TypeScript
 files    *.ts *.tsx *.mts *.cts
 comment  "//"
+align    "="
 
 # words a type's name follows: interface Foo, implements Bar, new Baz()
 list declares  class interface enum type namespace extends implements new instanceof

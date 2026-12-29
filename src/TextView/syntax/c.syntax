@@ -5,6 +5,7 @@
 language C
 files    *.c *.h *.cpp *.hpp *.cc *.cxx *.hxx
 comment  "//"
+align    "="
 
 list keywords  if else for while do switch case default break continue goto return
 list keywords  typedef sizeof static extern const volatile inline register restrict

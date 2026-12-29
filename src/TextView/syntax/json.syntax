@@ -6,6 +6,7 @@
 #
 language JSON
 files    *.json *.jsonc *.json5 *.geojson *.code-workspace .babelrc .eslintrc
+align    ": "
 
 list constants true false null
 

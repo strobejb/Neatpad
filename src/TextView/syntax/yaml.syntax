@@ -6,6 +6,7 @@
 language YAML
 files    *.yaml *.yml
 comment  "#"
+align    ": "
 
 list constants true false yes no on off null True False Yes No On Off Null TRUE FALSE NULL
 

@@ -69,6 +69,7 @@ class Parser
     bool Language(const Words &words);
     bool Files(const Words &words);
     bool Comment(const Words &words);
+    bool Align(const Words &words);
     bool List(const Words &words);
     bool Context(const Words &words);
     bool Rule(const Words &words);
@@ -185,6 +186,9 @@ bool Parser::Statement(const Words &words)
     if (!first.quoted && first.text == "comment")
         return Comment(words);
 
+    if (!first.quoted && first.text == "align")
+        return Align(words);
+
     if (!first.quoted && first.text == "list")
         return List(words);
 
@@ -219,6 +223,32 @@ bool Parser::Files(const Words &words)
 
     for (size_t i = 1; i < words.size(); i++)
         m_def->files.push_back(words[i].text);
+
+    return true;
+}
+
+//
+//	align SEPARATOR...: what Align lines up in place of '=', the first of them
+//	in a line (ASCII)
+//
+bool Parser::Align(const Words &words)
+{
+    if (!m_def->align.empty())
+        return Fail(m_line, "'align' is already given");
+
+    if (words.size() < 2)
+        return Fail(m_line, "'align' takes what lines up, as \":=\"");
+
+    for (size_t i = 1; i < words.size(); i++)
+    {
+        for (unsigned char c : words[i].text)
+        {
+            if (c >= 0x80 || c < ' ')
+                return Fail(m_line, "'align' takes ASCII");
+        }
+
+        m_def->align.push_back(words[i].text);
+    }
 
     return true;
 }

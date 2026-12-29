@@ -5,6 +5,7 @@
 language CSS
 files    *.css
 comment  "/*" "*/"
+align    ": "
 
 list constants inherit initial unset revert none auto transparent currentColor
 

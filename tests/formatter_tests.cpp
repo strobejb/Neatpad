@@ -153,13 +153,74 @@ void formatter_moves_and_duplicates_lines()
     CHECK(result == TSTR("x\nx"));
 }
 
-// The lines lined up, or "-" where there was nothing to do
-tstring aligned(const char *marker, const char32_t *lines)
+// The kind of each unit of text, as a language with this line comment, block
+// comments as /* */ and strings as "..." colours it: what Align is given
+std::vector<SyntaxKind> kinds_of(const tstring &text, const char *marker)
 {
-    TextFormatter       formatter(line_comment(marker));
+    std::vector<SyntaxKind> kinds(text.size(), SyntaxKind::Plain);
+    tstring                 line(marker, marker + strlen(marker));
+    enum
+    {
+        CODE,
+        STRING,
+        LINE,
+        BLOCK
+    } state = CODE;
+
+    for (size_t i = 0; i < text.size(); i++)
+    {
+        if (text[i] == '\n')
+        {
+            if (state != BLOCK)
+                state = CODE;
+
+            continue;
+        }
+
+        if (state == CODE && !line.empty() && text.compare(i, line.size(), line) == 0)
+        {
+            state = LINE;
+        }
+        else if (state == CODE && text.compare(i, 2, TSTR("/*")) == 0)
+        {
+            state = BLOCK;
+        }
+        else if (state == BLOCK && text.compare(i, 2, TSTR("*/")) == 0)
+        {
+            kinds[i]     = SyntaxKind::Comment;
+            kinds[i + 1] = SyntaxKind::Comment;
+            state        = CODE;
+            i++;
+            continue;
+        }
+        else if (text[i] == '"' && (state == CODE || state == STRING))
+        {
+            kinds[i] = SyntaxKind::String;
+            state    = state == CODE ? STRING : CODE;
+            continue;
+        }
+
+        if (state == LINE || state == BLOCK)
+            kinds[i] = SyntaxKind::Comment;
+        else if (state == STRING)
+            kinds[i] = SyntaxKind::String;
+    }
+
+    return kinds;
+}
+
+// The lines lined up by the separators, or "-" where there was nothing to do
+tstring aligned(const char *marker, const char32_t *lines, std::vector<std::string> separators = {"="})
+{
+    TextFormatOptions   options = line_comment(marker);
+    tstring             text    = tstr(lines);
     TextFormatter::Text result;
 
-    if (!formatter.Align(tstr(lines), &result))
+    options.align = separators;
+
+    TextFormatter formatter(options);
+
+    if (!formatter.Align(text, kinds_of(text, marker), &result))
         return TSTR("-");
 
     return result;
@@ -197,6 +258,26 @@ void formatter_aligns_names_equals_and_comments()
     CHECK(aligned("//", U"bool same = a == b;\nint n = 1;\n") == TSTR("bool same = a == b;\nint  n    = 1;\n"));
     CHECK(aligned("//", U"char *s = \"=//\"; // x\nint n = 1; // y\n") ==
           TSTR("char *s = \"=//\"; // x\nint   n = 1;     // y\n"));
+
+    // any comment the language has, not only the one Toggle Comment puts in
+    CHECK(aligned("//", U"int a = 1; /* x */\nlong bbbb = 2; // y\n") ==
+          TSTR("int  a    = 1; /* x */\nlong bbbb = 2; // y\n"));
+}
+
+void formatter_aligns_by_the_languages_separators()
+{
+    // the first of them in a line, its start lined up
+    CHECK(aligned("#", U"CC := gcc\nCFLAGS += -O2\nX ?= 1\n", {":=", "?=", "+=", "="}) ==
+          TSTR("CC     := gcc\nCFLAGS += -O2\nX      ?= 1\n"));
+
+    // not doubled, as : is in ::
+    CHECK(aligned("#", U"x::y: 1\nzz: 2\n", {":"}) == TSTR("x::y : 1\nzz   : 2\n"));
+
+    // one with a space after it keeps to the word before it, and what follows
+    // it lines up: not where there's no space after it, nor in strings
+    CHECK(aligned("", U"color: red;\nbackground-color: blue;\na:hover {\n", {": "}) ==
+          TSTR("color:            red;\nbackground-color: blue;\na:hover {\n"));
+    CHECK(aligned("", U"\"a b\": 1,\n\"cc\": 2,\n", {": "}) == TSTR("\"a b\": 1,\n\"cc\":  2,\n"));
 }
 
 void formatter_aligns_only_what_lines_have()
@@ -218,10 +299,15 @@ void formatter_aligns_only_what_lines_have()
 // A column moved a tab stop and the lines lined up
 tstring shifted(const char32_t *lines, int column, int shift)
 {
-    TextFormatter       formatter(line_comment("//"));
+    TextFormatOptions   options = line_comment("//");
+    tstring             text    = tstr(lines);
     TextFormatter::Text result;
 
-    formatter.Align(tstr(lines), &result, column, shift);
+    options.align = {"="};
+
+    TextFormatter formatter(options);
+
+    formatter.Align(text, kinds_of(text, "//"), &result, column, shift);
     return result;
 }
 
@@ -231,18 +317,40 @@ void formatter_moves_an_aligned_column()
     CHECK(shifted(U"int a = 1;\nlong bbbb = 2;\n", TextFormatter::ALIGN_NAME, 1) ==
           TSTR("int     a    = 1;\nlong    bbbb = 2;\n"));
 
+    // a function's parameters: with their names, set apart a tab stop past the
+    // longest, kept apart, and back to their names from as close as fits
+    const char32_t *functions = U"int32_t Tail(int a);\nbool Update();\n";
+
+    CHECK(aligned("//", functions) == TSTR("int32_t Tail(int a);\nbool    Update();\n"));
+    CHECK(shifted(functions, TextFormatter::ALIGN_PARAMS, 1) ==
+          TSTR("int32_t Tail    (int a);\nbool    Update  ();\n"));
+    CHECK(aligned("//", U"int32_t Tail    (int a);\nbool Update();\n") ==
+          TSTR("int32_t Tail    (int a);\nbool    Update  ();\n"));
+    CHECK(shifted(U"int32_t Tail    (int a);\nbool    Update  ();\n", TextFormatter::ALIGN_PARAMS, -1) ==
+          TSTR("int32_t Tail  (int a);\nbool    Update();\n"));
+    CHECK(shifted(U"int32_t Tail  (int a);\nbool    Update();\n", TextFormatter::ALIGN_PARAMS, -1) ==
+          TSTR("int32_t Tail(int a);\nbool    Update();\n"));
+
     // back a tab stop, taking it back, but no closer than fits
     CHECK(shifted(U"int         a = 1;\nlong bbbb = 2;\n", TextFormatter::ALIGN_NAME, -1) ==
           TSTR("int     a    = 1;\nlong    bbbb = 2;\n"));
     CHECK(shifted(U"int  a = 1;\nlong b = 2;\n", TextFormatter::ALIGN_NAME, -1) == TSTR("int  a = 1;\nlong b = 2;\n"));
 
     // where each line's columns are
-    TextFormatter formatter(line_comment("//"));
-    auto          stops = formatter.Stops(tstr(U"int  a    = 1; // x\nfoo();\n"));
+    TextFormatOptions options = line_comment("//");
+    tstring           text    = tstr(U"int  a    = 1; // x\nfoo();\n");
+
+    options.align = {"="};
+
+    TextFormatter formatter(options);
+    auto          stops = formatter.Stops(text, kinds_of(text, "//"));
 
     CHECK(stops.size() == 2);
-    CHECK(stops[0][0] == 5 && stops[0][1] == 10 && stops[0][2] == 15);
-    CHECK(stops[1][0] == TextFormatter::Text::npos && stops[1][2] == TextFormatter::Text::npos);
+    CHECK(stops[0][TextFormatter::ALIGN_NAME] == 5 && stops[0][TextFormatter::ALIGN_EQUALS] == 10);
+    CHECK(stops[0][TextFormatter::ALIGN_COMMENT] == 15);
+    CHECK(stops[0][TextFormatter::ALIGN_PARAMS] == TextFormatter::Text::npos);
+    CHECK(stops[1][TextFormatter::ALIGN_NAME] == TextFormatter::Text::npos);
+    CHECK(stops[1][TextFormatter::ALIGN_COMMENT] == TextFormatter::Text::npos);
 }
 
 const test_case tests[] =
@@ -257,6 +365,7 @@ const test_case tests[] =
     { "formatter_moves_and_duplicates_lines", formatter_moves_and_duplicates_lines },
     { "formatter_aligns_names_equals_and_comments", formatter_aligns_names_equals_and_comments },
     { "formatter_aligns_only_what_lines_have", formatter_aligns_only_what_lines_have },
+    { "formatter_aligns_by_the_languages_separators", formatter_aligns_by_the_languages_separators },
     { "formatter_moves_an_aligned_column", formatter_moves_an_aligned_column },
 };
 }

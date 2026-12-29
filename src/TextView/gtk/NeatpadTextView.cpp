@@ -39,8 +39,7 @@ struct _NeatpadTextView
     GtkScrollablePolicy hpolicy;
 
     bool   buttonDown;
-    double wheel;  // smooth scrolling, until it adds up to a notch
-    bool   syntax; // a language is set, which says how to comment
+    double wheel; // smooth scrolling, until it adds up to a notch
 };
 
 G_DEFINE_FINAL_TYPE_WITH_CODE(NeatpadTextView, neatpad_text_view, GTK_TYPE_WIDGET,
@@ -366,7 +365,8 @@ static void show_menu(NeatpadTextView *self, const GdkRectangle *at)
     gtk_widget_action_set_enabled(widget, "text.copy", selection);
     gtk_widget_action_set_enabled(widget, "text.paste", gdk_content_formats_contain_gtype(formats, G_TYPE_STRING));
     gtk_widget_action_set_enabled(widget, "text.delete", selection);
-    gtk_widget_action_set_enabled(widget, "text.toggle-comment", self->syntax);
+    gtk_widget_action_set_enabled(widget, "text.toggle-comment", view->CanFormat(TVF_TOGGLECOMMENT));
+    gtk_widget_action_set_enabled(widget, "text.align", view->CanFormat(TVF_ALIGN));
 
     gtk_popover_set_pointing_to(GTK_POPOVER(self->menu), at);
     gtk_popover_popup(GTK_POPOVER(self->menu));
@@ -1249,24 +1249,16 @@ void neatpad_text_view_get_colour(NeatpadTextView *view, guint index, GdkRGBA *c
 int neatpad_text_view_choose_syntax(NeatpadTextView *view, const char *const *definitions, int count,
                                     const char *filename)
 {
-    int chosen;
-
     g_return_val_if_fail(NEATPAD_IS_TEXT_VIEW(view), -1);
 
-    chosen       = view_of(view)->ChooseSyntax(definitions, count, filename);
-    view->syntax = chosen >= 0;
-    return chosen;
+    return view_of(view)->ChooseSyntax(definitions, count, filename);
 }
 
 gboolean neatpad_text_view_set_syntax(NeatpadTextView *view, const char *definition)
 {
-    bool set;
-
     g_return_val_if_fail(NEATPAD_IS_TEXT_VIEW(view), FALSE);
 
-    set          = view_of(view)->SetSyntax(definition);
-    view->syntax = set && definition != 0;
-    return set;
+    return view_of(view)->SetSyntax(definition);
 }
 
 char *neatpad_text_view_check_syntax(const char *definition)

@@ -6,6 +6,7 @@
 language JavaScript
 files    *.js *.mjs *.cjs *.jsx
 comment  "//"
+align    "="
 
 # words a class's name follows: class Foo, extends Bar, new Baz()
 list declares  class extends new instanceof

@@ -861,57 +861,66 @@ void engine_comments_in_line_with_comments_nearby()
 }
 
 //
-//	Align: the lines round the caret up to a blank line, or the selected ones,
-//	the caret going on to each column in turn, and the column it's on moved a
-//	tab stop either way
+//	Align: the selected lines, in a language with separators, the caret going
+//	on to each column of the last line in turn, and the column it's on moved
+//	a tab stop either way
 //
 void engine_aligns_lines()
 {
-    EngineView         v(U"int a = 1; // x\nlong bbbb = 2;\n\nint c;\n");
+    EngineView         v(U"int a = 1;\nlong bbbb = 2; // x\n\nint c;\n");
     TextViewCursorInfo info;
     const char        *c = "# neatpad-syntax-v1\n"
                            "language C\n"
                            "files *.c\n"
                            "comment \"//\"\n"
-                           "context main\n";
+                           "align \"=\"\n"
+                           "context main\n"
+                           "    \"//\" comment enter line-comment\n"
+                           "context line-comment comment end-of-line\n";
+    const char        *plain = "# neatpad-syntax-v1\n"
+                               "language Plain\n"
+                               "files *.txt\n"
+                               "context main\n";
 
+    // the first two lines selected; nothing without a language that aligns
+    v.key(TVK_DOWN, TextViewHost::TVMOD_SHIFT);
+    v.key(TVK_DOWN, TextViewHost::TVMOD_SHIFT);
+    CHECK(!v.view->CanFormat(TVF_ALIGN) && !v.view->Format(TVF_ALIGN));
+    CHECK(v.view->ChooseSyntax(&plain, 1, "x.txt") == 0);
+    CHECK(!v.view->Format(TVF_ALIGN));
+
+    // lined up, the caret on to the last line's name
     CHECK(v.view->ChooseSyntax(&c, 1, "x.c") == 0);
-
-    // the first two lines, the caret on to the name
+    CHECK(v.view->CanFormat(TVF_ALIGN));
     CHECK(v.view->Format(TVF_ALIGN));
-    CHECK(v.text() == TSTR("int  a    = 1; // x\nlong bbbb = 2;\n\nint c;\n"));
+    CHECK(v.text() == TSTR("int  a    = 1;\nlong bbbb = 2; // x\n\nint c;\n"));
     v.view->FillCursorInfo(&info);
-    CHECK(info.nLineNo == 0 && info.nColumnNo == 5);
+    CHECK(info.nLineNo == 1 && info.nColumnNo == 5);
+    CHECK(v.view->SelectionSize() > 0);
 
     // on to the '=', which goes a tab stop further, the comment with it, and back
     CHECK(v.view->Format(TVF_ALIGN));
     v.view->FillCursorInfo(&info);
     CHECK(info.nColumnNo == 10);
     CHECK(v.view->Format(TVF_ALIGNRIGHT));
-    CHECK(v.text() == TSTR("int  a      = 1; // x\nlong bbbb   = 2;\n\nint c;\n"));
+    CHECK(v.text() == TSTR("int  a      = 1;\nlong bbbb   = 2; // x\n\nint c;\n"));
     v.view->FillCursorInfo(&info);
     CHECK(info.nColumnNo == 12);
     CHECK(v.view->Format(TVF_ALIGNLEFT));
-    CHECK(v.text() == TSTR("int  a    = 1; // x\nlong bbbb = 2;\n\nint c;\n"));
+    CHECK(v.text() == TSTR("int  a    = 1;\nlong bbbb = 2; // x\n\nint c;\n"));
 
-    // on to the comment, then round to the name
+    // on to the comment, then round to the name, the lines still selected
     CHECK(v.view->Format(TVF_ALIGN));
     v.view->FillCursorInfo(&info);
     CHECK(info.nColumnNo == 15);
     CHECK(v.view->Format(TVF_ALIGN));
     v.view->FillCursorInfo(&info);
-    CHECK(info.nColumnNo == 5);
-
-    // selected lines stay selected, the caret on the last of them
-    EngineView w(U"int a = 1;\nlong bbbb = 2;\nint c = 3;\n");
-
-    w.key(TVK_DOWN, TextViewHost::TVMOD_SHIFT);
-    w.key(TVK_DOWN, TextViewHost::TVMOD_SHIFT);
-    CHECK(w.view->Format(TVF_ALIGN));
-    CHECK(w.text() == TSTR("int  a    = 1;\nlong bbbb = 2;\nint c = 3;\n"));
-    w.view->FillCursorInfo(&info);
     CHECK(info.nLineNo == 1 && info.nColumnNo == 5);
-    CHECK(w.view->SelectionSize() > 0);
+    CHECK(v.view->CanFormat(TVF_ALIGN));
+
+    // nothing without a selection
+    v.key(TVK_HOME);
+    CHECK(!v.view->CanFormat(TVF_ALIGN) && !v.view->Format(TVF_ALIGN));
 }
 
 //

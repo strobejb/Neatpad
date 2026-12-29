@@ -6,6 +6,7 @@
 language Go
 files    *.go go.mod go.work
 comment  "//"
+align    ":=" "="
 
 # a type's name follows: type Server struct
 list declares  type

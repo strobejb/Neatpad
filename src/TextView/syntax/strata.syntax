@@ -7,6 +7,7 @@
 language Strata
 files    *.strata *.struct
 comment  "//"
+align    "="
 
 # words a type's name follows: struct _BMP_HEADER, enum BMP_COMPRESSION
 list declares  struct union enum

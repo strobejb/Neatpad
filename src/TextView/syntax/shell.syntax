@@ -8,6 +8,7 @@ language Shell
 files    *.sh *.bash *.zsh *.ksh *.bats *.ebuild PKGBUILD
 files    .bashrc .bash_profile .bash_aliases .bash_logout .profile .zshrc .zprofile .zshenv
 comment  "#"
+align    "="
 
 list keywords  if then else elif fi for while until do done case esac in select time
 list keywords  function return exit break continue local export readonly declare typeset

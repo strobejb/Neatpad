@@ -25,12 +25,13 @@
 // What the edits need to know of the language and the settings
 struct TextFormatOptions
 {
-    std::string commentLine;  // a line comment's marker, as "//" (ASCII)
-    std::string commentStart; // or a block comment's, as "/*" and "*/"
-    std::string commentEnd;
-    int         tabWidth     = 4;     // an indent's width, in spaces
-    bool        insertSpaces = false; // an indent is spaces, not a tab
-    std::string lineBreak    = "\n";   // the document's, for Duplicate
+    std::string              commentLine;           // a line comment's marker, as "//" (ASCII)
+    std::string              commentStart;          // or a block comment's, as "/*" and "*/"
+    std::string              commentEnd;
+    std::vector<std::string> align;                 // Align's separators (ASCII), as "=": none, no Align
+    int                      tabWidth     = 4;      // an indent's width, in spaces
+    bool                     insertSpaces = false;  // an indent is spaces, not a tab
+    std::string              lineBreak    = "\n";   // the document's, for Duplicate
 };
 
 class TextFormatter
@@ -71,35 +72,43 @@ class TextFormatter
     bool Duplicate(const Text &lines, Text *result) const;
 
     //
-    //	The lines lined up with each other, by up to three columns in them:
-    //	- the name: the last word before the '=', or before the comment or the
-    //	  line's end, or before a '(' ahead of those, after a word or more, its
-    //	  punctuation such as '*' hanging in front of it;
-    //	- the first '=' outside brackets;
+    //	The lines lined up with each other, by up to four columns in them:
+    //	- the name: the last word before the separator, or before the comment
+    //	  or the line's end, or before a '(' ahead of those, after a word or
+    //	  more, its punctuation such as '*' hanging in front of it;
+    //	- a function's parameters, from that '(': each stays after its name
+    //	  until one is apart from it, or the column is moved further;
+    //	- the separator: the first of the language's (TextFormatOptions::align)
+    //	  outside brackets; one with a space after it, as ": ", keeps to the
+    //	  word before it, and what follows it lines up instead;
     //	- a comment at the end of the line.
-    //	Each goes one space after the widest before it, or further where a line
-    //	has it further already. Lines line up only by what they have. Blank
-    //	lines, lines of only a comment and lines inside brackets a line before
-    //	left open stay as they are, and a '=' or a comment's marker in quotes
-    //	isn't one. A column given moves a tab stop further (shift 1) or back
-    //	(-1), no closer than fits, taking the columns after it along. False if
+    //	kinds has the kind of each unit of the lines, from the syntax colouring,
+    //	which says what's a comment or a string. Each column goes one space
+    //	after the widest before it, or further where a line has it further
+    //	already. Lines line up only by what they have. Blank lines, lines of
+    //	only a comment and lines inside brackets a line before left open stay
+    //	as they are. A column given moves a tab stop further (shift 1) or back
+    //	(-1), no closer than fits (parameters back from there go back to their
+    //	names), taking the columns after it along. False if
     //	there's no line to line up.
     //
     enum
     {
         ALIGN_NAME,
+        ALIGN_PARAMS,
         ALIGN_EQUALS,
         ALIGN_COMMENT,
         ALIGN_COLUMNS
     };
 
-    bool Align(const Text &lines, Text *result, int column = -1, int shift = 0) const;
+    bool Align(const Text &lines, const std::vector<SyntaxKind> &kinds, Text *result, int column = -1,
+               int shift = 0) const;
 
     // Where each line's columns start, as offsets in it, as Align sees them:
     // npos for one a line hasn't, or all of them for a line it leaves as it is
     typedef std::array<size_t, ALIGN_COLUMNS> AlignStops;
 
-    std::vector<AlignStops> Stops(const Text &lines) const;
+    std::vector<AlignStops> Stops(const Text &lines, const std::vector<SyntaxKind> &kinds) const;
 
   private:
     Text m_indent;
@@ -108,6 +117,8 @@ class TextFormatter
     Text m_line;
     Text m_start;
     Text m_end;
+
+    std::vector<Text> m_align;
 };
 
 #endif

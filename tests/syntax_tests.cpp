@@ -189,6 +189,10 @@ void syntax_reads_quotes_comments_and_line_endings()
     // a quoted word is text to match, never a statement
     CHECK(ParseSyntax(definition("language C\ncontext main\n    \"list\"  keyword\n"), &def, 0));
     CHECK(def.contexts[0].rules[0].text == "list");
+
+    // what Align lines up, a space in quotes kept
+    CHECK(ParseSyntax(definition("language CSS\nalign \": \" \":=\"\ncontext main\n"), &def, 0));
+    CHECK(def.align == std::vector<std::string>({ ": ", ":=" }));
 }
 
 void syntax_reports_mistakes_by_line()
@@ -217,6 +221,9 @@ void syntax_reports_mistakes_by_line()
     CHECK(parse_error(definition("language C\ncontext main\n  \"x\"  keyword  leave now\n")) == "4: unexpected 'now'");
     CHECK(parse_error(definition("language C\ncontext main\n  \"#\"  at start  heading\n")) ==
           "4: 'at' takes 'line-start'");
+    CHECK(parse_error(definition("language C\nalign\ncontext main\n")) == "3: 'align' takes what lines up, as \":=\"");
+    CHECK(parse_error(definition("language C\nalign \"=\"\nalign \":\"\ncontext main\n")) ==
+          "4: 'align' is already given");
 
     // names are checked once everything is defined, at the rule's line
     CHECK(parse_error(definition("language C\ncontext main\n  \"x\"  keyword  enter later\ncontext later\n")) == "");

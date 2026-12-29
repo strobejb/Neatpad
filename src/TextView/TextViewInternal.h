@@ -288,6 +288,7 @@ public:
 	bool		JumpToBracket();
 	bool		Format(uint32_t action);
 	bool		TabFormats();
+	bool		CanFormat(uint32_t action);
 	bool		AlignLines(uint32_t action);
 	TextFormatOptions FormatOptions();
 	TextFormatter::Text NearbyLine(TextPos at, bool before);
@@ -402,6 +403,7 @@ private:
 	void		UseSyntax(const SyntaxDefinition *definition);
 	void		SyntaxColour(TextCoord *line, tchar_t *szText, int nTextLen, TextRun *attr);
 	int			SyntaxState(const TextCoord *line);
+	bool		SyntaxKinds(const TextCoord *line, size_t length, std::vector<SyntaxKind> *kinds);
 	int			StripCRLF(tchar_t *szText, TextRun *attrList, int nLength, bool fAllow);
 	int			CRLF_size(tchar_t *szText, int nLength);
 

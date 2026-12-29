@@ -6,6 +6,7 @@
 language TOML
 files    *.toml Cargo.lock
 comment  "#"
+align    "="
 
 list constants true false inf nan
 
