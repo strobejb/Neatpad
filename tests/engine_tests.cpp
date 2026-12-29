@@ -952,19 +952,71 @@ void engine_tidies_whitespace()
 }
 
 //
+//	Tab indents as the file does, whatever the setting, and as the setting
+//	says only where the file has no rule; Backspace takes spaces it put in
+//	back out to a tab stop
+//
+void engine_tab_follows_the_files_indent()
+{
+    EngineView spaces(U"    a\n    b\n");
+
+    spaces.key(TVK_END);
+    spaces.view->OnChar('\t', 0);
+    CHECK(spaces.text() == TSTR("    a   \n    b\n"));
+
+    EngineView tabs(U"\ta\n\tb\n");
+
+    tabs.view->SetStyle(TXS_INSERTSPACES, TXS_INSERTSPACES);
+    tabs.view->OnChar('\t', 0);
+    CHECK(tabs.text() == TSTR("\t\ta\n\tb\n"));
+
+    EngineView neither(U"a\n");
+
+    neither.view->SetStyle(TXS_INSERTSPACES, TXS_INSERTSPACES);
+    neither.view->OnChar('\t', 0);
+    CHECK(neither.text() == TSTR("    a\n"));
+
+    // Backspace in an indent of spaces goes back to the tab stop before (after
+    // a tab, the tab's own), and a character at a time after the indent
+    EngineView back(U"      a  b\n\t  c\n");
+
+    back.key(TVK_RIGHT);
+    back.key(TVK_RIGHT);
+    back.key(TVK_RIGHT);
+    back.key(TVK_RIGHT);
+    back.key(TVK_RIGHT);
+    back.key(TVK_RIGHT);
+    back.key(TVK_BACK);
+    CHECK(back.text() == TSTR("    a  b\n\t  c\n"));
+    back.key(TVK_BACK);
+    CHECK(back.text() == TSTR("a  b\n\t  c\n"));
+    back.key(TVK_END);
+    back.key(TVK_LEFT);
+    back.key(TVK_BACK);
+    CHECK(back.text() == TSTR("a b\n\t  c\n"));
+    back.key(TVK_DOWN);
+    back.key(TVK_HOME);
+    back.key(TVK_RIGHT);
+    back.key(TVK_RIGHT);
+    back.key(TVK_RIGHT);
+    back.key(TVK_BACK);
+    CHECK(back.text() == TSTR("a b\n\tc\n"));
+}
+
+//
 //	Tab over several lines indents them, and Shift+Tab outdents them, or the
 //	caret's line; Tab within a line still types a tab
 //
 void engine_tab_indents_lines()
 {
-    EngineView         v(U"a\n  b\nc\n");
+    EngineView         v(U"a\n b\nc\n"); // too little indent to say how the file indents
     TextViewCursorInfo info;
 
     // the first two lines selected
     v.key(TVK_DOWN, TextViewHost::TVMOD_SHIFT);
     v.key(TVK_DOWN, TextViewHost::TVMOD_SHIFT);
     v.view->OnChar('\t', 0);
-    CHECK(v.text() == TSTR("\ta\n\t  b\nc\n"));
+    CHECK(v.text() == TSTR("\ta\n\t b\nc\n"));
 
     v.host.modifiers = TextViewHost::TVMOD_SHIFT;
     v.view->OnChar('\t', 0);
@@ -1305,6 +1357,7 @@ const test_case tests[] =
     { "engine_comments_in_line_with_comments_nearby", engine_comments_in_line_with_comments_nearby },
     { "engine_aligns_lines", engine_aligns_lines },
     { "engine_tidies_whitespace", engine_tidies_whitespace },
+    { "engine_tab_follows_the_files_indent", engine_tab_follows_the_files_indent },
     { "engine_tab_indents_lines", engine_tab_indents_lines },
     { "engine_moves_and_duplicates_lines", engine_moves_and_duplicates_lines },
     { "engine_cuts_copies_and_pastes_lines", engine_cuts_copies_and_pastes_lines },

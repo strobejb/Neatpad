@@ -288,6 +288,8 @@ public:
 	bool		JumpToBracket();
 	bool		Format(uint32_t action);
 	bool		TabFormats();
+	bool		IndentsWithSpaces();
+	size_w		SpacesToTabStop();
 	bool		CanFormat(uint32_t action);
 	bool		AlignLines(uint32_t action);
 	TextFormatOptions FormatOptions();

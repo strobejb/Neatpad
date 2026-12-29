@@ -470,7 +470,8 @@ static GtkWidget *editor_page(void)
     adw_spin_row_set_value(ADW_SPIN_ROW(tabs), settings.tab_width);
     g_signal_connect(tabs, "notify::value", G_CALLBACK(on_spin_row), &settings.tab_width);
     adw_preferences_group_add(ADW_PREFERENCES_GROUP(indentation), tabs);
-    switch_row(indentation, "Insert Spaces Instead of Tabs", 0, &settings.insert_spaces);
+    switch_row(indentation, "Insert Spaces Instead of Tabs", "For files that don't say how they're indented",
+               &settings.insert_spaces);
     switch_row(indentation, "Automatic Indentation", 0, &settings.auto_indent);
 
     // the find bar's filter

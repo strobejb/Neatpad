@@ -167,11 +167,22 @@ bool TextView::BackDelete()
 		m_pTextDoc->erase_text(selStart, selEnd, &change);
 		m_pTextDoc->undo_group_break();
 	}
-	// otherwise erase the character-cluster before the caret
+	// otherwise erase the character-cluster before the caret, or in an indent
+	// of spaces, the spaces back to the tab stop before it
 	else if(m_cursorPos.byte_offset > 0)
 	{
-		MoveCharPrev();
-		m_pTextDoc->erase_text(m_cursorPos, selEnd, &change);
+		size_w		spaces = SpacesToTabStop();
+		TextCoord	from;
+
+		if(spaces > 1 && m_pTextDoc->coord_from_line_pos(&m_cursorPos, m_cursorPos.column - spaces, &from))
+		{
+			m_pTextDoc->erase_text(from, m_cursorPos, &change);
+		}
+		else
+		{
+			MoveCharPrev();
+			m_pTextDoc->erase_text(m_cursorPos, selEnd, &change);
+		}
 	}
 
 	AdjustCoordsForChange(&change);
@@ -305,6 +316,41 @@ static size_w TabColumn(TextDocument *document, const TextCoord &at, uint32_t wi
 }
 
 //
+//	Backspace in an indent: how many spaces before the caret go back to the tab
+//	stop before it, as Tab put them in. None but in an indent, nor after a tab.
+//
+size_w TextView::SpacesToTabStop()
+{
+    TextReader           reader = m_pTextDoc->text_from_range(m_cursorPos.line_begin, m_cursorPos);
+    std::vector<tchar_t> indent(256);
+    uint32_t             length = reader.read(indent.data(), (uint32_t)indent.size());
+    size_w               width  = (size_w)m_nTabWidthChars;
+    size_w               column = 0;
+    size_w               spaces = 0;
+
+    // a long indent isn't worth it
+    if (length == 0 || length >= indent.size() || indent[length - 1] != ' ')
+        return 0;
+
+    for (uint32_t i = 0; i < length; i++)
+    {
+        if (indent[i] == '\t')
+            column += width - column % width;
+        else if (indent[i] == ' ')
+            column++;
+        else
+            return 0;
+    }
+
+    size_w stop = (column - 1) / width * width;
+
+    while (spaces < length && indent[length - 1 - spaces] == ' ' && column - spaces > stop)
+        spaces++;
+
+    return spaces;
+}
+
+//
 //	Typed text that comes as a string, as an input method gives it: a single
 //	unit is a character, which OnChar sees, so Tab and Enter work as typed
 //
@@ -324,6 +370,21 @@ int32_t TextView::OnText(const tchar_t *text, uint32_t length)
 	return 0;
 }
 
+//
+//	Whether an indent is spaces: as the file indents (TextConfig.h), or else as
+//	the Insert Spaces setting says
+//
+bool TextView::IndentsWithSpaces()
+{
+    if (m_textConfig.indent == TEXTCONFIG_SPACES)
+        return true;
+
+    if (m_textConfig.indent == TEXTCONFIG_TABS)
+        return false;
+
+    return CheckStyle(TXS_INSERTSPACES);
+}
+
 int32_t TextView::OnChar(uint32_t nChar, uint32_t nFlags)
 {
     tchar_t ch = (tchar_t)nChar;
@@ -335,7 +396,7 @@ int32_t TextView::OnChar(uint32_t nChar, uint32_t nFlags)
     if (nChar == '\t' && TabFormats())
         return 0;
 
-    if (nChar == '\t' && CheckStyle(TXS_INSERTSPACES))
+    if (nChar == '\t' && IndentsWithSpaces())
     {
         TextCoord start, end;
         GetSelection(&start, &end);
@@ -370,7 +431,7 @@ int32_t TextView::OnChar(uint32_t nChar, uint32_t nFlags)
             {
                 for (uint32_t i = 0; i < read; ++i)
                 {
-                    if (buffer[i] == '\t' && CheckStyle(TXS_INSERTSPACES))
+                    if (buffer[i] == '\t' && IndentsWithSpaces())
                         text.append(m_nTabWidthChars - (text.size() - length) % m_nTabWidthChars, TSTR(' '));
                     else if (buffer[i] == ' ' || buffer[i] == '\t')
                         text.push_back(buffer[i]);

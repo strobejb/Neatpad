@@ -83,7 +83,8 @@ static const ROW g_rows[] = {
 
     {ROW_HEADING, _T("Indentation")},
     {ROW_SPIN, _T("Tab Width"), 0, &g_nTabWidth, 1, TV_MAX_TAB_WIDTH},
-    {ROW_SWITCH, _T("Insert Spaces Instead of Tabs"), 0, (LONG *)&g_fInsertSpaces},
+    {ROW_SWITCH, _T("Insert Spaces Instead of Tabs"), _T("For files that don't say how they're indented"),
+     (LONG *)&g_fInsertSpaces},
     {ROW_SWITCH, _T("Automatic Indentation"), 0, (LONG *)&g_fAutoIndent},
 
     {ROW_HEADING, _T("Filter")},

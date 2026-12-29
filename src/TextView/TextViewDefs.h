@@ -33,7 +33,7 @@
 #define TXS_LONGLINES			8
 #define TXS_HIGHLIGHTCURLINE	16
 #define TXS_SHOWLINEENDINGS		32		// show every line ending, not just those that don't match the line format
-#define TXS_INSERTSPACES 64             // typing Tab inserts spaces to the next tab stop
+#define TXS_INSERTSPACES 64             // typing Tab inserts spaces to the next tab stop, where the file has no rule
 #define TXS_AUTOINDENT 128              // Enter continues the current line's leading whitespace
 #define TXS_CHANGEMARKERS 256           // show change outlines and deletion triangles in the selection margin
 #define TXS_HIGHLIGHTCHANGES 512        // colour inserted and replaced text

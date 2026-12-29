@@ -815,7 +815,7 @@ TextFormatOptions TextView::FormatOptions()
     TextFormatOptions options = m_formatOptions;
 
     options.tabWidth     = m_nTabWidthChars;
-    options.insertSpaces = CheckStyle(TXS_INSERTSPACES);
+    options.insertSpaces = IndentsWithSpaces();
     options.lineBreak    = m_nCRLFMode == TXL_LF ? "\n" : m_nCRLFMode == TXL_CR ? "\r" : "\r\n";
     return options;
 }
