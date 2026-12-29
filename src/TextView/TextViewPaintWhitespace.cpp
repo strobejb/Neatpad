@@ -92,10 +92,12 @@ void TextView::MismatchedWhitespace(TextCoord *line, const tchar_t *text, int un
 void TextView::PaintWhitespace(TextCanvas &canvas, TextCoord *coord, TextLayout *layout, int xpos, int ypos)
 {
     bool     mismatches = CheckStyle(TXS_MISMATCHEDWHITESPACE);
+    bool     selections = CheckStyle(TXS_SELECTEDWHITESPACE);
     uint32_t selStart   = 0;
     uint32_t selEnd     = 0;
 
-    if (CheckStyle(TXS_SELECTEDWHITESPACE))
+    // the selection's columns, for its whitespace, or a mismatch in it
+    if (mismatches || selections)
         SelectionColumns(coord, layout->Length(), &selStart, &selEnd);
 
     if (!mismatches && selStart >= selEnd)
@@ -127,12 +129,13 @@ void TextView::PaintWhitespace(TextCanvas &canvas, TextCoord *coord, TextLayout 
     {
         bool inside = (uint32_t)i >= selStart && (uint32_t)i < selEnd;
 
-        if (!IsWhite(text[i]) || (!mismatched[i] && !inside))
+        if (!IsWhite(text[i]) || (!mismatched[i] && !(inside && selections)))
             continue;
 
+        // selected, as the selection's whitespace, a mismatch too
         int      left   = xpos + layout->OffsetToX(i, false);
         int      right  = xpos + layout->OffsetToX(i, true);
-        uint32_t colour = mismatched[i] ? m_rgbMismatched : selected;
+        uint32_t colour = inside ? selected : m_rgbMismatched;
 
         // the rest is off the view's right
         if (left >= client.right)

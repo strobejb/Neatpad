@@ -723,6 +723,12 @@ void engine_shows_whitespace()
     CHECK(fills.size() > 2 && fills[1].right == 32 && fills[2].left == 2 && fills[2].right == 8 &&
           fills[2].bottom == 1);
 
+    // selected, as selected whitespace is, without the tint, whatever the style
+    spaces.key(TVK_DOWN);
+    spaces.key(TVK_DOWN);
+    spaces.key(TVK_END, TextViewHost::TVMOD_SHIFT);
+    CHECK(whitespace_marks(spaces, TXS_MISMATCHEDWHITESPACE, 2) == 5);
+
     // as many lines indented each way: no indent is out of place, but the end of a line still is
     EngineView either(U"\ta\n    b \n");
 
