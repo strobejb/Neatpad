@@ -89,6 +89,38 @@ static void action_preferences(GSimpleAction *action, GVariant *parameter, gpoin
     preferences_show(gtk_application_get_active_window(GTK_APPLICATION(data)), apply_settings_everywhere);
 }
 
+#ifdef __APPLE__
+//
+//	Keyboard Shortcuts, in place of AdwApplication's: its dialog with the keys
+//	written out as <Primary> made <Meta>, as the app's shortcuts are on macOS
+//	(set_accels), so they show Command rather than Control
+//
+static void action_shortcuts(GSimpleAction *action, GVariant *parameter, gpointer data)
+{
+    GBytes     *ui = g_resources_lookup_data("/net/catch22/Neatpad/shortcuts-dialog.ui", 0, 0);
+    GString    *text;
+    GtkBuilder *builder;
+    gsize       size;
+
+    (void)action;
+    (void)parameter;
+
+    if (!ui)
+        return;
+
+    text = g_string_new_len(g_bytes_get_data(ui, &size), (gssize)size);
+    g_string_replace(text, "&lt;Primary&gt;", "&lt;Meta&gt;", 0);
+    builder = gtk_builder_new_from_string(text->str, (gssize)text->len);
+
+    adw_dialog_present(ADW_DIALOG(gtk_builder_get_object(builder, "shortcuts_dialog")),
+                       GTK_WIDGET(gtk_application_get_active_window(GTK_APPLICATION(data))));
+
+    g_object_unref(builder);
+    g_string_free(text, TRUE);
+    g_bytes_unref(ui);
+}
+#endif
+
 // Each window asks about its own unsaved changes as it closes
 static void action_quit(GSimpleAction *action, GVariant *parameter, gpointer data)
 {
@@ -107,7 +139,35 @@ static const GActionEntry app_actions[] = {
     {"preferences", action_preferences, 0, 0, 0, {0}},
     {"about", action_about, 0, 0, 0, {0}},
     {"quit", action_quit, 0, 0, 0, {0}},
+#ifdef __APPLE__
+    {"shortcuts", action_shortcuts, 0, 0, 0, {0}}, // replaces AdwApplication's, added before
+#endif
 };
+
+//
+//	An action's keys. GTK's <Primary> is Control on macOS too, where a Mac
+//	app's shortcuts take Command, which comes as Meta (PRIMARY)
+//
+static void set_accels(GtkApplication *app, const char *action, const char *const *keys)
+{
+#ifdef __APPLE__
+    GPtrArray *mac = g_ptr_array_new_with_free_func(g_free);
+
+    for (int i = 0; keys[i]; i++)
+    {
+        GString *key = g_string_new(keys[i]);
+
+        g_string_replace(key, "<Primary>", PRIMARY, 0);
+        g_ptr_array_add(mac, g_string_free(key, FALSE));
+    }
+
+    g_ptr_array_add(mac, 0);
+    gtk_application_set_accels_for_action(app, action, (const char *const *)mac->pdata);
+    g_ptr_array_unref(mac);
+#else
+    gtk_application_set_accels_for_action(app, action, keys);
+#endif
+}
 
 static void on_startup(GApplication *app, gpointer data)
 {
@@ -128,7 +188,12 @@ static void on_startup(GApplication *app, gpointer data)
         {"win.save", {"<Primary>s", 0}},
         {"win.save-as", {"<Primary><Shift>s", 0}},
         {"win.find", {"<Primary>f", 0}},
+#ifdef __APPLE__
+        // Command+H is the Mac's Hide (GTK's, there): Replace is Command+Option+F
+        {"win.replace", {"<Primary><Alt>f", 0}},
+#else
         {"win.replace", {"<Primary>h", 0}},
+#endif
         {"win.find-next", {"F3", 0}},
         {"win.find-previous", {"<Primary><Shift>g", "<Shift>F3", 0}},
         {"win.go-to-line", {"<Primary>g", "<Primary>i", 0}},
@@ -191,7 +256,7 @@ static void on_startup(GApplication *app, gpointer data)
 #endif
 
     for (size_t i = 0; i < G_N_ELEMENTS(accels); i++)
-        gtk_application_set_accels_for_action(GTK_APPLICATION(app), accels[i].action, accels[i].keys);
+        set_accels(GTK_APPLICATION(app), accels[i].action, accels[i].keys);
 }
 
 //

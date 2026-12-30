@@ -639,14 +639,6 @@ static gboolean on_option_key(GtkEventControllerKey *controller, guint keyval, g
     if (plain == keyval)
         return FALSE;
 
-    // the app's <Primary> is Control in its table, matched by Command as the
-    // key comes; Control itself isn't it on macOS
-    if (mods & GDK_CONTROL_MASK)
-        return FALSE;
-
-    if (mods & GDK_META_MASK)
-        mods = (mods & ~GDK_META_MASK) | GDK_CONTROL_MASK;
-
     accel   = gtk_accelerator_name(plain, mods & ~(consumed & GDK_SHIFT_MASK));
     actions = gtk_application_get_actions_for_accel(gtk_window_get_application(GTK_WINDOW(window)), accel);
 

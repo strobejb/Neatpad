@@ -411,7 +411,7 @@ static void append_show_in_files(GMenu *menu, const char *label)
 {
     GMenuItem *item = g_menu_item_new(label, "sidebar.show-in-files");
 
-    g_menu_item_set_attribute(item, "accel", "s", "<Primary><Alt>r");
+    g_menu_item_set_attribute(item, "accel", "s", PRIMARY "<Alt>r");
     g_menu_append_item(menu, item);
     g_object_unref(item);
 }
@@ -785,7 +785,7 @@ static GtkWidget *header(Sidebar *sidebar)
     g_menu_append(finding, "Find in F_iles\xe2\x80\xa6", "win.find-in-files");
 
     // Ctrl+H is the panel's own key, not the application's, so it's given
-    g_menu_item_set_attribute(item, "accel", "s", "<Primary>h");
+    g_menu_item_set_attribute(item, "accel", "s", SHOW_HIDDEN);
     g_menu_append(panel, "Op_en Folder\xe2\x80\xa6", "win.open-folder");
     g_menu_append_item(panel, item);
     g_menu_append(panel, "Clo_se Folder", "sidebar.close");
@@ -821,7 +821,7 @@ Sidebar *sidebar_new(const SidebarClient *client)
     GtkWidget          *panel   = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
     GtkWidget          *scroll  = gtk_scrolled_window_new();
     GtkEventController *keys    = gtk_shortcut_controller_new();
-    GtkShortcutTrigger *trigger = gtk_shortcut_trigger_parse_string("<Primary>h");
+    GtkShortcutTrigger *trigger = gtk_shortcut_trigger_parse_string(SHOW_HIDDEN);
 
     sidebar->client = *client;
     sidebar->filter = GTK_FILTER(gtk_custom_filter_new(is_shown, sidebar, 0));
