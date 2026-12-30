@@ -30,6 +30,7 @@ context main
     "*"                        emphasis   enter emphasis
     "_"                        emphasis   enter emphasis-underscore
     "["                        link       enter link
+    word before "://"          link       enter url      # https://example.com
 
 context heading  heading  end-of-line
 
@@ -64,6 +65,12 @@ context emphasis-underscore  emphasis  end-of-line
 context link  link  end-of-line
     "]"                        link       leave
 
+# a URL, up to a space, or the ) or > of (url) and <url>
+context url  link  end-of-line
+    space                      plain      leave
+    ")"                        plain      leave
+    ">"                        plain      leave
+
 # Hugo's {{< name "arg" >}} and {{% name %}}, and Liquid's {% tag %}: over lines
 context shortcode  preprocessor
     '"'                        string     enter tag-string
@@ -89,6 +96,7 @@ context front-matter
     '"'                        string     enter yaml-string
     "'"                        string     enter yaml-literal
     "- "                       punctuation
+    word before "://"          link       enter yaml-url
     word before "-"            type       # a-key:
     word before "."            type       # a.key:
     word before ":"            type       # key:
@@ -112,7 +120,9 @@ context yaml-value  plain  end-of-line
     "!"                        preprocessor  enter yaml-anchor
     timestamp                  number
     number                     number
+    word before "://"          link       enter yaml-url
     word in yaml-constants     constant
+    word                       plain      enter yaml-text
     "~"                        constant
     "|"                        punctuation
     ">"                        punctuation
@@ -121,6 +131,17 @@ context yaml-value  plain  end-of-line
     "{"                        punctuation
     "}"                        punctuation
     ","                        punctuation
+
+context yaml-text  plain  end-of-line
+    " #"                       comment    enter yaml-comment
+    word before "://"          link       enter yaml-url
+    ","                        punctuation   leave
+    "]"                        punctuation   leave
+    "}"                        punctuation   leave
+
+context yaml-url  link  end-of-line
+    " #"                       comment    enter yaml-comment
+    space                      plain      leave
 
 context yaml-anchor  preprocessor  end-of-line
     space                      plain      leave

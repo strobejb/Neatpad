@@ -378,6 +378,11 @@ void lexer_colours_markdown()
     CHECK(later.colour(U"Text") == "....");
     CHECK(later.colour(U"---") == "...");
     CHECK(later.colour(U"# Heading") == "hhhhhhhhh");
+
+    // a URL is a link, to a space or the ) or > round it, an _ in it no emphasis
+    CHECK(later.colour(U"[x](https://a.com/p_2) https://a.com/f_b") ==
+          "lll." "lllllllllllllllll" ".." "lllllllllllllllll");
+    CHECK(later.colour(U"<https://a-1.com> *em*") == "." "lllllllllllllll" "..iiii");
 #endif
 }
 
@@ -533,6 +538,15 @@ void lexer_colours_the_other_languages()
     CHECK(ini.colour(U"Name=Neat # x") == "ttttP........");
     CHECK(toml.colour(U"date = 2026-12-16 # d") == "tttttP.nnnnnnnnnn.ccc");
     CHECK(yaml.colour(U"- run-tests: true # c") == "PPtttPtttttP.CCCCcccc");
+
+    // a URL is a link, and a value that starts with a letter is text, numbers in it too
+    CHECK(yaml.colour(U"url: https://a-1.com # c") == "tttP." "lllllllllllllll" "cccc");
+    CHECK(yaml.colour(U"name: abc-123") == "ttttP........");
+    CHECK(yaml.colour(U"list: [abc-1, 2]") == "ttttP.P.....P.nP");
+    CHECK(yaml.colour(U"- https://x.com/a-1") == "PP" "lllllllllllllllll");
+    CHECK(ini.colour(U"url=https://a-1.com") == "tttP" "lllllllllllllll");
+    CHECK(ini.colour(U"Exec=neatpad-2 %U") == "ttttP............");
+    CHECK(shell.colour(U"URL=https://a-1.com; exit 1") == "...P" "lllllllllllllll" "P.kkkk.n");
     CHECK(typescript.colour(U"type Id = string | number;") == "kkkk.tt.P.tttttt.P.ttttttP");
     CHECK(typescript.colour(U"const f = (p: Props): T => 1;") == "kkkkk...P.P.P.tttttPP.t.PP.nP");
     CHECK(python.colour(U"class Widget(Base):") == "kkkkk.ttttttPttttPP");

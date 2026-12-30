@@ -25,6 +25,7 @@ context main
     "#"                comment       enter comment
     '"'                string        enter double
     "'"                string        enter single
+    word before "://"  link          enter url      # https://example.com
     number             number
     word in keywords   keyword
     word in builtins   function
@@ -58,3 +59,8 @@ context double  string
 
 context single  string
     "'"                string        leave
+
+# a URL, up to the next space or ;
+context url  link  end-of-line
+    space              plain         leave
+    ";"                punctuation   leave

@@ -1,7 +1,7 @@
 # neatpad-syntax-v1
 #
-#   YAML: keys, values, comments, strings, anchors and tags. Simplified: the
-#   text of a block scalar (| or >) is coloured as lines of its own.
+#   YAML: keys, values, comments, strings, anchors, tags and URLs. Simplified:
+#   the text of a block scalar (| or >) is coloured as lines of its own.
 #
 language YAML
 files    *.yaml *.yml
@@ -17,6 +17,7 @@ context main
     '"'                string        enter string
     "'"                string        enter literal
     "- "               punctuation
+    word before "://"  link          enter url      # https://example.com
     word before "-"    type          # a-key:
     word before "."    type          # a.key:
     word before ":"    type          # key:
@@ -41,7 +42,9 @@ context value  plain  end-of-line
     "!"                preprocessor  enter anchor
     timestamp          number
     number             number
+    word before "://"  link          enter url      # https://example.com
     word in constants  constant
+    word               plain         enter text     # a value that starts with a letter
     "~"                constant
     "|"                punctuation
     ">"                punctuation
@@ -50,6 +53,19 @@ context value  plain  end-of-line
     "{"                punctuation
     "}"                punctuation
     ","                punctuation
+
+# plain text, to the line's end, or a flow collection's , ] or }
+context text  plain  end-of-line
+    " #"               comment       enter comment
+    word before "://"  link          enter url      # https://example.com
+    ","                punctuation   leave
+    "]"                punctuation   leave
+    "}"                punctuation   leave
+
+# a URL, up to the next space
+context url  link  end-of-line
+    " #"               comment       enter comment
+    space              plain         leave
 
 # &anchor, *alias, !tag: up to the next space
 context anchor  preprocessor  end-of-line

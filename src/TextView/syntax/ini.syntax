@@ -27,7 +27,17 @@ context section  keyword  end-of-line
 context value  plain  end-of-line
     '"'                string        enter string
     number             number
+    word before "://"  link          enter url      # https://example.com
     word in constants  constant
+    word               plain         enter text     # a value that starts with a letter
+
+# plain text, to the line's end
+context text  plain  end-of-line
+    word before "://"  link          enter url      # https://example.com
+
+# a URL, up to the next space
+context url  link  end-of-line
+    space              plain         leave
 
 context string  string  end-of-line
     escape             escape
