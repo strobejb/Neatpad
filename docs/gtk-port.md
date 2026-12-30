@@ -329,7 +329,7 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
     and over Save As unless the new name is one a definition is for.
   - **Done:** Extra Line Spacing in Preferences, as Win32's option. The selection margin is always shown, and the
     change indicators are drawn in it. Preferences is grouped as
-    Appearance, Margin, Highlighting, Indentation, Filter and Behavior, with Restore Defaults at the bottom (not the
+    Appearance, Margin, Indentation, Highlighting, Filter and Behavior, with Restore Defaults at the bottom (not the
     style or the line endings shown, which are the main menu's). The find bar highlights
     every match as it's typed, and Filter shows only the lines that match (a Highlight/Filter toggle group with
     Win32's two icons, compiled in as a GResource; linked toggle buttons before libadwaita 1.7), with Preferences' context lines round
@@ -361,7 +361,7 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
     another colour's key, at a percentage over the background. The engine reads them (`TextPalette.cpp`), so
     Win32 can too; the GTK view compiles the built-in ones in. What a palette leaves out is Adwaita's: in its
     own style, for a palette with only light or only dark colours, so a dark one has dark syntax colours.
-  - **Done:** a palette editor (`palette-editor.c`), GTK only: Preferences' Edit Palette row, below the palette, closes
+  - **Done:** a palette editor (`palette-editor.c`), GTK only: the edit button on Preferences' Palette row closes
     Preferences and opens a panel at the window's right (Escape or its close button closes it). The text shows
     the palette as it's edited. At the top are its name, with a list of the palettes to edit another (after asking about unsaved changes), and a switch for what's edited: both styles (`[palette]`
     and `[syntax]`), light or dark (their own sections; a palette with only one style's colours edits that one
@@ -551,7 +551,7 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
   off, closing a window with unsaved changes asks to save or discard them, and a discarded document's recovery
   store goes. New, Close and opening another file always ask, in both apps.
 - **Done:** View > Preferences on Win32 (`Preferences.c`, Ctrl+,), as the GTK app's `AdwPreferencesDialog`, in
-  place of the tabbed Options dialog: one page that has the GTK app's groups in its order (Appearance, Margin, Highlighting, Indentation, Filter, Behavior), each a
+  place of the tabbed Options dialog: one page that has the GTK app's groups in its order (Appearance, Margin, Indentation, Highlighting, Filter, Behavior), each a
   heading over a card of rows, then Windows (Explorer's "Open with Neatpad") and Restore Defaults. A row is a real
   control, the whole row clicked as GTK's are: a check box drawn as a switch (custom draw, so screen readers read
   a check box), an owner-drawn button for a choice, or a label, a number to type (Up and Down step it) and its - and + buttons. The

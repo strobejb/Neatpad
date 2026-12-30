@@ -221,9 +221,9 @@ static void on_palette(GObject *row, GParamSpec *spec, gpointer data)
 
 // The palette editor, in the window Preferences was opened from, with
 // Preferences closed so the text can be seen and clicked
-static void on_edit_palette(AdwActionRow *row, gpointer data)
+static void on_edit_palette(GtkButton *button, gpointer data)
 {
-    GtkWidget *dialog = gtk_widget_get_ancestor(GTK_WIDGET(row), ADW_TYPE_DIALOG);
+    GtkWidget *dialog = gtk_widget_get_ancestor(GTK_WIDGET(button), ADW_TYPE_DIALOG);
 
     (void)data;
 
@@ -234,15 +234,17 @@ static void on_edit_palette(AdwActionRow *row, gpointer data)
         g_action_group_activate_action(G_ACTION_GROUP(preferences_parent), "edit-palette", 0);
 }
 
-// The palettes to choose from, and where the user's own go
+// The palettes to choose from, and a button to edit the one chosen; where the
+// user's own go is its tooltip
 static GtkWidget *palette_row(void)
 {
     GtkWidget     *row      = adw_combo_row_new();
+    GtkWidget     *edit     = gtk_button_new_from_icon_name("document-edit-symbolic");
     GPtrArray     *palettes = palette_list();
     GtkStringList *names    = gtk_string_list_new(0);
     char          *folder   = palette_folder();
     char          *home     = g_strconcat(g_get_home_dir(), "/", NULL);
-    char          *subtitle = g_strdup_printf("Add your own as .palette files in\n%s%s",
+    char          *where    = g_strdup_printf("Your own .palette files are in %s%s",
                                               g_str_has_prefix(folder, home) ? "~/" : "",
                                               g_str_has_prefix(folder, home) ? folder + strlen(home) : folder);
     guint          selected = 0;
@@ -258,29 +260,23 @@ static GtkWidget *palette_row(void)
     }
 
     adw_preferences_row_set_title(ADW_PREFERENCES_ROW(row), "Palette");
-    adw_action_row_set_subtitle(ADW_ACTION_ROW(row), subtitle);
+    gtk_widget_set_tooltip_text(row, where);
     adw_combo_row_set_model(ADW_COMBO_ROW(row), G_LIST_MODEL(names));
     adw_combo_row_set_selected(ADW_COMBO_ROW(row), selected);
     g_object_set_data_full(G_OBJECT(row), "palettes", palettes, (GDestroyNotify)g_ptr_array_unref);
     g_signal_connect(row, "notify::selected", G_CALLBACK(on_palette), 0);
 
+    gtk_widget_set_tooltip_text(edit, "Edit Palette");
+    gtk_widget_set_valign(edit, GTK_ALIGN_CENTER);
+    gtk_widget_set_margin_start(edit, 6);
+    gtk_widget_add_css_class(edit, "flat");
+    g_signal_connect(edit, "clicked", G_CALLBACK(on_edit_palette), 0);
+    adw_action_row_add_suffix(ADW_ACTION_ROW(row), edit);
+
     g_object_unref(names);
-    g_free(subtitle);
+    g_free(where);
     g_free(home);
     g_free(folder);
-    return row;
-}
-
-// The palette editor, on the palette chosen above: a row of its own, as
-// GNOME's rows that open something are
-static GtkWidget *edit_palette_row(void)
-{
-    GtkWidget *row = adw_action_row_new();
-
-    adw_preferences_row_set_title(ADW_PREFERENCES_ROW(row), "Edit Palette");
-    adw_action_row_add_suffix(ADW_ACTION_ROW(row), gtk_image_new_from_icon_name("go-next-symbolic"));
-    gtk_list_box_row_set_activatable(GTK_LIST_BOX_ROW(row), TRUE);
-    g_signal_connect(row, "activated", G_CALLBACK(on_edit_palette), 0);
     return row;
 }
 
@@ -323,6 +319,53 @@ static GtkWidget *switch_row(GtkWidget *group, const char *title, const char *su
     g_signal_connect(row, "notify::active", G_CALLBACK(on_switch_row), setting);
     adw_preferences_group_add(ADW_PREFERENCES_GROUP(group), row);
     return row;
+}
+
+//
+//	Long Lines on one row: the column, then the switch, as the other rows'
+//	switches are at their ends. The column can be changed only while it's on.
+//
+static void on_long_lines(GObject *button, GParamSpec *spec, gpointer data)
+{
+    (void)spec;
+    (void)data;
+    settings.long_lines = gtk_switch_get_active(GTK_SWITCH(button));
+    save_settings();
+    settings_changed();
+}
+
+static void on_long_line_column(GtkSpinButton *button, gpointer data)
+{
+    (void)data;
+    settings.long_line_column = gtk_spin_button_get_value_as_int(button);
+    save_settings();
+    settings_changed();
+}
+
+static void long_lines_row(GtkWidget *group)
+{
+    GtkWidget *row    = adw_action_row_new();
+    GtkWidget *column = gtk_spin_button_new_with_range(1, 999, 1);
+    GtkWidget *toggle = gtk_switch_new();
+
+    adw_preferences_row_set_title(ADW_PREFERENCES_ROW(row), "Long Lines");
+    adw_action_row_set_subtitle(ADW_ACTION_ROW(row), "Mark where lines pass this column");
+
+    gtk_spin_button_set_value(GTK_SPIN_BUTTON(column), settings.long_line_column);
+    gtk_widget_set_valign(column, GTK_ALIGN_CENTER);
+    gtk_widget_set_tooltip_text(column, "Long Line Column");
+    g_signal_connect(column, "value-changed", G_CALLBACK(on_long_line_column), 0);
+    adw_action_row_add_suffix(ADW_ACTION_ROW(row), column);
+
+    gtk_switch_set_active(GTK_SWITCH(toggle), settings.long_lines);
+    gtk_widget_set_valign(toggle, GTK_ALIGN_CENTER);
+    gtk_widget_set_margin_start(toggle, 12);
+    g_object_bind_property(toggle, "active", column, "sensitive", G_BINDING_SYNC_CREATE);
+    g_signal_connect(toggle, "notify::active", G_CALLBACK(on_long_lines), 0);
+    adw_action_row_add_suffix(ADW_ACTION_ROW(row), toggle);
+    adw_action_row_set_activatable_widget(ADW_ACTION_ROW(row), toggle);
+
+    adw_preferences_group_add(ADW_PREFERENCES_GROUP(group), row);
 }
 
 static GtkWidget *editor_page(void);
@@ -402,7 +445,6 @@ static GtkWidget *editor_page(void)
     GtkFilter            *monospace    = GTK_FILTER(gtk_custom_filter_new(is_monospace, 0, 0));
     PangoFontDescription *font         = pango_font_description_from_string(settings.font);
     GtkWidget            *tabs         = adw_spin_row_new_with_range(1, 16, 1);
-    GtkWidget            *long_line    = adw_spin_row_new_with_range(1, 999, 1);
     GtkWidget            *spacing      = adw_spin_row_new_with_range(0, 40, 1);
     GtkWidget            *filtering    = adw_preferences_group_new();
     GtkWidget            *context      = adw_spin_row_new_with_range(0, TV_MAX_FILTER_CONTEXT, 1);
@@ -410,7 +452,6 @@ static GtkWidget *editor_page(void)
     GtkWidget            *defaults     = adw_preferences_group_new();
     GtkWidget            *restore      = gtk_button_new_with_mnemonic("_Restore Defaults");
     GtkWidget            *system_font;
-    GtkWidget            *long_lines;
 
     adw_preferences_page_set_title(ADW_PREFERENCES_PAGE(page), "Editor");
     adw_preferences_page_set_icon_name(ADW_PREFERENCES_PAGE(page), "document-edit-symbolic");
@@ -418,7 +459,6 @@ static GtkWidget *editor_page(void)
     // the colours, the font, and the window round the text
     adw_preferences_group_set_title(ADW_PREFERENCES_GROUP(appearance), "Appearance");
     adw_preferences_group_add(ADW_PREFERENCES_GROUP(appearance), palette_row());
-    adw_preferences_group_add(ADW_PREFERENCES_GROUP(appearance), edit_palette_row());
     adw_preferences_row_set_title(ADW_PREFERENCES_ROW(font_row), "Editor Font");
     gtk_font_dialog_set_filter(chooser, monospace);
     gtk_font_dialog_button_set_level(GTK_FONT_DIALOG_BUTTON(font_button), GTK_FONT_LEVEL_FONT);
@@ -428,9 +468,9 @@ static GtkWidget *editor_page(void)
     adw_action_row_add_suffix(ADW_ACTION_ROW(font_row), font_button);
     g_signal_connect(font_button, "notify::font-desc", G_CALLBACK(on_font), 0);
 
-    // the font is chosen only when it isn't the system's
+    // the font is chosen, and shown, only when it isn't the system's
     system_font = switch_row(appearance, "Use System Font", 0, &settings.system_font);
-    g_object_bind_property(system_font, "active", font_row, "sensitive",
+    g_object_bind_property(system_font, "active", font_row, "visible",
                            G_BINDING_SYNC_CREATE | G_BINDING_INVERT_BOOLEAN);
     adw_preferences_group_add(ADW_PREFERENCES_GROUP(appearance), font_row);
 
@@ -449,23 +489,20 @@ static GtkWidget *editor_page(void)
 
     // what's coloured
     adw_preferences_group_set_title(ADW_PREFERENCES_GROUP(highlighting), "Highlighting");
-    switch_row(highlighting, "Current Line", 0, &settings.current_line);
-    switch_row(highlighting, "Changed Text", "Colour text typed since the file was opened",
-               &settings.highlight_changes);
     switch_row(highlighting, "Matching Brackets", "The bracket at the caret and its pair", &settings.match_brackets);
     switch_row(highlighting, "Mismatched Whitespace", "Indentation unlike the file's, and spaces at line ends",
                &settings.mismatched_whitespace);
     switch_row(highlighting, "Whitespace in Selection", "A dot for each space and an arrow for each tab",
                &settings.selected_whitespace);
-    long_lines = switch_row(highlighting, "Long Lines", 0, &settings.long_lines);
-    adw_preferences_row_set_title(ADW_PREFERENCES_ROW(long_line), "Long Line Column");
-    adw_spin_row_set_value(ADW_SPIN_ROW(long_line), settings.long_line_column);
-    g_object_bind_property(long_lines, "active", long_line, "sensitive", G_BINDING_SYNC_CREATE);
-    g_signal_connect(long_line, "notify::value", G_CALLBACK(on_spin_row), &settings.long_line_column);
-    adw_preferences_group_add(ADW_PREFERENCES_GROUP(highlighting), long_line);
+    switch_row(highlighting, "Current Line", 0, &settings.current_line);
+    switch_row(highlighting, "Changed Text", "Colour text typed since the file was opened",
+               &settings.highlight_changes);
+    long_lines_row(highlighting);
 
-    // tabs and indentation
+    // tabs and indentation, and whether a file's own say goes
     adw_preferences_group_set_title(ADW_PREFERENCES_GROUP(indentation), "Indentation");
+    switch_row(indentation, "Discover Settings", "From .editorconfig, or how a file is indented, as it opens",
+               &settings.discover_settings);
     adw_preferences_row_set_title(ADW_PREFERENCES_ROW(tabs), "Tab Width");
     adw_spin_row_set_value(ADW_SPIN_ROW(tabs), settings.tab_width);
     g_signal_connect(tabs, "notify::value", G_CALLBACK(on_spin_row), &settings.tab_width);
@@ -482,14 +519,12 @@ static GtkWidget *editor_page(void)
     g_signal_connect(context, "notify::value", G_CALLBACK(on_spin_row), &settings.filter_context);
     adw_preferences_group_add(ADW_PREFERENCES_GROUP(filtering), context);
 
-    // what's kept between runs, and what files say
+    // what's kept between runs
     adw_preferences_group_set_title(ADW_PREFERENCES_GROUP(behaviour), "Behavior");
     switch_row(behaviour, "Restore Session", "Keep unsaved changes when a window closes, to come back as the file opens",
                &settings.restore_session);
     switch_row(behaviour, "Remember Last Folder", "Show the folder last opened as Neatpad starts",
                &settings.remember_folder);
-    switch_row(behaviour, "Discover Settings", "From .editorconfig, or how a file is indented, as it opens",
-               &settings.discover_settings);
 
     // last, on its own: every setting back as it was
     gtk_widget_add_css_class(restore, "destructive-action");
@@ -500,8 +535,8 @@ static GtkWidget *editor_page(void)
 
     adw_preferences_page_add(ADW_PREFERENCES_PAGE(page), ADW_PREFERENCES_GROUP(appearance));
     adw_preferences_page_add(ADW_PREFERENCES_PAGE(page), ADW_PREFERENCES_GROUP(margin));
-    adw_preferences_page_add(ADW_PREFERENCES_PAGE(page), ADW_PREFERENCES_GROUP(highlighting));
     adw_preferences_page_add(ADW_PREFERENCES_PAGE(page), ADW_PREFERENCES_GROUP(indentation));
+    adw_preferences_page_add(ADW_PREFERENCES_PAGE(page), ADW_PREFERENCES_GROUP(highlighting));
     adw_preferences_page_add(ADW_PREFERENCES_PAGE(page), ADW_PREFERENCES_GROUP(filtering));
     adw_preferences_page_add(ADW_PREFERENCES_PAGE(page), ADW_PREFERENCES_GROUP(behaviour));
     adw_preferences_page_add(ADW_PREFERENCES_PAGE(page), ADW_PREFERENCES_GROUP(defaults));
