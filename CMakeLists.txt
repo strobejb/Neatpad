@@ -174,7 +174,7 @@ if(GTK4_FOUND)
                     ${NEATPAD_GTK}/icons/adwaita/window-minimize-symbolic.svg
                     ${NEATPAD_GTK}/icons/adwaita/window-restore-symbolic.svg
                     ${NEATPAD_GTK}/icons/neatpad-gnome.svg ${NEATPAD_GTK}/shortcuts-dialog.ui
-                    ${NEATPAD_GTK}/macos.css
+                    ${NEATPAD_GTK}/macos.css ${NEATPAD_GTK}/macos-base.css
                     ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/c.syntax
                     ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/log.syntax
                     ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/markdown.syntax

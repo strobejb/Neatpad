@@ -572,9 +572,25 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
     (`src/Neatpad/gtk/icons/adwaita`, with their licence), GTK's own small ones (the chevrons, the menus) too, as
     GTK's built-in copies aren't drawn as Adwaita's. GTK looks in the icon theme first, so GNOME still shows
     its own, or the theme the user chose. To see what's missing: run with `XDG_DATA_DIRS=/nonexistent`.
-  - `src/Neatpad/gtk/macos.css`, loaded over the app's own CSS only on a macOS display: libadwaita's sizes are
-    GNOME's, roomier than a Mac's, and the system font stands taller. Shorter header bars, menu items and rows,
-    and the folder panel's icons and chevrons at 14px.
+  - Sizes: libadwaita's are GNOME's, roomier than a Mac's, and the system font stands taller. The CSS is in
+    layers, as GTK's provider priority, not selector specificity, decides between sheets:
+    - libadwaita (theme priority), then on a macOS display only `src/Neatpad/gtk/macos-base.css`
+      (`APPLICATION - 1`): its controls at a Mac's sizes, in general rules only (buttons, entries, toggles,
+      switches, header bars, rows, sidebar lists, menus, popovers, dialogs), and icon buttons square. Being
+      above libadwaita, a broad rule there (`button { padding }`) also overrides libadwaita's special cases
+      (`button.circular`, a toggle group's toggles), so each needs its own rule there.
+    - The app's own CSS (`APPLICATION`), on every platform: `app_css` (`appearance.c`) for its look, and no
+      sizes; `app_sizes_css(control)` for its widgets' sizes (the find and go-to bars, the banner, the status
+      bar, the recent files' rows), written as tuned on GNOME beside libadwaita's 34px controls and scaled by
+      the platform's control height over 34: 34 on GNOME, so the sizes are as tuned, and `MACOS_CONTROL`
+      (`neatpad.c`, 28) on macOS, which also sets the entries' height there. A size for the app's own widgets
+      goes in `app_sizes_css`, not `app_css`, so the Mac gets it too.
+    - `src/Neatpad/gtk/macos.css` (`APPLICATION + 1`), on macOS only, for the few of the app's widgets that
+      are a Mac's own: the folder panel's rows as a Finder sidebar's, its icons and chevrons at 14px, and
+      Preferences' page margins.
+    - The find bar's two rows are as wide as each other (a size group), so the entries start level whatever
+      the buttons and fonts measure. `macos-base.css` was written against libadwaita 1.10's nodes and sizes:
+      after an upgrade, look at the bars, Preferences and the menus on a Mac.
   - The cursor after a popover: a menu is a window of its own, and once one closes with the pointer still over
     the window, macOS sends no entered event, so GDK goes on thinking the pointer is over the menu and leaves
     the arrow (GTK 4.24). `src/Neatpad/gtk/macos.m`, the only Objective-C, posts one, as GDK does for a window

@@ -387,7 +387,7 @@ static void on_zoom_pane_clicked(GtkGestureClick *gesture, int presses, double x
 
 GtkWidget *status_bar(Editor *editor)
 {
-    GtkWidget  *box   = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 18);
+    GtkWidget  *box   = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0); // spaced by CSS (app_sizes_css)
     GtkGesture *click = gtk_gesture_click_new();
 
     gtk_widget_add_css_class(box, "neatpad-status");

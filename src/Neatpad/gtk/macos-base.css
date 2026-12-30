@@ -1,0 +1,60 @@
+/*
+ * macOS: libadwaita's controls at a Mac's sizes. GNOME's are sized for touch
+ * (34px buttons and entries, 50px rows), roomy beside a Mac's 22-28px. Only
+ * general rules, for what every window has: loaded only on a macOS display,
+ * above libadwaita and below the app's own CSS (neatpad.c), so the app's own
+ * sizes for its widgets still win, and macos.css over both.
+ */
+
+/* buttons, 24px rather than 34px */
+button { min-height: 22px; min-width: 16px; padding: 2px 8px; }
+
+button.image-button { min-width: 22px; padding-left: 2px; padding-right: 2px; }
+
+button.text-button.image-button, button.image-text-button { padding-left: 6px; padding-right: 8px; }
+
+/* round buttons, as libadwaita's 34px at the Mac's height */
+button.circular { min-width: 26px; min-height: 26px; padding: 0; }
+
+/* a toggle group's toggles as the buttons: icons square, as image buttons,
+   text padded at the sides (libadwaita's 34px and 8px) */
+toggle-group > toggle { min-height: 22px; min-width: 22px; padding: 0; }
+
+toggle-group > toggle.text-button, toggle-group > toggle.image-text-button { padding-left: 6px; padding-right: 6px; }
+
+/* entries: MACOS_CONTROL in neatpad.c (28px rather than 34px), which the app's
+   own sizes are scaled by; the other controls here are sized round it */
+
+/* switches, 20px rather than 26px */
+switch { padding: 2px; }
+
+switch > slider { min-width: 16px; min-height: 16px; }
+
+/* header bars and the bars round the content */
+headerbar { min-height: 36px; }
+
+headerbar > windowhandle > box { padding: 4px 6px 5px 6px; }
+
+.toolbar { padding: 5px; border-spacing: 5px; }
+
+searchbar > revealer > box { padding: 5px; border-spacing: 5px; }
+
+/* lists' rows, as a Mac's table and settings rows */
+row > box.header { min-height: 38px; margin-left: 10px; margin-right: 10px; }
+
+row > box.header > box.title { margin-top: 4px; margin-bottom: 4px; }
+
+row.expander > box > list > row > box.header { min-height: 38px; margin-left: 10px; margin-right: 10px; }
+
+/* sidebar-style lists, as libadwaita's (36px rows, 6px round them) at a Mac's sizes */
+.navigation-sidebar { padding-top: 4px; padding-bottom: 2px; }
+
+.navigation-sidebar > row { min-height: 28px; padding: 0 6px; margin: 0 4px 2px; }
+
+/* popovers and their menus */
+popover > contents { padding: 6px; }
+
+popover.menu modelbutton { min-height: 26px; padding: 0 8px; }
+
+/* dialogs' content */
+dialog .dialog-contents, window.dialog .dialog-contents { padding: 14px; }

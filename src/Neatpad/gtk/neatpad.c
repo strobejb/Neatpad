@@ -12,6 +12,11 @@
 
 #ifdef GDK_WINDOWING_MACOS
 #include <gdk/macos/gdkmacos.h>
+
+// a Mac's control height, rather than libadwaita's 34px: its entries, and what
+// the app's own sizes are scaled by; macos-base.css sizes its other controls
+// round it
+#define MACOS_CONTROL 28
 #endif
 
 // Neatpad has started: later starts are a new window
@@ -124,13 +129,16 @@ static void action_shortcuts(GSimpleAction *action, GVariant *parameter, gpointe
 // Each window asks about its own unsaved changes as it closes
 static void action_quit(GSimpleAction *action, GVariant *parameter, gpointer data)
 {
-    GList *windows = gtk_application_get_windows(GTK_APPLICATION(data));
+    // a copy, as a window that closes leaves the application's list
+    GList *windows = g_list_copy_deep(gtk_application_get_windows(GTK_APPLICATION(data)), (GCopyFunc)g_object_ref, 0);
 
     (void)action;
     (void)parameter;
 
     for (GList *w = windows; w; w = w->next)
         gtk_window_close(GTK_WINDOW(w->data));
+
+    g_list_free_full(windows, g_object_unref);
 }
 
 static const GActionEntry app_actions[] = {
@@ -239,11 +247,48 @@ static void on_startup(GApplication *app, gpointer data)
                                                GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
     g_object_unref(css);
 
+    // the app's own widgets' sizes, scaled to the platform's controls:
+    // libadwaita's 34px, or a Mac's (MACOS_CONTROL)
+    {
+        GtkCssProvider *sizes   = gtk_css_provider_new();
+        int             control = 34;
+        char           *text;
+
 #ifdef GDK_WINDOWING_MACOS
-    // on macOS, tighter than GNOME's sizes, over the app's own
+        if (GDK_IS_MACOS_DISPLAY(gdk_display_get_default()))
+            control = MACOS_CONTROL;
+#endif
+
+        text = app_sizes_css(control);
+        gtk_css_provider_load_from_string(sizes, text);
+        gtk_style_context_add_provider_for_display(gdk_display_get_default(), GTK_STYLE_PROVIDER(sizes),
+                                                   GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+        g_free(text);
+        g_object_unref(sizes);
+    }
+
+#ifdef GDK_WINDOWING_MACOS
+    // on macOS, tighter than GNOME's sizes: libadwaita's controls at a Mac's
+    // sizes, under the app's own CSS, then the app's widgets, over it
     if (GDK_IS_MACOS_DISPLAY(gdk_display_get_default()))
     {
+        GtkCssProvider *base  = gtk_css_provider_new();
         GtkCssProvider *macos = gtk_css_provider_new();
+
+        GtkCssProvider *entries = gtk_css_provider_new();
+        char           *rule    = g_strdup_printf("entry, spinbutton { min-height: %dpx; }", MACOS_CONTROL);
+
+        gtk_css_provider_load_from_resource(base, "/net/catch22/Neatpad/macos-base.css");
+        gtk_style_context_add_provider_for_display(gdk_display_get_default(), GTK_STYLE_PROVIDER(base),
+                                                   GTK_STYLE_PROVIDER_PRIORITY_APPLICATION - 1);
+        g_object_unref(base);
+
+        // the entries, as high as the controls the app's sizes are scaled by
+        gtk_css_provider_load_from_string(entries, rule);
+        gtk_style_context_add_provider_for_display(gdk_display_get_default(), GTK_STYLE_PROVIDER(entries),
+                                                   GTK_STYLE_PROVIDER_PRIORITY_APPLICATION - 1);
+        g_free(rule);
+        g_object_unref(entries);
 
         gtk_css_provider_load_from_resource(macos, "/net/catch22/Neatpad/macos.css");
         gtk_style_context_add_provider_for_display(gdk_display_get_default(), GTK_STYLE_PROVIDER(macos),

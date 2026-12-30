@@ -229,7 +229,6 @@ const char app_css[] = ".style-switcher { margin: 6px 0; }"
                                 ".neatpad-folder listview > row.menu-hover:selected:hover {"
                                 "  background-color: alpha(currentColor, 0.1); }"
                                 ".neatpad-status.below-bar { border-top: 1px solid alpha(@window_fg_color, 0.15); }"
-                                ".neatpad-status { padding: 10px 20px; }"
                                 // the folder panel's button, as small as the text beside it, so
                                 // the bar is no taller with it
                                 ".neatpad-status .folder-toggle { min-height: 0; min-width: 0; padding: 2px 4px;"
@@ -240,17 +239,9 @@ const char app_css[] = ".style-switcher { margin: 6px 0; }"
                                 "  margin: -3px -6px; font-weight: normal; }"
                                 // its icon dimmed as the panes' text is (dim-label's opacity)
                                 ".neatpad-status .folder-toggle > image { opacity: 0.55; }"
-                                // the find and go-to bars as Text Editor's: roomier, with taller
-                                // entries
-                                // 3px less above, as the toolbar view pads its bottom bars
+                                // the find and go-to bars: 3px less above, as the toolbar view pads its bottom bars
                                 // with 3px above them: 6px each side of the controls
                                 ".neatpad-bar > revealer > box { padding: 3px 12px 6px 12px; }"
-                                ".neatpad-bar entry { min-height: 38px; }"
-                                // its buttons and the highlight/filter group as tall as the
-                                // entries: 28px inside a button's padding, 32px inside the
-                                // group's; not the close button, which is round
-                                ".neatpad-bar button:not(.close) { min-height: 28px; }"
-                                ".neatpad-bar toggle-group > toggle { min-height: 32px; }"
                                 ".zoom-row > button:not(.circular) { min-width: 64px; }"
                                 ".recent-files { min-width: 300px; }"
                                 // the document's information: the folder under the name isn't
@@ -263,14 +254,47 @@ const char app_css[] = ".style-switcher { margin: 6px 0; }"
                                 // the encodings' separators, as a menu's between its sections
                                 ".info-encodings popover listview > header { padding: 0; min-height: 0; }"
                                 ".info-encodings popover listview > header > separator { margin: 6px 0; }"
-                                ".recent-files row { padding: 4px 4px 4px 10px; }"
                                 // the banner in the warning colour, as Text Editor's info bar,
                                 // paler in the background, as libadwaita's banner is
                                 ".neatpad-banner > box {"
                                 "  background-color: mix(@window_bg_color, @warning_bg_color, 0.3);"
-                                "  min-height: 38px; padding: 4px 6px 4px 12px; }"
+                                "  padding: 4px 6px 4px 12px; }"
                                 ".neatpad-banner > box:backdrop {"
                                 "  background-color: mix(@window_bg_color, @warning_bg_color, 0.15); }";
+
+//
+//	The app's own widgets' sizes, tuned on GNOME (as Text Editor's) beside
+//	libadwaita's 34px controls, as CSS for a platform whose controls are
+//	`control` px high: GNOME's sizes scaled by its controls over GNOME's, so
+//	the bars keep their proportions. macOS's controls are macos-base.css's.
+//
+char *app_sizes_css(int control)
+{
+    double scale  = control / 34.0;
+    int    row    = (int)(38 * scale + 0.5); // the bars' controls and the banner: GNOME's 34 + 4
+    int    pad    = (int)(5 * scale + 0.5);  // a button's padding above and below
+    int    group  = 3;                       // a toggle group's padding: libadwaita's, everywhere
+    int    status = (int)(10 * scale + 0.5);
+
+    return g_strdup_printf(
+        // the status bar's padding, and the space between its panes
+        ".neatpad-status { padding: %dpx %dpx; border-spacing: %dpx; }"
+        // the find and go-to bars roomier than the platform's controls: the
+        // entries, and the buttons and the highlight/filter group as tall as
+        // them; not the close button, which is round
+        ".neatpad-bar entry { min-height: %dpx; }"
+        ".neatpad-bar button:not(.close) { min-height: %dpx; padding-top: %dpx; padding-bottom: %dpx; }"
+        // icons square: buttons (the options' cog too) and toggles as wide as tall
+        ".neatpad-bar button.image-button:not(.close) {"
+        "  min-width: %dpx; padding-left: %dpx; padding-right: %dpx; }"
+        ".neatpad-bar toggle-group > toggle { min-height: %dpx; min-width: %dpx; }"
+        ".neatpad-banner > box { min-height: %dpx; }"
+        // the recent files' rows, round their name and folder
+        ".recent-files row { padding: %dpx %dpx %dpx %dpx; }",
+        status, 2 * status, (int)(18 * scale + 0.5), row, row - 2 * pad, pad, pad, row - 2 * pad, pad, pad,
+        row - 2 * group, row - 2 * group, row,
+        (int)(4 * scale + 0.5), (int)(4 * scale + 0.5), (int)(4 * scale + 0.5), (int)(10 * scale + 0.5));
+}
 
 GtkWidget *style_switcher(void)
 {

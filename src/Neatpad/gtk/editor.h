@@ -142,6 +142,7 @@ extern GSettings *desktop;
 
 // The application's own CSS (appearance.c)
 extern const char app_css[];
+char *app_sizes_css(int control);
 
 // The banner below the header bar (banner.c)
 GtkWidget *banner_new(Editor *editor);

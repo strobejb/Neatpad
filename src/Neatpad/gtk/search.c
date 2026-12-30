@@ -558,6 +558,16 @@ GtkWidget *search_bar(Editor *editor)
     gtk_center_box_set_center_widget(GTK_CENTER_BOX(find_line), find_row);
     gtk_center_box_set_end_widget(GTK_CENTER_BOX(find_line), close);
 
+    // both rows as wide as the wider one, both centred, so the entries start
+    // level whatever the platform's buttons measure
+    {
+        GtkSizeGroup *width = gtk_size_group_new(GTK_SIZE_GROUP_HORIZONTAL);
+
+        gtk_size_group_add_widget(width, find_row);
+        gtk_size_group_add_widget(width, replace_row);
+        g_object_unref(width);
+    }
+
     gtk_widget_set_halign(replace_row, GTK_ALIGN_CENTER);
     gtk_widget_set_hexpand(rows, TRUE);
     gtk_box_append(GTK_BOX(rows), find_line);

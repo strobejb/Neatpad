@@ -6,6 +6,7 @@
   <gresource prefix="/net/catch22/Neatpad">
     <file>shortcuts-dialog.ui</file>
     <file>macos.css</file>
+    <file>macos-base.css</file>
   </gresource>
   <!-- The syntax definitions, from src/TextView/syntax -->
   <gresource prefix="/net/catch22/Neatpad/syntax">
