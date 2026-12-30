@@ -48,6 +48,7 @@ terminal with its file and line, such as
 | `files PATTERN...` | The file names it's for, such as `*.c`. Any number. |
 | `comment LINE` or `comment START END` | What Toggle Comment (Ctrl+/) puts round a line: a line comment's marker, as `"//"`, or a block comment's two, as `"/*" "*/"`. Once at most; without it, nothing is toggled. Quote `"#"`, which would start a comment. |
 | `align SEPARATOR...` | What Align (Ctrl+Alt+A) lines up between a name and what follows it, as `"="`, or `":=" "="`: the first of them in a line, outside brackets. One with a space after it, as `": "`, stays after the word before it, and what follows it lines up instead (CSS, YAML, JSON). Once at most, ASCII; without it, the language has no Align. |
+| `hyphenated-words` | A `-` between two words joins them, so CSS's `background-color` is one word to the patterns below. A word still starts with a letter, `_` or a character beyond ASCII. |
 | `list NAME WORD...` | Words for `word in NAME` to look up. A list can go on over several `list` lines. |
 | `context NAME [KIND] [end-of-line]` | Starts a context: the rules after it, up to the next context, belong to it. |
 | `PATTERN [at line-start \| at file-start] KIND [enter NAME \| leave]` | A rule, in the context above it. `at line-start` matches only at a line's first character, as a Markdown heading's `#`; `at file-start` only at the file's first character, as a script's `#!` or Markdown's front matter. |
@@ -80,7 +81,7 @@ that enters or leaves a context.
 | `"text"` or `'text'` | That text, exactly as written. |
 | `number` | A digit, or `.` and a digit, and the letters, digits, `.` and `_` after it: `42`, `0x1F`, `3.14`, `10ms`. |
 | `timestamp` | A date or a time, as a log's lines start with: `2026-11-20`, `20/11/2026`, `12:34:56.789`, `2026-11-20T12:34:56Z`. Put it before `number`, which would match its first digits. |
-| `word` | A word: a letter, `_` or any character beyond ASCII, then any of those or digits. |
+| `word` | A word: a letter, `_` or any character beyond ASCII, then any of those or digits (and `-` between them, with `hyphenated-words`). |
 | `word in NAME` | A word in the list `NAME`, matching case. |
 | `word before word` | A word with another word after it on the line, as a declaration's type has its name: the `BOOL` of `BOOL fChecked`. Only the first word is matched. A `*` or `&` can be between them, against one word and spaced from the other (`TextView *view`, `Foo& foo`), so `a * b` and `a*b` aren't matched. Put it after the keyword lists, so `return x` stays a keyword. |
 | `space` | Spaces and tabs. |

@@ -439,7 +439,7 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
   `SyntaxLexer.cpp` colours a line by it, from the state the line before ended in. Painting keeps some of those
   states, which the line cache's reset forgets; a document over 1 MB, or a language whose lines carry no state
   (a log), colours each line on its own. The GTK app compiles the definitions in as a GResource (C and C++, Java,
-  JavaScript, TypeScript, JSON, HTML and XML (CDATA too), CSS, INI, TOML, YAML, WebAssembly text, Rust, Python, shell, q22 Strata, C#, Go, Lua, SQL,
+  JavaScript, TypeScript, JSON, HTML and XML (CDATA too), CSS, SCSS, INI, TOML, YAML, WebAssembly text, Rust, Python, shell, q22 Strata, C#, Go, Lua, SQL,
   assembly, diffs, CMake, Makefiles, Dockerfiles, git's ignore files, PlantUML, Mermaid, logs and Markdown, with its YAML front matter and Hugo's and Jekyll's template
   tags) and chooses one by the file's name. A rule `at file-start` matches only on the file's first line: Markdown's
   front matter, and JavaScript's and TypeScript's `#!`. Each kind of text has a style, a colour and bold or italic,

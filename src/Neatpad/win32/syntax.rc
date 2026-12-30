@@ -32,6 +32,7 @@ IDR_SYNTAX_GO         RCDATA "..\\..\\TextView\\syntax\\go.syntax"
 IDR_SYNTAX_LUA        RCDATA "..\\..\\TextView\\syntax\\lua.syntax"
 IDR_SYNTAX_PLANTUML   RCDATA "..\\..\\TextView\\syntax\\plantuml.syntax"
 IDR_SYNTAX_MERMAID    RCDATA "..\\..\\TextView\\syntax\\mermaid.syntax"
+IDR_SYNTAX_SCSS       RCDATA "..\\..\\TextView\\syntax\\scss.syntax"
 
 // The palettes, named by their file names, which Palettes.c lists: a palette
 // added here needs no code

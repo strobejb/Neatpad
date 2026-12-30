@@ -182,6 +182,7 @@ if(GTK4_FOUND)
                     ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/javascript.syntax
                     ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/html.syntax
                     ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/css.syntax
+                    ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/scss.syntax
                     ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/ini.syntax
                     ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/toml.syntax
                     ${CMAKE_CURRENT_SOURCE_DIR}/src/TextView/syntax/yaml.syntax

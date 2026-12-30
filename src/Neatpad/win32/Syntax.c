@@ -60,6 +60,7 @@ static const struct
     {IDR_SYNTAX_LUA, _T("lua.syntax")},
     {IDR_SYNTAX_PLANTUML, _T("plantuml.syntax")},
     {IDR_SYNTAX_MERMAID, _T("mermaid.syntax")},
+    {IDR_SYNTAX_SCSS, _T("scss.syntax")},
 };
 
 // The user's definitions read: each one's file name and text

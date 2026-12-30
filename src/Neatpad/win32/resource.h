@@ -59,6 +59,7 @@
 #define IDR_SYNTAX_LUA                  164
 #define IDR_SYNTAX_PLANTUML             166
 #define IDR_SYNTAX_MERMAID              167
+#define IDR_SYNTAX_SCSS                 169
 #define IDC_COMBO1                      1000
 #define IDC_COMBO2                      1001
 #define IDC_CHECK1                      1002
@@ -207,7 +208,7 @@
 // 
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
-#define _APS_NEXT_RESOURCE_VALUE        169
+#define _APS_NEXT_RESOURCE_VALUE        170
 #define _APS_NEXT_COMMAND_VALUE         40117
 #define _APS_NEXT_CONTROL_VALUE         1090
 #define _APS_NEXT_SYMED_VALUE           101

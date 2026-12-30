@@ -76,6 +76,7 @@ class SyntaxLexer
     std::vector<std::vector<int>>         m_stacks; // the stack of contexts each state is
     std::map<std::vector<int>, int>       m_states; // and the state each stack is
     Text                                  m_word;   // a word to look up, kept to reuse its memory
+    bool                                  m_hyphens = false; // whether - joins words
 };
 
 #endif

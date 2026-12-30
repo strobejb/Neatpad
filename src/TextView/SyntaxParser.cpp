@@ -70,6 +70,7 @@ class Parser
     bool Files(const Words &words);
     bool Comment(const Words &words);
     bool Align(const Words &words);
+    bool Hyphens(const Words &words);
     bool List(const Words &words);
     bool Context(const Words &words);
     bool Rule(const Words &words);
@@ -189,6 +190,9 @@ bool Parser::Statement(const Words &words)
     if (!first.quoted && first.text == "align")
         return Align(words);
 
+    if (!first.quoted && first.text == "hyphenated-words")
+        return Hyphens(words);
+
     if (!first.quoted && first.text == "list")
         return List(words);
 
@@ -196,6 +200,19 @@ bool Parser::Statement(const Words &words)
         return Context(words);
 
     return Rule(words);
+}
+
+//
+//	hyphenated-words: a - between two words joins them, as CSS's
+//	background-color is one word
+//
+bool Parser::Hyphens(const Words &words)
+{
+    if (words.size() != 1)
+        return Fail(m_line, "'hyphenated-words' takes nothing after it");
+
+    m_def->hyphens = true;
+    return true;
 }
 
 //

@@ -17,6 +17,7 @@
     <file>javascript.syntax</file>
     <file>html.syntax</file>
     <file>css.syntax</file>
+    <file>scss.syntax</file>
     <file>ini.syntax</file>
     <file>toml.syntax</file>
     <file>yaml.syntax</file>

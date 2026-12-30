@@ -107,6 +107,7 @@ struct SyntaxDefinition
     std::string                                  commentStart; // or what a block comment starts
     std::string                                  commentEnd;   // and ends with: /* */
     std::vector<std::string>                     align;    // what Align lines up in place of '=': ":="
+    bool                                         hyphens = false; // whether - joins words: background-color
     std::map<std::string, std::set<std::string>> lists;    // words, by list name
     std::vector<SyntaxContext>                   contexts; // lines start in the first
 };

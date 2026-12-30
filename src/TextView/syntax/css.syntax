@@ -6,6 +6,7 @@ language CSS
 files    *.css
 comment  "/*" "*/"
 align    ": "
+hyphenated-words
 
 list constants inherit initial unset revert none auto transparent currentColor
 

@@ -48,13 +48,21 @@ bool IsContinuation(uint32_t ch)
     return ch >= UNI_SUR_LOW_START && ch <= UNI_SUR_LOW_END;
 }
 
-// How many units from at are a word
-int WordLength(const tchar_t *text, int at, int length)
+// How many units from at are a word: with hyphens, a - between two words
+// joins them (background-color)
+int WordLength(const tchar_t *text, int at, int length, bool hyphens)
 {
     int end = at;
 
-    while (end < length && IsWord(Unit(text[end])))
-        end++;
+    while (end < length)
+    {
+        if (IsWord(Unit(text[end])))
+            end++;
+        else if (hyphens && text[end] == '-' && end + 1 < length && IsWord(Unit(text[end + 1])))
+            end++;
+        else
+            break;
+    }
 
     return end - at;
 }
@@ -305,6 +313,8 @@ SyntaxLexer::SyntaxLexer(const SyntaxDefinition &definition)
         m_lists.push_back(words);
     }
 
+    m_hyphens = definition.hyphens;
+
     for (const SyntaxContext &context : definition.contexts)
     {
         Context ready = { context.kind, context.endOfLine, {} };
@@ -372,7 +382,7 @@ int SyntaxLexer::Line(int state, const tchar_t *text, int length, SyntaxKind *ki
         // starts part way through one
         if (rule == 0)
         {
-            matched = IsWordStart(Unit(text[at])) ? WordLength(text, at, length) : 1;
+            matched = IsWordStart(Unit(text[at])) ? WordLength(text, at, length, m_hyphens) : 1;
             Fill(kinds ? kinds + at : 0, matched, context.kind);
         }
         else
@@ -446,13 +456,13 @@ int SyntaxLexer::Match(const Rule &rule, const tchar_t *text, int at, int length
         return TimestampLength(text, at, length);
 
     case SyntaxPattern::Word:
-        return IsWordStart(ch) ? WordLength(text, at, length) : 0;
+        return IsWordStart(ch) ? WordLength(text, at, length, m_hyphens) : 0;
 
     case SyntaxPattern::WordIn:
         if (!IsWordStart(ch))
             return 0;
 
-        end = at + WordLength(text, at, length);
+        end = at + WordLength(text, at, length, m_hyphens);
         m_word.assign(text + at, end - at);
 
         return m_lists[rule.list].count(m_word) ? end - at : 0;
@@ -461,7 +471,7 @@ int SyntaxLexer::Match(const Rule &rule, const tchar_t *text, int at, int length
         if (!IsWordStart(ch))
             return 0;
 
-        end = at + WordLength(text, at, length);
+        end = at + WordLength(text, at, length, m_hyphens);
 
         return WordFollows(text, end, length) ? end - at : 0;
 
@@ -469,7 +479,7 @@ int SyntaxLexer::Match(const Rule &rule, const tchar_t *text, int at, int length
         if (!IsWordStart(ch))
             return 0;
 
-        end  = at + WordLength(text, at, length);
+        end  = at + WordLength(text, at, length, m_hyphens);
         left = end;
         Spaces(text, &left, length);
 
@@ -501,7 +511,7 @@ int SyntaxLexer::Match(const Rule &rule, const tchar_t *text, int at, int length
         return CharacterLength(text, at, length);
 
     case SyntaxPattern::Capitalised:
-        end = WordLength(text, at, length);
+        end = WordLength(text, at, length, m_hyphens);
 
         return IsCapitalised(text, at, end) ? end : 0;
     }

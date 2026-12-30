@@ -227,6 +227,8 @@ void syntax_reports_mistakes_by_line()
     CHECK(parse_error(definition("language C\ncontext main\n  \"x\"  keyword  leave now\n")) == "4: unexpected 'now'");
     CHECK(parse_error(definition("language C\ncontext main\n  \"#\"  at start  heading\n")) ==
           "4: 'at' takes 'line-start' or 'file-start'");
+    CHECK(parse_error(definition("language C\nhyphenated-words yes\ncontext main\n")) ==
+          "3: 'hyphenated-words' takes nothing after it");
     CHECK(parse_error(definition("language C\nalign\ncontext main\n")) == "3: 'align' takes what lines up, as \":=\"");
     CHECK(parse_error(definition("language C\nalign \"=\"\nalign \":\"\ncontext main\n")) ==
           "4: 'align' is already given");
@@ -248,7 +250,7 @@ void syntax_reads_the_definitions_neatpad_has()
                               "python.syntax", "shell.syntax", "strata.syntax", "csharp.syntax", "diff.syntax",
                               "cmake.syntax", "makefile.syntax", "gitignore.syntax", "asm.syntax", "sql.syntax",
                               "dockerfile.syntax", "go.syntax", "lua.syntax", "plantuml.syntax",
-                              "mermaid.syntax" })
+                              "mermaid.syntax", "scss.syntax" })
     {
         std::ifstream     file(std::string(NEATPAD_SYNTAX_DIR) + "/" + name, std::ios::binary);
         std::stringstream text;
@@ -511,6 +513,7 @@ void lexer_colours_the_other_languages()
     Colourer javascript(built_in("javascript.syntax"));
     Colourer html(built_in("html.syntax"));
     Colourer css(built_in("css.syntax"));
+    Colourer scss(built_in("scss.syntax"));
     Colourer ini(built_in("ini.syntax"));
     Colourer toml(built_in("toml.syntax"));
     Colourer yaml(built_in("yaml.syntax"));
@@ -535,7 +538,17 @@ void lexer_colours_the_other_languages()
     CHECK(html.colour(U"]]>") == "ppp");
     CHECK(html.state == SyntaxLexer::START);
     CHECK(css.colour(U"a { color: #fff; }") == "k.P.tttttP.CCCCP.P");
+    CHECK(css.colour(U".my-nav { font-size: 1.5em; }") == "Pkkkkkk.P.tttttttttP.nnnnnP.P");
     CHECK(ini.colour(U"Name=Neat # x") == "ttttP........");
+
+    // SCSS: $variables, // comments, nesting, &, #{}, and url() whose // isn't a comment
+    CHECK(scss.colour(U"$base-color: #123 !default; // c") == "CCCCCCCCCCCP.CCCC.kkkkkkkkP.cccc");
+    CHECK(scss.colour(U".nav-bar {") == "Pkkkkkkk.P");
+    CHECK(scss.colour(U"  background: url(http://x/a.png);") == "..ttttttttttP.FFFFssssssssssssssFP");
+    CHECK(scss.colour(U"  &:hover { color: darken($c, 10%); }") == "..kP......P.tttttP.FFFFFFPCCP.nnPPP.P");
+    CHECK(scss.colour(U"  width: calc(100% - #{$side}); // c") == "..tttttP.FFFFPnnnP.P.PPCCCCCPPP.cccc");
+    CHECK(scss.colour(U"}") == "P");
+    CHECK(scss.state == SyntaxLexer::START);
     CHECK(toml.colour(U"date = 2026-12-16 # d") == "tttttP.nnnnnnnnnn.ccc");
     CHECK(yaml.colour(U"- run-tests: true # c") == "PPtttPtttttP.CCCCcccc");
 
