@@ -821,7 +821,7 @@ Sidebar *sidebar_new(const SidebarClient *client)
     GtkWidget          *panel   = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
     GtkWidget          *scroll  = gtk_scrolled_window_new();
     GtkEventController *keys    = gtk_shortcut_controller_new();
-    GtkShortcutTrigger *trigger = gtk_shortcut_trigger_parse_string(PRIMARY_TRIGGER("h"));
+    GtkShortcutTrigger *trigger = gtk_shortcut_trigger_parse_string("<Primary>h");
 
     sidebar->client = *client;
     sidebar->filter = GTK_FILTER(gtk_custom_filter_new(is_shown, sidebar, 0));

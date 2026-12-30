@@ -585,6 +585,13 @@ Each step is its own commit on `main`, and moves and formatting changes stay sep
     `cmake --install build --prefix /Applications` puts it there. The app's icon is in its resources too, for
     the About dialog where no icon theme has it. The bundle uses Homebrew's libraries where they are, so it
     runs where they're installed; one to give away would carry them (and be signed).
+  - Keys are a Mac app's: shortcuts take Command (`<Primary>`, `PRIMARY_MASK` in `primary.h`), not Control too.
+    The text takes the Mac's own moves (`mac_key` in `NeatpadTextView.cpp`): Option+arrows and Option+Backspace
+    or Delete by word, Command+Left and Right to the line's ends, Command+Up and Down to the document's,
+    Command+Backspace to the line's start, and Control+A and Control+E as Cocoa's. Option makes another
+    character of a key (Option+W is ∑), so `on_option_key` in `window.c` looks a shortcut with Alt up by the
+    key without Option, with Command as `<Primary>`, which the shortcut table holds as Control. PC keys are left to a
+    remapper such as Karabiner, whose usual PC-style rules give just these.
   - CI builds it too: `build.yml`'s `macos` job (macos-15, Homebrew's GTK), which checks the bundle and runs
     the core tests; the GTK tests need a desktop session.
   - Not yet: the GTK Inspector freezes there.

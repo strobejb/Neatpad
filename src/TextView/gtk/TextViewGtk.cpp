@@ -279,17 +279,11 @@ void TextViewGtk::Scrolled(bool vertical)
     m_scrollPause = g_timeout_add(SCROLL_PAUSE, OnScrollPause, this);
 }
 
-// On macOS, Command is Ctrl too (Command+Left a word, Command+Home the start),
-// as the app's shortcuts take either
+// Control is the engine's Ctrl. On macOS the widget gives the Mac's own keys
+// as the engine's (NeatpadTextView.cpp), rather than Command being Ctrl
 void TextViewGtk::SetModifiers(GdkModifierType state)
 {
-#ifdef __APPLE__
-    GdkModifierType control = (GdkModifierType)(GDK_CONTROL_MASK | GDK_META_MASK);
-#else
-    GdkModifierType control = GDK_CONTROL_MASK;
-#endif
-
-    m_modifiers = (state & GDK_SHIFT_MASK ? TVMOD_SHIFT : 0) | (state & control ? TVMOD_CTRL : 0) |
+    m_modifiers = (state & GDK_SHIFT_MASK ? TVMOD_SHIFT : 0) | (state & GDK_CONTROL_MASK ? TVMOD_CTRL : 0) |
                   (state & GDK_ALT_MASK ? TVMOD_ALT : 0);
 }
 

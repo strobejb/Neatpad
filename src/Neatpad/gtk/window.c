@@ -612,7 +612,7 @@ static gboolean on_drop(GtkDropTarget *target, const GValue *value, double x, do
 #ifdef __APPLE__
 //
 //	A key with Option on macOS: Option makes another character of it (Option+A
-//	is å), so the app's shortcuts with Alt don't match. Look them up by the key
+//	is a ring), so the app's shortcuts with Alt don't match. Look them up by the key
 //	as it is without Option, and run the one there is.
 //
 static gboolean on_option_key(GtkEventControllerKey *controller, guint keyval, guint keycode, GdkModifierType state,
@@ -638,6 +638,14 @@ static gboolean on_option_key(GtkEventControllerKey *controller, guint keyval, g
     // Option changed nothing (the arrows): the shortcuts match as they are
     if (plain == keyval)
         return FALSE;
+
+    // the app's <Primary> is Control in its table, matched by Command as the
+    // key comes; Control itself isn't it on macOS
+    if (mods & GDK_CONTROL_MASK)
+        return FALSE;
+
+    if (mods & GDK_META_MASK)
+        mods = (mods & ~GDK_META_MASK) | GDK_CONTROL_MASK;
 
     accel   = gtk_accelerator_name(plain, mods & ~(consumed & GDK_SHIFT_MASK));
     actions = gtk_application_get_actions_for_accel(gtk_window_get_application(GTK_WINDOW(window)), accel);

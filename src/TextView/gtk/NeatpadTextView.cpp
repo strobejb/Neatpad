@@ -16,9 +16,9 @@
 #include <string.h>
 
 // The modifier the widget's shortcuts take: Command on macOS, as GTK's
-// <Primary> is there, and Control too; Control elsewhere
+// <Primary> is there; Control elsewhere
 #ifdef __APPLE__
-static const GdkModifierType PRIMARY_MASK = (GdkModifierType)(GDK_META_MASK | GDK_CONTROL_MASK);
+static const GdkModifierType PRIMARY_MASK = GDK_META_MASK;
 #else
 static const GdkModifierType PRIMARY_MASK = GDK_CONTROL_MASK;
 #endif
@@ -154,6 +154,85 @@ static uint32_t engine_key(guint keyval)
 
 static void show_menu_at_caret(NeatpadTextView *self);
 
+#ifdef __APPLE__
+// A selection made by a move, if there's none, then deleted: Option+Backspace
+// deletes the word before the caret, Command+Backspace the line before it
+static void delete_by_move(NeatpadTextView *self, uint32_t key, GdkModifierType mods)
+{
+    TextView *view = view_of(self);
+
+    if (view->SelectionSize() == 0)
+    {
+        self->host->SetModifiers((GdkModifierType)(mods | GDK_SHIFT_MASK));
+        view->OnKeyDown(key, 0);
+    }
+
+    self->host->SetModifiers((GdkModifierType)0);
+    view->OnKeyDown(TVK_BACK, 0);
+}
+
+//
+//	The Mac's own keys for moving and deleting, as the engine's: Option moves
+//	and deletes by word, Command to the line's ends (with Up and Down the
+//	document's), and Control+A and Control+E, as Cocoa's text, go to the line's
+//	ends. Shift selects as it does on the engine's keys.
+//
+static gboolean mac_key(NeatpadTextView *self, guint keyval, GdkModifierType state)
+{
+    TextView        *view   = view_of(self);
+    GdkModifierType  shift  = (GdkModifierType)(state & GDK_SHIFT_MASK);
+    GdkModifierType  word   = (GdkModifierType)(shift | GDK_CONTROL_MASK);
+    bool             option = (state & GDK_ALT_MASK) && !(state & (GDK_META_MASK | GDK_CONTROL_MASK));
+    bool             cmd    = (state & GDK_META_MASK) && !(state & (GDK_ALT_MASK | GDK_CONTROL_MASK));
+    bool             ctrl   = (state & GDK_CONTROL_MASK) && !(state & (GDK_ALT_MASK | GDK_META_MASK));
+    uint32_t         key    = engine_key(keyval);
+    GdkModifierType  mods;
+
+    if (option && (key == TVK_LEFT || key == TVK_RIGHT))
+    {
+        mods = word;
+    }
+    else if (cmd && (key == TVK_LEFT || key == TVK_RIGHT))
+    {
+        key  = key == TVK_LEFT ? TVK_HOME : TVK_END;
+        mods = shift;
+    }
+    else if (cmd && (key == TVK_UP || key == TVK_DOWN))
+    {
+        key  = key == TVK_UP ? TVK_HOME : TVK_END;
+        mods = word;
+    }
+    else if (ctrl && (gdk_keyval_to_lower(keyval) == GDK_KEY_a || gdk_keyval_to_lower(keyval) == GDK_KEY_e))
+    {
+        key  = gdk_keyval_to_lower(keyval) == GDK_KEY_a ? TVK_HOME : TVK_END;
+        mods = shift;
+    }
+    else if (option && key == TVK_BACK)
+    {
+        delete_by_move(self, TVK_LEFT, GDK_CONTROL_MASK);
+        return TRUE;
+    }
+    else if (option && key == TVK_DELETE)
+    {
+        delete_by_move(self, TVK_RIGHT, GDK_CONTROL_MASK);
+        return TRUE;
+    }
+    else if (cmd && key == TVK_BACK)
+    {
+        delete_by_move(self, TVK_HOME, (GdkModifierType)0);
+        return TRUE;
+    }
+    else
+    {
+        return FALSE;
+    }
+
+    self->host->SetModifiers(mods);
+    view->OnKeyDown(key, 0);
+    return TRUE;
+}
+#endif
+
 static gboolean on_key_pressed(GtkEventControllerKey *controller, guint keyval, guint, GdkModifierType state,
                                gpointer data)
 {
@@ -168,6 +247,11 @@ static gboolean on_key_pressed(GtkEventControllerKey *controller, guint keyval, 
         show_menu_at_caret(self);
         return TRUE;
     }
+
+#ifdef __APPLE__
+    if (mac_key(self, keyval, state))
+        return TRUE;
+#endif
 
     if (key)
     {
@@ -191,6 +275,9 @@ static gboolean on_key_pressed(GtkEventControllerKey *controller, guint keyval, 
     // not with Alt too, which leaves Ctrl+Alt+A and the like to the app
     if ((state & PRIMARY_MASK) && !(state & GDK_ALT_MASK))
     {
+        // the engine's Ctrl, for undo and redo, which on macOS is Command
+        self->host->SetModifiers((GdkModifierType)((state & GDK_SHIFT_MASK) | GDK_CONTROL_MASK));
+
         switch (gdk_keyval_to_lower(keyval))
         {
         case GDK_KEY_a:

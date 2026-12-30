@@ -8,8 +8,6 @@
 //				given (window.c), its keys and actions, and starting again where
 //				it left off
 //
-#include <string.h>
-
 #include "editor.h"
 
 #ifdef GDK_WINDOWING_MACOS
@@ -111,34 +109,6 @@ static const GActionEntry app_actions[] = {
     {"quit", action_quit, 0, 0, 0, {0}},
 };
 
-//
-//	An action's keys. <Primary> is Command on macOS, where Control works too
-//	(PRIMARY_MASK); elsewhere it's Control.
-//
-static void set_accels(GtkApplication *app, const char *action, const char *const *keys)
-{
-    GPtrArray *all = g_ptr_array_new_with_free_func(g_free);
-
-    for (int i = 0; keys[i]; i++)
-    {
-        g_ptr_array_add(all, g_strdup(keys[i]));
-
-#ifdef __APPLE__
-        if (strstr(keys[i], "<Primary>"))
-        {
-            GString *control = g_string_new(keys[i]);
-
-            g_string_replace(control, "<Primary>", "<Control>", 0);
-            g_ptr_array_add(all, g_string_free(control, FALSE));
-        }
-#endif
-    }
-
-    g_ptr_array_add(all, 0);
-    gtk_application_set_accels_for_action(app, action, (const char *const *)all->pdata);
-    g_ptr_array_unref(all);
-}
-
 static void on_startup(GApplication *app, gpointer data)
 {
     static const struct
@@ -221,7 +191,7 @@ static void on_startup(GApplication *app, gpointer data)
 #endif
 
     for (size_t i = 0; i < G_N_ELEMENTS(accels); i++)
-        set_accels(GTK_APPLICATION(app), accels[i].action, accels[i].keys);
+        gtk_application_set_accels_for_action(GTK_APPLICATION(app), accels[i].action, accels[i].keys);
 }
 
 //

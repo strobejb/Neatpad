@@ -5,8 +5,9 @@
 //	MODULE:		primary.h
 //
 //	PURPOSE:	The modifier shortcuts and Ctrl+click take: Command on macOS,
-//				as GTK's <Primary> is there, and Control too, as a PC
-//				keyboard's Ctrl may come as either; Control elsewhere
+//				as GTK's <Primary> is there and as a Mac app's are (a PC
+//				keyboard's Ctrl is for something like Karabiner to make
+//				Command); Control elsewhere
 //
 #ifndef PRIMARY_INCLUDED
 #define PRIMARY_INCLUDED
@@ -14,11 +15,9 @@
 #include <gdk/gdk.h>
 
 #ifdef __APPLE__
-#define PRIMARY_MASK         (GDK_META_MASK | GDK_CONTROL_MASK)
-#define PRIMARY_TRIGGER(key) "<Primary>" key "|<Control>" key
+#define PRIMARY_MASK GDK_META_MASK
 #else
-#define PRIMARY_MASK         GDK_CONTROL_MASK
-#define PRIMARY_TRIGGER(key) "<Primary>" key
+#define PRIMARY_MASK GDK_CONTROL_MASK
 #endif
 
 #endif
