@@ -152,8 +152,7 @@
         <child>
           <object class="AdwShortcutsItem">
             <property name="title">Toggle Comment</property>
-            <property name="action-name">win.format</property>
-            <property name="action-target">'toggle-comment'</property>
+            <property name="accelerator">&lt;Primary&gt;slash</property>
           </object>
         </child>
         <child>
@@ -171,50 +170,43 @@
         <child>
           <object class="AdwShortcutsItem">
             <property name="title">Tidy Whitespace</property>
-            <property name="action-name">win.format</property>
-            <property name="action-target">'tidy-whitespace'</property>
+            <property name="accelerator">&lt;Primary&gt;&lt;Alt&gt;w</property>
           </object>
         </child>
         <child>
           <object class="AdwShortcutsItem">
             <property name="title">Align Lines</property>
-            <property name="action-name">win.format</property>
-            <property name="action-target">'align'</property>
+            <property name="accelerator">&lt;Primary&gt;&lt;Alt&gt;a</property>
           </object>
         </child>
         <child>
           <object class="AdwShortcutsItem">
             <property name="title">Move Aligned Column Left</property>
-            <property name="action-name">win.format</property>
-            <property name="action-target">'align-left'</property>
+            <property name="accelerator">&lt;Primary&gt;&lt;Alt&gt;bracketleft</property>
           </object>
         </child>
         <child>
           <object class="AdwShortcutsItem">
             <property name="title">Move Aligned Column Right</property>
-            <property name="action-name">win.format</property>
-            <property name="action-target">'align-right'</property>
+            <property name="accelerator">&lt;Primary&gt;&lt;Alt&gt;bracketright</property>
           </object>
         </child>
         <child>
           <object class="AdwShortcutsItem">
             <property name="title">Move Lines Up</property>
-            <property name="action-name">win.format</property>
-            <property name="action-target">'move-up'</property>
+            <property name="accelerator">&lt;Alt&gt;Up</property>
           </object>
         </child>
         <child>
           <object class="AdwShortcutsItem">
             <property name="title">Move Lines Down</property>
-            <property name="action-name">win.format</property>
-            <property name="action-target">'move-down'</property>
+            <property name="accelerator">&lt;Alt&gt;Down</property>
           </object>
         </child>
         <child>
           <object class="AdwShortcutsItem">
             <property name="title">Duplicate Lines</property>
-            <property name="action-name">win.format</property>
-            <property name="action-target">'duplicate'</property>
+            <property name="accelerator">&lt;Primary&gt;&lt;Shift&gt;d</property>
           </object>
         </child>
       </object>
