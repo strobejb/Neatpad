@@ -19,6 +19,7 @@ list keywords  typeof void delete debugger with
 list constants true false null undefined NaN Infinity
 
 context main
+    "#!" at file-start preprocessor  enter shebang   # #!/usr/bin/env node
     "//"               comment       enter line-comment
     "/*"               comment       enter block-comment
     '"'                string        enter string
@@ -32,6 +33,9 @@ context main
     punctuation        punctuation
 
 context line-comment  comment  end-of-line
+
+# #!, on the first line only
+context shebang  preprocessor  end-of-line
 
 context block-comment  comment
     "*/"               comment       leave

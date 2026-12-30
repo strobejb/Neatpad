@@ -85,6 +85,7 @@ struct SyntaxRule
     SyntaxKind    kind   = SyntaxKind::Plain;
     SyntaxAction  action = SyntaxAction::Stay;
     bool          lineStart = false; // matches only at the start of a line
+    bool          fileStart = false; // and only the file's first line
     std::string   target;  // the context entered
     int           enter = -1; // the context entered, as an index into contexts
     int           line  = 0;  // where it's defined

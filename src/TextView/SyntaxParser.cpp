@@ -336,7 +336,7 @@ bool Parser::Context(const Words &words)
 }
 
 //
-//	PATTERN [at line-start] KIND [enter NAME | leave]
+//	PATTERN [at line-start | at file-start] KIND [enter NAME | leave]
 //
 bool Parser::Rule(const Words &words)
 {
@@ -394,10 +394,11 @@ bool Parser::Rule(const Words &words)
     // where it can match
     if (i < words.size() && !words[i].quoted && words[i].text == "at")
     {
-        if (i + 1 == words.size() || words[i + 1].text != "line-start")
-            return Fail(m_line, "'at' takes 'line-start'");
+        if (i + 1 == words.size() || (words[i + 1].text != "line-start" && words[i + 1].text != "file-start"))
+            return Fail(m_line, "'at' takes 'line-start' or 'file-start'");
 
         rule.lineStart = true;
+        rule.fileStart = words[i + 1].text == "file-start";
         i += 2;
     }
 

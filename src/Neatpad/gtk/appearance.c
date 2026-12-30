@@ -272,13 +272,14 @@ char *app_sizes_css(int control)
     int    pad    = (int)(5 * scale + 0.5);  // a button's padding above and below
     int    group  = 3;                       // a toggle group's padding: libadwaita's, everywhere
     int    status = (int)(10 * scale + 0.5);
-    int    bar    = (int)(9 * scale + 0.5); // the find and go-to bars, above and below their controls
+    int    above  = (int)(5 * scale + 0.5);  // the find and go-to bars, above their controls
+    int    below  = (int)(7 * scale + 0.5);  // and below
 
     return g_strdup_printf(
         // the status bar's padding, and the space between its panes
         ".neatpad-status { padding: %dpx %dpx; border-spacing: %dpx; }"
-        // the find and go-to bars' padding, as much above their controls as below
-        ".neatpad-bar > revealer > box { padding: %dpx 12px; }"
+        // the find and go-to bars' padding round their controls
+        ".neatpad-bar > revealer > box { padding: %dpx 12px %dpx 12px; }"
         // the find and go-to bars roomier than the platform's controls: the
         // entries, and the buttons and the highlight/filter group as tall as
         // them; not the close button, which is round
@@ -291,8 +292,8 @@ char *app_sizes_css(int control)
         ".neatpad-banner > box { min-height: %dpx; }"
         // the recent files' rows, round their name and folder
         ".recent-files row { padding: %dpx %dpx %dpx %dpx; }",
-        status, 2 * status, (int)(18 * scale + 0.5), bar, row, row - 2 * pad, pad, pad, row - 2 * pad, pad, pad,
-        row - 2 * group, row - 2 * group, row,
+        status, 2 * status, (int)(18 * scale + 0.5), above, below, row, row - 2 * pad, pad, pad, row - 2 * pad, pad,
+        pad, row - 2 * group, row - 2 * group, row,
         (int)(4 * scale + 0.5), (int)(4 * scale + 0.5), (int)(4 * scale + 0.5), (int)(10 * scale + 0.5));
 }
 

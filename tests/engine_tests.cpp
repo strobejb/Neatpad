@@ -671,6 +671,39 @@ void engine_colours_syntax_across_lines()
 }
 
 //
+//	A rule 'at file-start' matches only on the document's first line, the
+//	state a line starts in found from there: whether the last line laid out
+//	is coloured as a comment
+//
+static bool last_line_in_front_matter(const char32_t *text)
+{
+    EngineView  v(text);
+    FakeCanvas  canvas;
+    TextRect    rect    = {0, 0, 640, 480};
+    uint32_t    comment = TV_RGB(0, 128, 0);
+    const char *md      = "# neatpad-syntax-v1\n"
+                          "language Markdown\n"
+                          "files *.md\n"
+                          "context main\n"
+                          "    \"---\"  at file-start  keyword  enter front\n"
+                          "context front  comment\n"
+                          "    \"---\"  at line-start  keyword  leave\n";
+
+    CHECK(v.view->ChooseSyntax(&md, 1, "x.md") == 0);
+    v.view->SetSyntaxStyle(SyntaxKind::Comment, comment, false, false);
+    v.view->Paint(canvas, &rect);
+
+    return !last_foregrounds.empty() && last_foregrounds[0] == comment;
+}
+
+void engine_colours_syntax_from_the_file_start()
+{
+    CHECK(last_line_in_front_matter(U"---\nx"));
+    CHECK(!last_line_in_front_matter(U"---\nx\n---\nx"));
+    CHECK(!last_line_in_front_matter(U"x\n---\nx"));
+}
+
+//
 //	Whitespace marks: what painting a row with a style adds to it, on 16-pixel
 //	rows of 8-pixel cells, a tab's width 4 cells
 //
@@ -1351,6 +1384,7 @@ const test_case tests[] =
     { "engine_restores_its_recovery_state", engine_restores_its_recovery_state },
     { "engine_highlights_matches_regardless_of_case", engine_highlights_matches_regardless_of_case },
     { "engine_colours_syntax_across_lines", engine_colours_syntax_across_lines },
+    { "engine_colours_syntax_from_the_file_start", engine_colours_syntax_from_the_file_start },
     { "engine_shows_whitespace", engine_shows_whitespace },
     { "engine_matches_brackets", engine_matches_brackets },
     { "engine_toggles_comments", engine_toggles_comments },

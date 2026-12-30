@@ -26,6 +26,7 @@ list types     Array Promise Record Partial Required Readonly Pick Omit Map Set 
 list constants true false null NaN Infinity
 
 context main
+    "#!" at file-start preprocessor  enter shebang   # #!/usr/bin/env node
     "//"               comment       enter line-comment
     "/*"               comment       enter block-comment
     '"'                string        enter string
@@ -42,6 +43,9 @@ context main
     punctuation        punctuation
 
 context line-comment  comment  end-of-line
+
+# #!, on the first line only
+context shebang  preprocessor  end-of-line
 
 context block-comment  comment
     "*/"               comment       leave

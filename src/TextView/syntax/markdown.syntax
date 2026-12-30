@@ -1,18 +1,26 @@
 # neatpad-syntax-v1
 #
-#   Markdown: headings, emphasis, code, links and HTML comments.
-#   Simplified: emphasis and code spans end with their line.
+#   Markdown: headings, emphasis, code, links and HTML comments, YAML front
+#   matter (between --- lines at the file's start), and the template tags of
+#   Hugo ({{< >}}, {{% %}}) and Jekyll ({% %}). Simplified: emphasis and code
+#   spans end with their line.
 #
 language Markdown
 files    *.md *.markdown
 comment  "<!--" "-->"
 
+list yaml-constants true false yes no on off null True False Yes No On Off Null TRUE FALSE NULL
+
 context main
+    "---"    at file-start     keyword    enter front-matter
     escape                     escape
     "#"      at line-start     heading    enter heading
     "```"    at line-start     code       enter fence
     "~~~"    at line-start     code       enter tilde-fence
     "<!--"                     comment    enter html-comment
+    "{{<"                      preprocessor  enter shortcode
+    "{{%"                      preprocessor  enter shortcode-markdown
+    "{%"                       preprocessor  enter liquid-tag
     "`"                        code       enter code
     "**"                       strong     enter strong
     "__"                       strong     enter strong-underscores
@@ -55,3 +63,72 @@ context emphasis-underscore  emphasis  end-of-line
 
 context link  link  end-of-line
     "]"                        link       leave
+
+# Hugo's {{< name "arg" >}} and {{% name %}}, and Liquid's {% tag %}: over lines
+context shortcode  preprocessor
+    '"'                        string     enter tag-string
+    ">}}"                      preprocessor  leave
+
+context shortcode-markdown  preprocessor
+    '"'                        string     enter tag-string
+    "%}}"                      preprocessor  leave
+
+context liquid-tag  preprocessor
+    '"'                        string     enter tag-string
+    "%}"                       preprocessor  leave
+
+context tag-string  string  end-of-line
+    escape                     escape
+    '"'                        string     leave
+
+# YAML front matter, coloured as yaml.syntax colours YAML, to its closing ---
+context front-matter
+    "---"    at line-start     keyword    leave
+    "..."    at line-start     keyword    leave
+    "#"                        comment    enter yaml-comment
+    '"'                        string     enter yaml-string
+    "'"                        string     enter yaml-literal
+    "- "                       punctuation
+    word before "-"            type       # a-key:
+    word before "."            type       # a.key:
+    word before ":"            type       # key:
+    ":"                        punctuation   enter yaml-value
+    "&"                        preprocessor  enter yaml-anchor
+    "*"                        preprocessor  enter yaml-anchor
+    "!"                        preprocessor  enter yaml-anchor
+    timestamp                  number
+    number                     number
+    word in yaml-constants     constant
+    punctuation                punctuation
+
+context yaml-comment  comment  end-of-line
+
+context yaml-value  plain  end-of-line
+    " #"                       comment    enter yaml-comment
+    '"'                        string     enter yaml-string
+    "'"                        string     enter yaml-literal
+    "&"                        preprocessor  enter yaml-anchor
+    "*"                        preprocessor  enter yaml-anchor
+    "!"                        preprocessor  enter yaml-anchor
+    timestamp                  number
+    number                     number
+    word in yaml-constants     constant
+    "~"                        constant
+    "|"                        punctuation
+    ">"                        punctuation
+    "["                        punctuation
+    "]"                        punctuation
+    "{"                        punctuation
+    "}"                        punctuation
+    ","                        punctuation
+
+context yaml-anchor  preprocessor  end-of-line
+    space                      plain      leave
+
+context yaml-string  string  end-of-line
+    escape                     escape
+    '"'                        string     leave
+
+context yaml-literal  string  end-of-line
+    "''"                       escape
+    "'"                        string     leave

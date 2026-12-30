@@ -311,7 +311,8 @@ SyntaxLexer::SyntaxLexer(const SyntaxDefinition &definition)
 
         for (const SyntaxRule &rule : context.rules)
         {
-            Rule r = { rule.pattern, FromUtf8(rule.text), -1, rule.kind, rule.action, rule.enter, rule.lineStart };
+            Rule r = { rule.pattern, FromUtf8(rule.text), -1, rule.kind, rule.action, rule.enter, rule.lineStart,
+                       rule.fileStart };
 
             if (rule.pattern == SyntaxPattern::WordIn)
                 r.list = listNumbers[rule.text];
@@ -335,8 +336,10 @@ SyntaxLexer::SyntaxLexer(const SyntaxDefinition &definition)
         m_contexts.push_back(ready);
     }
 
-    // the state lines start in: in the first context
+    // the state lines start in: in the first context (START), and FIRST, the
+    // same stack, which no line ends in
     State({ 0 });
+    m_stacks.push_back({ 0 });
 }
 
 //
@@ -345,6 +348,7 @@ SyntaxLexer::SyntaxLexer(const SyntaxDefinition &definition)
 int SyntaxLexer::Line(int state, const tchar_t *text, int length, SyntaxKind *kinds)
 {
     std::vector<int> stack = m_stacks[state];
+    bool             first = state == FIRST;
     int              at    = 0;
 
     while (at < length)
@@ -355,7 +359,7 @@ int SyntaxLexer::Line(int state, const tchar_t *text, int length, SyntaxKind *ki
 
         for (int r : context.first[FirstUnit(Unit(text[at]))])
         {
-            matched = Match(context.rules[r], text, at, length);
+            matched = Match(context.rules[r], text, at, length, first);
 
             if (matched > 0)
             {
@@ -409,13 +413,16 @@ bool SyntaxLexer::Stateless() const
 //
 //	How many units a rule matches at, or 0 if it doesn't
 //
-int SyntaxLexer::Match(const Rule &rule, const tchar_t *text, int at, int length)
+int SyntaxLexer::Match(const Rule &rule, const tchar_t *text, int at, int length, bool first)
 {
     uint32_t ch   = Unit(text[at]);
     int      left = length - at;
     int      end  = at;
 
     if (rule.lineStart && at != 0)
+        return 0;
+
+    if (rule.fileStart && !first)
         return 0;
 
     switch (rule.pattern)

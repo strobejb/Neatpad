@@ -50,7 +50,7 @@ terminal with its file and line, such as
 | `align SEPARATOR...` | What Align (Ctrl+Alt+A) lines up between a name and what follows it, as `"="`, or `":=" "="`: the first of them in a line, outside brackets. One with a space after it, as `": "`, stays after the word before it, and what follows it lines up instead (CSS, YAML, JSON). Once at most, ASCII; without it, the language has no Align. |
 | `list NAME WORD...` | Words for `word in NAME` to look up. A list can go on over several `list` lines. |
 | `context NAME [KIND] [end-of-line]` | Starts a context: the rules after it, up to the next context, belong to it. |
-| `PATTERN [at line-start] KIND [enter NAME \| leave]` | A rule, in the context above it. `at line-start` matches only at a line's first character, as a Markdown heading's `#`. |
+| `PATTERN [at line-start \| at file-start] KIND [enter NAME \| leave]` | A rule, in the context above it. `at line-start` matches only at a line's first character, as a Markdown heading's `#`; `at file-start` only at the file's first character, as a script's `#!` or Markdown's front matter. |
 
 - The first line is the version marker, `# neatpad-syntax-v1`, exactly.
 - Words are separated by spaces or tabs. Indenting means nothing, but makes the rules easy to read.
@@ -109,7 +109,7 @@ A definition with a mistake isn't used. The error gives its line, such as
 - a missing or different version marker, or no `language` line
 - a statement or pattern that isn't one of the above, or an unknown kind
 - a quote that isn't closed, or an empty one
-- `at` without `line-start` after it
+- `at` without `line-start` or `file-start` after it
 - a rule before the first `context`, or no context at all
 - two contexts with the same name
 - `enter` a context, or `word in` a list, that isn't defined

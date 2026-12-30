@@ -181,8 +181,12 @@ int TextView::SyntaxState(const TextCoord *line)
 {
     std::vector<tchar_t> text(LINE_LAYOUT_LIMIT);
     size_w               from  = 0;
-    int                  state = SyntaxLexer::START;
+    int                  state = SyntaxLexer::FIRST;
     int                  count = 0;
+
+    // the file's first line, where rules 'at file-start' match
+    if (line->line_begin.byte_offset == m_pTextDoc->line_at(TextPos(0)).line().line_begin.byte_offset)
+        return SyntaxLexer::FIRST;
 
     if (m_pSyntax->Stateless() || m_pTextDoc->byte_length() > SYNTAX_STATE_LIMIT)
         return SyntaxLexer::START;

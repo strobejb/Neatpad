@@ -24,8 +24,12 @@ class SyntaxLexer
   public:
     explicit SyntaxLexer(const SyntaxDefinition &definition);
 
-    // The state the first line starts in
+    // The state a line starts in at first, in the first context
     static const int START = 0;
+
+    // The state the file's first line starts in: START, where rules
+    // 'at file-start' can match too
+    static const int FIRST = 1;
 
     // Colours a line, starting in the state the line before ended in: a kind
     // for each of its units, unless kinds is 0. Returns the state the line
@@ -49,6 +53,7 @@ class SyntaxLexer
         SyntaxAction  action;
         int           enter;
         bool          lineStart;
+        bool          fileStart;
     };
 
     // The rules that can match at a character, by its first unit: one list for
@@ -63,7 +68,7 @@ class SyntaxLexer
         std::vector<int>  first[FIRST_UNITS]; // rules, in order, by first unit
     };
 
-    int Match(const Rule &rule, const tchar_t *text, int at, int length);
+    int Match(const Rule &rule, const tchar_t *text, int at, int length, bool first);
     int State(const std::vector<int> &stack);
 
     std::vector<Context>                  m_contexts;

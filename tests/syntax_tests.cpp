@@ -90,7 +90,7 @@ struct Colourer
     }
 
     SyntaxLexer lexer;
-    int         state = SyntaxLexer::START;
+    int         state = SyntaxLexer::FIRST; // the first line colour() gives is the file's
 };
 
 // How many units a character is in this build
@@ -165,7 +165,13 @@ void syntax_reads_a_definition()
     // a rule can match only at a line's start
     CHECK(ParseSyntax(definition("language M\ncontext main\n    \"#\"  at line-start  heading\n"), &def, &error));
     CHECK(def.contexts[0].rules[0].lineStart);
+    CHECK(!def.contexts[0].rules[0].fileStart);
     CHECK(def.contexts[0].rules[0].kind == SyntaxKind::Heading);
+
+    // or only at the file's start
+    CHECK(ParseSyntax(definition("language M\ncontext main\n    \"---\"  at file-start  keyword\n"), &def, &error));
+    CHECK(def.contexts[0].rules[0].lineStart);
+    CHECK(def.contexts[0].rules[0].fileStart);
 }
 
 void syntax_reads_quotes_comments_and_line_endings()
@@ -220,7 +226,7 @@ void syntax_reports_mistakes_by_line()
           "4: 'enter' takes a context's name");
     CHECK(parse_error(definition("language C\ncontext main\n  \"x\"  keyword  leave now\n")) == "4: unexpected 'now'");
     CHECK(parse_error(definition("language C\ncontext main\n  \"#\"  at start  heading\n")) ==
-          "4: 'at' takes 'line-start'");
+          "4: 'at' takes 'line-start' or 'file-start'");
     CHECK(parse_error(definition("language C\nalign\ncontext main\n")) == "3: 'align' takes what lines up, as \":=\"");
     CHECK(parse_error(definition("language C\nalign \"=\"\nalign \":\"\ncontext main\n")) ==
           "4: 'align' is already given");
@@ -345,6 +351,33 @@ void lexer_colours_markdown()
     CHECK(c.colour(U"# not a heading") == "ooooooooooooooo");
     CHECK(c.colour(U"```") == "ooo");
     CHECK(c.state == SyntaxLexer::START);
+
+    // Hugo's shortcodes and Liquid's tags, a shortcode over lines
+    CHECK(c.colour(U"See {{< ref \"a.md\" >}} or {% link x %}") ==
+          "...." "pppppppp" "ssssss" "pppp" "...." "pppppppppppp");
+    CHECK(c.colour(U"{{% note") == "pppppppp");
+    CHECK(c.colour(U"%}} *x*") == "ppp.iii");
+
+    // YAML front matter, only at the file's start
+    Colourer front(text.str());
+
+    CHECK(front.colour(U"---") == "kkk");
+    CHECK(front.state != SyntaxLexer::START);
+    CHECK(front.colour(U"title: \"Hi\" # c") == "tttttP.sssscccc");
+    CHECK(front.colour(U"# not a heading") == "ccccccccccccccc");
+    CHECK(front.colour(U"draft: true") == "tttttP.CCCC");
+    CHECK(front.colour(U"  - go_lang") == "..PP.......");
+    CHECK(front.colour(U"---") == "kkk");
+    CHECK(front.state == SyntaxLexer::START);
+    CHECK(front.colour(U"# Heading") == "hhhhhhhhh");
+    CHECK(front.colour(U"---") == "...");
+    CHECK(front.state == SyntaxLexer::START);
+
+    Colourer later(text.str());
+
+    CHECK(later.colour(U"Text") == "....");
+    CHECK(later.colour(U"---") == "...");
+    CHECK(later.colour(U"# Heading") == "hhhhhhhhh");
 #endif
 }
 
@@ -482,6 +515,8 @@ void lexer_colours_the_other_languages()
 
     CHECK(java.colour(U"@Override") == "ppppppppp");
     CHECK(java.colour(U"Widget w = new Widget(); // c") == "tttttt...P.kkk.ttttttPPP.cccc");
+    CHECK(javascript.colour(U"#!/usr/bin/env node") == "ppppppppppppppppppp");
+    CHECK(javascript.colour(U"#!x") == "PP.");
     CHECK(javascript.colour(U"class A extends B { f(x) { return `${x}`; } }") ==
           "kkkkk.t.kkkkkkk.t.P.FP.P.P.kkkkkk.see.esP.P.P");
     CHECK(html.colour(U"<a href=\"x\" disabled>Tom &amp; co</a>") == "Pk.ttttPsss.kkkkkkkkP....eeeee...PPkP");
