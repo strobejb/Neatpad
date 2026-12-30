@@ -27,6 +27,9 @@ list types     HRESULT LRESULT WPARAM LPARAM COLORREF RECT POINT SIZE MSG
 
 list constants true false NULL nullptr TRUE FALSE
 
+# the directives that name a file: #include <stdio.h>
+list includes  include include_next import
+
 context main
     "//"               comment       enter line-comment
     "/*"               comment       enter block-comment
@@ -57,3 +60,15 @@ context character  string  end-of-line
 context directive  preprocessor  end-of-line
     "//"               comment       enter line-comment
     "/*"               comment       enter block-comment
+    '"'                string        enter string
+    word in includes   preprocessor  enter include
+
+# the file an #include names, "file.h" or <file.h>, as a string
+context include  preprocessor  end-of-line
+    "//"               comment       enter line-comment
+    "/*"               comment       enter block-comment
+    '"'                string        enter string
+    "<"                string        enter angle-file
+
+context angle-file  string  end-of-line
+    ">"                string        leave

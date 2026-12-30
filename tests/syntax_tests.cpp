@@ -471,7 +471,11 @@ void lexer_reads_the_definitions_neatpad_has()
 
     Colourer c(text.str());
 
-    CHECK(c.colour(U"#include <x.h> // c") == "ppppppppppppppp" "cccc");
+    CHECK(c.colour(U"#include <x.h> // c") == "ppppppppp" "sssss" "p" "cccc");
+    CHECK(c.colour(U"#  include \"a//b.h\"") == "ppppppppppp" "ssssssss");
+    CHECK(c.colour(U"#define URL \"http://x\" // c") == "pppppppppppp" "ssssssssss" "p" "cccc");
+    CHECK(c.colour(U"#if A < B /* c */") == "ppppppppppccccccc");
+    CHECK(c.colour(U"#define includes_x <y>") == "pppppppppppppppppppppp");
     CHECK(c.colour(U"if (p == NULL) return 0;") == "kk.P..PP.CCCCP.kkkkkk.nP");
     CHECK(c.colour(U"BOOL fChecked = (DWORD)x;") == "tttt" "." "........" "." "P" "." "P" "ttttt" "P" "." "P");
     CHECK(c.colour(U"LRESULT CALLBACK WndProc(") == "ttttttt" "." "tttttttt" "." "FFFFFFF" "P");
