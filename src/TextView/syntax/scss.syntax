@@ -1,0 +1,106 @@
+# neatpad-syntax-v1
+#
+#   SCSS: CSS with // comments, $variables, nesting, & and #{} interpolation,
+#   and Sass's @rules (@mixin, @include, @use, @if)
+#
+language SCSS
+files    *.scss
+comment  "//"
+align    ": "
+hyphenated-words
+
+list constants inherit initial unset revert none auto transparent currentColor true false null
+
+# selectors, and $variables and @rules outside braces
+context main
+    "//"               comment       enter line-comment
+    "/*"               comment       enter comment
+    "{"                punctuation   enter block
+    "@"                keyword       enter at-rule
+    "#{"               punctuation   enter interpolation
+    "$"                constant      enter declaration
+    '"'                string        enter double
+    "'"                string        enter single
+    number             number
+    word               keyword
+    punctuation        punctuation
+
+context line-comment  comment  end-of-line
+
+context comment  comment
+    "*/"               comment       leave
+
+# @mixin, @include, @media
+context at-rule  keyword  end-of-line
+    word               keyword       leave
+
+# $name: value; outside braces
+context declaration  plain  end-of-line
+    word before ":"    constant      # $base-color:
+    ";"                punctuation   leave
+    "//"               comment       enter line-comment
+    "/*"               comment       enter comment
+    '"'                string        enter double
+    "'"                string        enter single
+    "!default"         keyword
+    "!global"          keyword
+    "#{"               punctuation   enter interpolation
+    "#"                constant      enter hex-colour
+    "$"                constant      enter variable
+    number             number
+    word in constants  constant
+    word before "("    function
+    punctuation        punctuation
+
+# property: value; braces inside go in pairs, as nesting's do
+context block  plain
+    "//"               comment       enter line-comment
+    "/*"               comment       enter comment
+    "}"                punctuation   leave
+    "{"                punctuation   enter block
+    "@"                keyword       enter at-rule
+    '"'                string        enter double
+    "'"                string        enter single
+    "!important"       keyword
+    "!default"         keyword
+    "!global"          keyword
+    "&"                keyword       # the parent selector: &:hover, &-suffix
+    "#{"               punctuation   enter interpolation
+    "#"                constant      enter hex-colour
+    "$"                constant      enter variable
+    "url("             function      enter url
+    number             number
+    word in constants  constant
+    word before ":"    type          # a property: background-color:
+    word before "("    function      # rgba(, darken(, a mixin's arguments
+    punctuation        punctuation
+
+# $name, in a value
+context variable  constant  end-of-line
+    word               constant      leave
+    space              plain         leave
+    punctuation        punctuation   leave
+
+# #{$name}
+context interpolation  plain  end-of-line
+    "}"                punctuation   leave
+    "$"                constant      enter variable
+    word before "("    function
+    punctuation        punctuation
+
+# url(path), whose // isn't a comment
+context url  string  end-of-line
+    ")"                function      leave
+
+# #fff, #1a2b3c
+context hex-colour  constant  end-of-line
+    number             constant      leave
+    word               constant      leave
+
+context double  string  end-of-line
+    escape             escape
+    '"'                string        leave
+
+context single  string  end-of-line
+    escape             escape
+    "'"                string        leave

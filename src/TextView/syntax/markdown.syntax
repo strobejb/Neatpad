@@ -71,24 +71,40 @@ context url  link  end-of-line
     ")"                        plain      leave
     ">"                        plain      leave
 
-# Hugo's {{< name "arg" >}} and {{% name %}}, and Liquid's {% tag %}: over lines
+# Hugo's {{< name param="value" >}} and {{% name %}}, and Liquid's {% tag %}:
+# over lines. A parameter's name is coloured as front matter's keys are, the
+# tag's other words as keywords.
 context shortcode  preprocessor
-    '"'                        string     enter tag-string
     ">}}"                      preprocessor  leave
+    '"'                        string     enter tag-string
+    word before "="            function
+    number                     number
+    word                       keyword
+    punctuation                punctuation
 
 context shortcode-markdown  preprocessor
-    '"'                        string     enter tag-string
     "%}}"                      preprocessor  leave
+    '"'                        string     enter tag-string
+    word before "="            function
+    number                     number
+    word                       keyword
+    punctuation                punctuation
 
 context liquid-tag  preprocessor
-    '"'                        string     enter tag-string
     "%}"                       preprocessor  leave
+    '"'                        string     enter tag-string
+    word before "="            function
+    number                     number
+    word                       keyword
+    punctuation                punctuation
 
 context tag-string  string  end-of-line
     escape                     escape
     '"'                        string     leave
 
-# YAML front matter, coloured as yaml.syntax colours YAML, to its closing ---
+# YAML front matter, to its closing ---: as yaml.syntax colours YAML, but its
+# keys as functions and its values as strings, apart from the headings' colour
+# and the text's
 context front-matter
     "---"    at line-start     keyword    leave
     "..."    at line-start     keyword    leave
@@ -97,9 +113,9 @@ context front-matter
     "'"                        string     enter yaml-literal
     "- "                       punctuation
     word before "://"          link       enter yaml-url
-    word before "-"            type       # a-key:
-    word before "."            type       # a.key:
-    word before ":"            type       # key:
+    word before "-"            function   # a-key:
+    word before "."            function   # a.key:
+    word before ":"            function   # key:
     ":"                        punctuation   enter yaml-value
     "&"                        preprocessor  enter yaml-anchor
     "*"                        preprocessor  enter yaml-anchor
@@ -107,6 +123,7 @@ context front-matter
     timestamp                  number
     number                     number
     word in yaml-constants     constant
+    word                       string     enter yaml-text   # a list's item, a block scalar's text
     punctuation                punctuation
 
 context yaml-comment  comment  end-of-line
@@ -122,7 +139,7 @@ context yaml-value  plain  end-of-line
     number                     number
     word before "://"          link       enter yaml-url
     word in yaml-constants     constant
-    word                       plain      enter yaml-text
+    word                       string     enter yaml-text
     "~"                        constant
     "|"                        punctuation
     ">"                        punctuation
@@ -132,7 +149,7 @@ context yaml-value  plain  end-of-line
     "}"                        punctuation
     ","                        punctuation
 
-context yaml-text  plain  end-of-line
+context yaml-text  string  end-of-line
     " #"                       comment    enter yaml-comment
     word before "://"          link       enter yaml-url
     ","                        punctuation   leave

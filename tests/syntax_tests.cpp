@@ -356,8 +356,11 @@ void lexer_colours_markdown()
 
     // Hugo's shortcodes and Liquid's tags, a shortcode over lines
     CHECK(c.colour(U"See {{< ref \"a.md\" >}} or {% link x %}") ==
-          "...." "pppppppp" "ssssss" "pppp" "...." "pppppppppppp");
-    CHECK(c.colour(U"{{% note") == "pppppppp");
+          "...." "ppppkkkp" "ssssss" "pppp" "...." "pppkkkkpkppp");
+    CHECK(c.colour(U"{{% note") == "ppppkkkk");
+    CHECK(c.colour(U"%}} {{< figure src=\"a.png\" width=300 >}}") ==
+          "ppp." "ppppkkkkkkp" "FFFP" "sssssss" "p" "FFFFFP" "nnn" "pppp");
+    CHECK(c.colour(U"{{% x") == "ppppk");
     CHECK(c.colour(U"%}} *x*") == "ppp.iii");
 
     // YAML front matter, only at the file's start
@@ -365,10 +368,11 @@ void lexer_colours_markdown()
 
     CHECK(front.colour(U"---") == "kkk");
     CHECK(front.state != SyntaxLexer::START);
-    CHECK(front.colour(U"title: \"Hi\" # c") == "tttttP.sssscccc");
+    CHECK(front.colour(U"title: \"Hi\" # c") == "FFFFFP.sssscccc");
     CHECK(front.colour(U"# not a heading") == "ccccccccccccccc");
-    CHECK(front.colour(U"draft: true") == "tttttP.CCCC");
-    CHECK(front.colour(U"  - go_lang") == "..PP.......");
+    CHECK(front.colour(U"draft: true") == "FFFFFP.CCCC");
+    CHECK(front.colour(U"summary: Hello, world 2") == "FFFFFFFP.sssssP.sssssss");
+    CHECK(front.colour(U"  - go_lang") == "..PPsssssss");
     CHECK(front.colour(U"---") == "kkk");
     CHECK(front.state == SyntaxLexer::START);
     CHECK(front.colour(U"# Heading") == "hhhhhhhhh");
